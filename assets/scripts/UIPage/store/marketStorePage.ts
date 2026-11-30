@@ -1,4 +1,4 @@
-import { _decorator, Color, Label, Node, Sprite, instantiate } from 'cc';
+import { _decorator, Color, Label, Layout, Node, Sprite, UITransform, instantiate } from 'cc';
 import { storePageBase } from './storePageBase';
 import { commonConfig } from '../../json/jsonCommon';
 import { itemConfig, JsonItemData } from '../../json/jsonItem';
@@ -7,7 +7,7 @@ import { weaponsConfig, JsonWeaponsData } from '../../json/jsonWeapons';
 import { ccTools } from '../../extention/generalTools';
 import { imgPath, ItemPath } from '../../manager/pathConfig';
 import { uiMgr } from '../../manager/UIManager';
-import { QualityColorArr } from '../../manager/configData';
+import { MonetaryType, QualityColorArr } from '../../manager/configData';
 const { ccclass, property } = _decorator;
 
 @ccclass('marketStorePage')
@@ -102,11 +102,58 @@ export class marketStorePage extends storePageBase {
             if (background) {
                 ccTools.loadImg(background, imgPath.storeItemBg + item.quality);
             }
-            const priceLab = itemNode.getChildByName('buyBtn')?.getChildByName('moneyLayout')
-                ?.getChildByName('numLab')?.getComponent(Label);
-            if (priceLab) {
-                priceLab.string = ccTools.formatMonetaryNum(Math.floor((item.value ?? 0) * discount));
+            const moneyLayout = itemNode.getChildByName('moneyLayout');
+            const priceLab = moneyLayout?.getChildByName('numLab')?.getComponent(Label);
+            if (moneyLayout) {
+                moneyLayout.active = true;
+                const scale = discount !== 1 ? 0.8 : 1;
+                moneyLayout.setScale(scale, scale, 1);
             }
+            if (priceLab) {
+                priceLab.string = ccTools.formatMonetaryNum(item.value ?? 0);
+            }
+            const moneyLayout2 = itemNode.getChildByName('moneyLayout2');
+            if (moneyLayout2) {
+                moneyLayout2.active = discount !== 1;
+                const discountPriceLab = moneyLayout2.getChildByName('numLab')?.getComponent(Label);
+                if (discountPriceLab) {
+                    discountPriceLab.string = ccTools.formatMonetaryNum(Math.floor((item.value ?? 0) * discount));
+                }
+            }
+            const currencyType = 'currencyType' in item ? item.currencyType : MonetaryType.silver;
+            const moneyIconPath = currencyType === MonetaryType.gold ? imgPath.gold : imgPath.money;
+            for (const layout of [moneyLayout, moneyLayout2]) {
+                const moneyImg = layout?.getChildByName('img')?.getComponent(Sprite);
+                if (moneyImg) {
+                    moneyImg.spriteFrame = null;
+                    ccTools.loadImg(moneyImg, moneyIconPath).then(() => {
+                        if (this.isValid && itemNode.isValid) this.refreshPage();
+                    });
+                }
+            }
+            const line = itemNode.getChildByName('line');
+            if (line) {
+                line.active = discount !== 1;
+            }
+        }
+        this.refreshPage();
+    }
+
+    /**页面显示后刷新价格布局 */
+    refreshPage() {
+        this.unschedule(this.refreshPriceLayout);
+        this.scheduleOnce(this.refreshPriceLayout, 0);
+    }
+
+    /**先刷新文字和布局，再同步划线长度 */
+    private refreshPriceLayout() {
+        for (const itemNode of this.content.children) {
+            const moneyLayout = itemNode.getChildByName('moneyLayout');
+            const line = itemNode.getChildByName('line');
+            if (!moneyLayout || !line?.active) continue;
+            moneyLayout.getChildByName('numLab')?.getComponent(Label)?.updateRenderData(true);
+            moneyLayout.getComponent(Layout)?.updateLayout(true);
+            line.getComponent(UITransform).width = moneyLayout.getComponent(UITransform).width * moneyLayout.scale.x + 5;
         }
     }
 }

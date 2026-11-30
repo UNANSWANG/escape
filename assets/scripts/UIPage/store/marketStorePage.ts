@@ -15,10 +15,40 @@ export class marketStorePage extends storePageBase {
     @property(Node)
     content: Node;
 
+    @property(Node)
+    remainNode: Node;
+
     /**连续未出现最低折扣的刷新次数 */
     private noLowestDiscountCount = 0;
+    private nextRefreshTime = 0;
+    private refreshTask: Promise<void> = null;
 
-    async initData() {
+    protected onLoad() {
+        this.remainNode = this.remainNode ?? this.node.getChildByName('remainNode');
+    }
+
+    protected onEnable() {
+        this.updateRemainTime();
+        this.schedule(this.updateRemainTime, 1);
+    }
+
+    protected onDisable() {
+        this.unschedule(this.updateRemainTime);
+    }
+
+    initData(): Promise<void> {
+        if (!this.refreshTask) {
+            this.refreshTask = this.initMarketItems().then(() => {
+                this.refreshTask = null;
+            }, error => {
+                this.refreshTask = null;
+                throw error;
+            });
+        }
+        return this.refreshTask;
+    }
+
+    private async initMarketItems() {
         let tableWeights: number[];
         try {
             tableWeights = JSON.parse(commonConfig.getValue('marketWeight'));
@@ -139,7 +169,38 @@ export class marketStorePage extends storePageBase {
                 line.active = discount !== 1;
             }
         }
+        this.nextRefreshTime = this.getNextRefreshTime(Date.now());
+        this.updateRemainTime();
         this.refreshPage();
+    }
+
+    /**下一个本地时间0点或12点 */
+    private getNextRefreshTime(now: number) {
+        const nextTime = new Date(now);
+        if (nextTime.getHours() < 12) {
+            nextTime.setHours(12, 0, 0, 0);
+        } else {
+            nextTime.setDate(nextTime.getDate() + 1);
+            nextTime.setHours(0, 0, 0, 0);
+        }
+        return nextTime.getTime();
+    }
+
+    /**更新倒计时，跨过刷新时间后补刷新一次 */
+    private updateRemainTime() {
+        if (!this.nextRefreshTime) return;
+        const now = Date.now();
+        const remainTime = Math.max(0, Math.ceil((this.nextRefreshTime - now) / 1000));
+        const hours = String(Math.floor(remainTime / 3600)).padStart(2, '0');
+        const minutes = String(Math.floor(remainTime % 3600 / 60)).padStart(2, '0');
+        const seconds = String(remainTime % 60).padStart(2, '0');
+        const remainLab = this.remainNode?.getChildByName('remainTime')?.getComponent(Label);
+        if (remainLab) {
+            remainLab.string = `剩余刷新时间：${hours}:${minutes}:${seconds}`;
+        }
+        if (now >= this.nextRefreshTime && !this.refreshTask) {
+            this.initData().catch(error => console.warn('黑市定时刷新失败', error));
+        }
     }
 
     /**生成本次折扣，连续刷新保底优先于单次刷新保底 */

@@ -76,6 +76,8 @@ export enum ItemPath {
     superWeaponItem = "prefabs/Item/superWeaponItem",
     /**商店通用物品 */
     storeItem = "prefabs/Item/storeItem",
+    /**黑市商店物品 */
+    storeMarketItem = "prefabs/Item/storeMarketItem",
     /**物品 */
     item = "prefabs/Item/item",
     /**显示物品 */

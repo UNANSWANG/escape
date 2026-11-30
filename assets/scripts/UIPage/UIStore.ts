@@ -24,7 +24,7 @@ export class UIStore extends UIBase {
     /**页签名称 */
     private storeTabNames: string[] = ["黑市", "超武", "武器", "装备", "道具"];
     /**页签数组 */
-    private storeTabsArray: number[] = [1, 2, 3];
+    private storeTabsArray: number[] = [0, 1, 2, 3];
     private pageLoadId = 0;
     private selectedTabIndex = 0;
     private tabsInitialized = false;
@@ -53,7 +53,7 @@ export class UIStore extends UIBase {
     /**首屏显示后逐帧预热其余页签模板，关闭或重开后停止后续任务。 */
     private async preloadStorePages(version: number) {
         const paths = [ItemPath.storeItem, ItemPath.superWeaponItem,
-            ...this.storeTabsArray.map(index => UIPath.storePage + index)];
+        ...this.storeTabsArray.map(index => UIPath.storePage + index)];
         for (const path of paths) {
             await new Promise<void>(resolve => director.once(Director.EVENT_AFTER_DRAW, () => resolve()));
             if (!this.isValid || !this.node.activeInHierarchy || version !== this.preloadVersion) return;

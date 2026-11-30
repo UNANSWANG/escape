@@ -18,6 +18,9 @@ export class UIStore extends UIBase {
     @property(Node)
     pageContent: Node;
 
+    @property(Node)
+    refreshBtn: Node;
+
     @property(Prefab)
     storeTabPrefab: Prefab;
 

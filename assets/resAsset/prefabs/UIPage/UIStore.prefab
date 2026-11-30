@@ -2811,6 +2811,9 @@
     "pageContent": {
       "__id__": 24
     },
+    "refreshBtn": {
+      "__id__": 49
+    },
     "storeTabPrefab": {
       "__uuid__": "e86a443c-7787-4ac1-b381-0a46f17d0c86",
       "__expectedType__": "cc.Prefab"

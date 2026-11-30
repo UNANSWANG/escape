@@ -15,6 +15,9 @@ export class marketStorePage extends storePageBase {
     @property(Node)
     content: Node;
 
+    /**连续未出现最低折扣的刷新次数 */
+    private noLowestDiscountCount = 0;
+
     async initData() {
         let tableWeights: number[];
         try {
@@ -41,7 +44,6 @@ export class marketStorePage extends storePageBase {
         } catch (error) {
             console.warn('黑市折扣权重配置无效，使用原价', error);
         }
-        const discountWeights = discountEntries.map(entry => entry[1]);
         const middleDiscountCount = Math.max(0, discountEntries.length - 2);
 
         const itemPrefab = await uiMgr.preLoadPrefab(ItemPath.storeMarketItem);
@@ -53,13 +55,14 @@ export class marketStorePage extends storePageBase {
 
         const iconPaths = [imgPath.item, imgPath.equipIcon, imgPath.weaponIcon];
         const discountOutlineColors = ['#D33827', '#C924D3', '#267600'];
+        const discountIndexes = this.getDiscountIndexes(discountEntries);
         ccTools.destroyAllChild(this.content);
         for (let index = 0; index < 8; index++) {
             const tableIndex = ccTools.getWeightedRandomIndex(weights);
             const rows = tables[tableIndex];
             const rowIndex = ccTools.getWeightedRandomIndex(itemWeights[tableIndex]);
             const item = rows[rowIndex];
-            const discountIndex = ccTools.getWeightedRandomIndex(discountWeights);
+            const discountIndex = discountIndexes[index];
             const discount = discountEntries[discountIndex][0];
             const itemNode = instantiate(itemPrefab);
             this.content.addChild(itemNode);
@@ -137,6 +140,44 @@ export class marketStorePage extends storePageBase {
             }
         }
         this.refreshPage();
+    }
+
+    /**生成本次折扣，连续刷新保底优先于单次刷新保底 */
+    private getDiscountIndexes(discountEntries: [number, number][]) {
+        const weights = discountEntries.map(entry => entry[1]);
+        const discountIndexes: number[] = [];
+        if (this.noLowestDiscountCount >= 2) {
+            const positions = [0, 1, 2, 3, 4, 5, 6, 7];
+            for (let i = 0; i < 2; i++) {
+                const position = positions.splice(Math.floor(Math.random() * positions.length), 1)[0];
+                discountIndexes[position] = 0;
+            }
+            for (let i = 0; i < 8; i++) {
+                if (discountIndexes[i] === undefined) {
+                    discountIndexes[i] = ccTools.getWeightedRandomIndex(weights);
+                }
+            }
+        } else {
+            for (let i = 0; i < 4; i++) {
+                discountIndexes[i] = ccTools.getWeightedRandomIndex(weights);
+            }
+            const guaranteeWeights = weights.slice(0, -2);
+            if (discountIndexes.every(index => index >= discountEntries.length - 2)
+                && guaranteeWeights.some(weight => weight > 0)) {
+                const positions = [4, 5, 6, 7];
+                for (let i = 0; i < 2; i++) {
+                    const position = positions.splice(Math.floor(Math.random() * positions.length), 1)[0];
+                    discountIndexes[position] = ccTools.getWeightedRandomIndex(guaranteeWeights);
+                }
+            }
+            for (let i = 4; i < 8; i++) {
+                if (discountIndexes[i] === undefined) {
+                    discountIndexes[i] = ccTools.getWeightedRandomIndex(weights);
+                }
+            }
+        }
+        this.noLowestDiscountCount = discountIndexes.includes(0) ? 0 : this.noLowestDiscountCount + 1;
+        return discountIndexes;
     }
 
     /**页面显示后刷新价格布局 */

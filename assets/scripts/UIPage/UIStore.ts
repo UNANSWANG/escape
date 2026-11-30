@@ -6,6 +6,7 @@ import { zoomButton } from '../extention/zoomButton';
 import { ccTools } from '../extention/generalTools';
 import { storePageBase } from './store/storePageBase';
 import { marketStorePage } from './store/marketStorePage';
+import { videoMgr } from '../manager/videoManager';
 const { ccclass, property } = _decorator;
 
 @ccclass('UIStore')
@@ -90,6 +91,10 @@ export class UIStore extends UIBase {
         if (this.refreshBtn) {
             const button = this.refreshBtn.getComponent(zoomButton) ?? this.refreshBtn.addComponent(zoomButton);
             button.onClick = this.clickRefreshBtn.bind(this);
+            const ad = this.refreshBtn.getChildByName('ad');
+            const share = this.refreshBtn.getChildByName('share');
+            if (ad) ad.active = true;
+            if (share) share.active = false;
         }
     }
 
@@ -97,20 +102,34 @@ export class UIStore extends UIBase {
     ///点击事件
     ///
 
-    async clickRefreshBtn() {
+    clickRefreshBtn() {
         if (this.refreshingMarket || this.storeTabsArray[this.selectedTabIndex] !== 0) return;
         const pageNode = this.storePages.get(0);
         if (!pageNode?.isValid || !pageNode.activeInHierarchy) return;
         const page = pageNode.getComponent(marketStorePage);
         if (!page) return;
 
-        this.refreshingMarket = true;
+        let completed = false;
+        const complete = async () => {
+            if (completed || !this.isValid || !pageNode.isValid) return;
+            completed = true;
+            this.refreshingMarket = true;
+            try {
+                await page.initData();
+            } catch (error) {
+                console.warn('黑市商品刷新失败', error);
+            } finally {
+                this.refreshingMarket = false;
+            }
+        };
         try {
-            await page.initData();
+            this.refreshingMarket = true;
+            videoMgr.watchVideo(25, complete, () => {
+                this.refreshingMarket = false;
+            });
         } catch (error) {
-            console.warn('黑市商品刷新失败', error);
-        } finally {
             this.refreshingMarket = false;
+            console.warn('黑市刷新广告失败', error);
         }
     }
 
@@ -145,6 +164,7 @@ export class UIStore extends UIBase {
             cachedPage.active = cachedPage === pageNode;
         });
         if (this.refreshBtn) this.refreshBtn.active = storeTabIndex === 0;
+        if (storeTabIndex === 0) videoMgr.SDKAdShow(25);
         this.tabContent.children.forEach((tabNode, tabIndex) => {
             const selectNode = tabNode.getChildByName("select");
             if (selectNode) selectNode.active = tabIndex === index;

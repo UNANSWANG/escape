@@ -36,6 +36,7 @@ export class UIStore extends UIBase {
     private storePageLoads = new Map<number, Promise<Node | null>>();
 
     protected onLoad(): void {
+        if (this.refreshBtn) this.refreshBtn.active = false;
         this.bindBtn();
     }
 
@@ -120,6 +121,7 @@ export class UIStore extends UIBase {
         this.storePages.forEach((cachedPage) => {
             cachedPage.active = cachedPage === pageNode;
         });
+        if (this.refreshBtn) this.refreshBtn.active = storeTabIndex === 0;
         this.tabContent.children.forEach((tabNode, tabIndex) => {
             const selectNode = tabNode.getChildByName("select");
             if (selectNode) selectNode.active = tabIndex === index;
@@ -177,6 +179,7 @@ export class UIStore extends UIBase {
     onUI_Close() {
         this.pageLoadId++;
         this.preloadVersion++;
+        if (this.refreshBtn) this.refreshBtn.active = false;
         this.storePages.forEach((pageNode) => {
             pageNode.active = false;
         });

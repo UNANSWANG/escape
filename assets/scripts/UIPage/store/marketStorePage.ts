@@ -16,32 +16,33 @@ export class marketStorePage extends storePageBase {
     content: Node;
 
     async initData() {
-        const configuredWeights = commonConfig.getValue('marketWeight');
-        let tableWeights: unknown;
+        let tableWeights: number[];
         try {
-            tableWeights = typeof configuredWeights === 'string' ? JSON.parse(configuredWeights) : configuredWeights;
+            tableWeights = JSON.parse(commonConfig.getValue('marketWeight'));
         } catch (error) {
             console.warn('黑市分类权重配置无效', error);
             return;
         }
-        if (!Array.isArray(tableWeights) || tableWeights.length !== 3) {
-            console.warn('黑市分类权重须按藏品、装备、武器配置三个权重');
-            return;
-        }
-
         const tables: (JsonItemData | JsonEquipmentData | JsonWeaponsData)[][] = [
             itemConfig.getAllData(),
             equipmentConfig.getAllData(),
             weaponsConfig.getAllData(),
-        ].map(rows => rows.filter(row => row && Number.isFinite(Number(row.marketWeight)) && Number(row.marketWeight) > 0));
-        const weights = tableWeights.map((weight, index) => {
-            const value = Number(weight);
-            return tables[index].length > 0 && Number.isFinite(value) && value > 0 ? value : 0;
-        });
+        ].map(rows => rows.filter(row => row.marketWeight > 0));
+        const weights = tableWeights.map((weight, index) => tables[index].length > 0 ? weight : 0);
+        const itemWeights = tables.map(rows => rows.map(row => row.marketWeight));
         if (!weights.some(weight => weight > 0)) {
             console.warn('黑市没有可抽取的商品');
             return;
         }
+
+        let discountEntries: [number, number][] = [[1, 1]];
+        try {
+            discountEntries = JSON.parse(commonConfig.getValue('discountWeight'));
+        } catch (error) {
+            console.warn('黑市折扣权重配置无效，使用原价', error);
+        }
+        const discountWeights = discountEntries.map(entry => entry[1]);
+        const middleDiscountCount = Math.max(0, discountEntries.length - 2);
 
         const itemPrefab = await uiMgr.preLoadPrefab(ItemPath.storeMarketItem);
         if (!this.node.isValid || !this.content?.isValid) return;
@@ -51,14 +52,37 @@ export class marketStorePage extends storePageBase {
         }
 
         const iconPaths = [imgPath.item, imgPath.equipIcon, imgPath.weaponIcon];
+        const discountOutlineColors = ['#D33827', '#C924D3', '#267600'];
         ccTools.destroyAllChild(this.content);
         for (let index = 0; index < 8; index++) {
             const tableIndex = ccTools.getWeightedRandomIndex(weights);
             const rows = tables[tableIndex];
-            const rowIndex = ccTools.getWeightedRandomIndex(rows.map(row => Number(row.marketWeight)));
+            const rowIndex = ccTools.getWeightedRandomIndex(itemWeights[tableIndex]);
             const item = rows[rowIndex];
+            const discountIndex = ccTools.getWeightedRandomIndex(discountWeights);
+            const discount = discountEntries[discountIndex][0];
             const itemNode = instantiate(itemPrefab);
             this.content.addChild(itemNode);
+
+            const discountNode = itemNode.getChildByName('discount');
+            if (discountNode) {
+                discountNode.active = discount !== 1;
+                if (discountNode.active) {
+                    const imageIndex = discountIndex === 0 ? 0
+                        : discountIndex <= Math.ceil(middleDiscountCount / 2) ? 1 : 2;
+                    const discountImage = discountNode.getComponent(Sprite);
+                    if (discountImage) {
+                        discountImage.spriteFrame = null;
+                        ccTools.loadImg(discountImage, imgPath.discount + imageIndex);
+                    }
+                    const discountLab = discountNode.getChildByName('numLab')?.getComponent(Label);
+                    if (discountLab) {
+                        discountLab.string = `${Number((discount * 10).toFixed(2))}折`;
+                        discountLab.enableOutline = true;
+                        discountLab.outlineColor = new Color(discountOutlineColors[imageIndex]);
+                    }
+                }
+            }
 
             const image = itemNode.getChildByName('img')?.getComponent(Sprite);
             if (image) {
@@ -81,7 +105,7 @@ export class marketStorePage extends storePageBase {
             const priceLab = itemNode.getChildByName('buyBtn')?.getChildByName('moneyLayout')
                 ?.getChildByName('numLab')?.getComponent(Label);
             if (priceLab) {
-                priceLab.string = ccTools.formatMonetaryNum(item.value ?? 0);
+                priceLab.string = ccTools.formatMonetaryNum(Math.floor((item.value ?? 0) * discount));
             }
         }
     }

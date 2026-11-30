@@ -84,5 +84,7 @@ export interface JsonWeaponsData {
     spreadAngle: number;
     /**音效文件 */
     effectName: string;
+    /**黑市权重 */
+    marketWeight: number;
 }
 

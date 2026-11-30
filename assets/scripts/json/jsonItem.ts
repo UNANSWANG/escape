@@ -73,6 +73,8 @@ export interface JsonItemData {
     capacity: number;
     /**权重 */
     weight: number;
+    /**黑市权重 */
+    marketWeight: number;
 }
 
 

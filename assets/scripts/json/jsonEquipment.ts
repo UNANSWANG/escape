@@ -59,5 +59,7 @@ export interface JsonEquipmentData {
     defenseValue: number;
     /**容量 */
     capacity: number;
+    /**黑市权重 */
+    marketWeight: number;
 }
 

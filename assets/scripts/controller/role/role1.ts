@@ -150,20 +150,16 @@ export class role1 extends roleController {
         target.takeDamage(target.maxHp * this.droneDamagePercent);
     }
 
-    /**兼容表格中 JSON 字符串及已解析数组。 */
+    /**解析角色主动技能数值。 */
     private getInitiativeValues(): number[] {
-        const raw: unknown = this.roleLevelData?.initiativeValue;
-        let values: unknown = raw;
-        if (typeof raw === 'string') {
-            try {
-                values = JSON.parse(raw);
-            } catch {
-                return [];
-            }
+        try {
+            const values: unknown = JSON.parse(this.roleLevelData?.initiativeValue ?? '[]');
+            return Array.isArray(values)
+                ? values.map(value => Number.isFinite(Number(value)) ? Number(value) : 0)
+                : [];
+        } catch {
+            return [];
         }
-        return Array.isArray(values)
-            ? values.map(value => Number.isFinite(Number(value)) ? Number(value) : 0)
-            : [];
     }
 
     private finishDrone() {

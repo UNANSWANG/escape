@@ -358,21 +358,16 @@ export class role0 extends roleController {
         this.ghostHistoryTime = 0;
     }
 
-    /**将角色等级表的主动数值兼容解析为数值数组。 */
+    /**解析角色等级表的主动数值。 */
     private getInitiativeValues() {
-        const rawValue: unknown = this.roleLevelData?.initiativeValue;
-        let values: unknown[] = [];
-        if (Array.isArray(rawValue)) {
-            values = rawValue;
-        } else if (typeof rawValue === 'string') {
-            try {
-                const parsedValue: unknown = JSON.parse(rawValue);
-                if (Array.isArray(parsedValue)) values = parsedValue;
-            } catch {
-                // 配置格式异常时使用 0 值，避免技能逻辑中断。
-            }
+        try {
+            const values: unknown = JSON.parse(this.roleLevelData?.initiativeValue ?? '[]');
+            return Array.isArray(values)
+                ? values.map((value) => Number.isFinite(Number(value)) ? Number(value) : 0)
+                : [];
+        } catch {
+            return [];
         }
-        return values.map((value) => Number.isFinite(Number(value)) ? Number(value) : 0);
     }
 
     /**更新技能2状态，并在有效期内结算新增击杀。 */

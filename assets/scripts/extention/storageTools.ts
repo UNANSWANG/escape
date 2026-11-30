@@ -79,7 +79,7 @@ export class storageTools {
         this.cloudDirty = false;
         let succeeded = false;
         try {
-            await httpMgr.post(urlConfig.reportGame, { gold: 0, ext }, () => {
+            await httpMgr.post(urlConfig.reportGame, { gold: 0, ext: ext }, () => {
                 succeeded = true;
             }, error => console.error("云端存档上报失败，稍后重试", error));
         } catch (error) {

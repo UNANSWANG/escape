@@ -260,6 +260,8 @@ export enum imgPath {
     showMap = "texture/map/show/map_",
     /**小地图头像 */
     smallMapAvatar = "texture/role/mapAvatar/avatar_",
+    /**折扣 */
+    discount = "texture/store/discount_",
 }
 
 /**spine路径 */

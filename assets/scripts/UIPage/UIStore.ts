@@ -5,6 +5,7 @@ import { uiMgr } from '../manager/UIManager';
 import { zoomButton } from '../extention/zoomButton';
 import { ccTools } from '../extention/generalTools';
 import { storePageBase } from './store/storePageBase';
+import { marketStorePage } from './store/marketStorePage';
 const { ccclass, property } = _decorator;
 
 @ccclass('UIStore')
@@ -32,6 +33,7 @@ export class UIStore extends UIBase {
     private selectedTabIndex = 0;
     private tabsInitialized = false;
     private preloadVersion = 0;
+    private refreshingMarket = false;
     private storePages = new Map<number, Node>();
     private storePageLoads = new Map<number, Promise<Node | null>>();
 
@@ -85,11 +87,32 @@ export class UIStore extends UIBase {
 
     bindBtn() {
         this.closeBtn.addComponent(zoomButton).onClick = this.clickCloseBtn.bind(this);
+        if (this.refreshBtn) {
+            const button = this.refreshBtn.getComponent(zoomButton) ?? this.refreshBtn.addComponent(zoomButton);
+            button.onClick = this.clickRefreshBtn.bind(this);
+        }
     }
 
     ///
     ///点击事件
     ///
+
+    async clickRefreshBtn() {
+        if (this.refreshingMarket || this.storeTabsArray[this.selectedTabIndex] !== 0) return;
+        const pageNode = this.storePages.get(0);
+        if (!pageNode?.isValid || !pageNode.activeInHierarchy) return;
+        const page = pageNode.getComponent(marketStorePage);
+        if (!page) return;
+
+        this.refreshingMarket = true;
+        try {
+            await page.initData();
+        } catch (error) {
+            console.warn('黑市商品刷新失败', error);
+        } finally {
+            this.refreshingMarket = false;
+        }
+    }
 
     async clickTabBtn(index: number) {
         const storeTabIndex = this.storeTabsArray[index];

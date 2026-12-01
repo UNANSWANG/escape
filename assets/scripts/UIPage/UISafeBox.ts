@@ -1,4 +1,4 @@
-import { _decorator, Node, Label, Color, Layout, UITransform } from 'cc';
+import { _decorator, Node, Label, Color, Layout, UITransform, Sprite, tween, Tween, Vec3 } from 'cc';
 import { UIBase } from './UIBase';
 import { UIPath } from '../manager/pathConfig';
 import { uiMgr } from '../manager/UIManager';
@@ -19,16 +19,30 @@ export class UISafeBox extends UIBase {
     @property(Node)
     selectBox: Node;
 
-    /**密码颜色数组 （正常、选中、错误颜色）*/
-    private passwordColorList = ["#5d6772","#21ffaa","#FC3434"];
+    @property(Node)
+    selectLine: Node;
+
+    @property(Node)
+    sureBoxList: Node;
+
+    /**密码颜色数组 （正常、选中）*/
+    private passwordColorList = ["#5d6772","#21ffaa"];
     /**密码扩展字符数组 */
     private passwordExtendList = [')','?','@','%','￥','#','=','*','+','&','~'];
     /**倍率区间 */
-    private speedInterval = [0.8,1.2];
+    private speedInterval = [0.85,1.15];
     private scrollSpeed = 200;
-    private orbitScrollData: { nodes: Node[]; speed: number; bottom: number; height: number }[] = [];
+    private orbitScrollData: { nodes: Node[]; speed: number; bottom: number; height: number; locked: boolean }[] = [];
+    private currentOrbitIndex = 0;
+    private errorRemainingTime = 0;
+    private passwordZoomScales = new Map<Node, Vec3>();
+    private successCallback: (() => void) = null;
     /**错误等待时间 */
-    private errorWaitTime = 1;
+    private errorWaitTime = 0.5;
+    /**偏差 */
+    private deviation = 20;
+    /**错误边框颜色 */
+    private errorBorderColor = "#F74D4D";
 
     /** 每列的六个候选密码，供后续任务使用。 */
     private passwordList: string[][] = [];
@@ -39,14 +53,21 @@ export class UISafeBox extends UIBase {
         this.bindBtn();
     }
 
-    onUI_Open() {
+    onUI_Open(data?: { onSuccess?: () => void }) {
+        this.successCallback = data?.onSuccess ?? null;
         this.initData();
     }
 
     initData() {
+        this.resetPasswordZoom();
         this.passwordList = [];
         this.correctPasswordIndexList = [];
         this.orbitScrollData = [];
+        this.currentOrbitIndex = 0;
+        this.refreshSureBoxes();
+        this.errorRemainingTime = 0;
+        this.setBorderColor('#FFFFFF');
+        this.refreshSureButton();
         for (const orbit of this.passwordOrbitList.children) {
             const pool = Array.from({ length: 10 + 26 + this.passwordExtendList.length }, (_, index) => index);
             const passwords: string[] = [];
@@ -68,6 +89,7 @@ export class UISafeBox extends UIBase {
             this.passwordList.push(passwords);
             this.correctPasswordIndexList.push(correctIndex);
             orbit.children.forEach((passwordNode, index) => {
+                passwordNode.active = true;
                 const label = passwordNode.getComponentInChildren(Label);
                 if (!label) return;
                 label.string = passwords[index];
@@ -75,6 +97,7 @@ export class UISafeBox extends UIBase {
             });
         }
         this.initOrbitScroll();
+        this.refreshSelectBox();
     }
 
     private initOrbitScroll() {
@@ -92,12 +115,21 @@ export class UISafeBox extends UIBase {
             if (height <= 0) continue;
             const bottom = Math.min(...nodes.map(node => node.position.y - node.getComponent(UITransform).height / 2)) - spacing / 2;
             const multiplier = this.speedInterval[0] + Math.random() * (this.speedInterval[1] - this.speedInterval[0]);
-            this.orbitScrollData.push({ nodes, speed: this.scrollSpeed * multiplier, bottom, height });
+            this.orbitScrollData.push({ nodes, speed: this.scrollSpeed * multiplier, bottom, height, locked: false });
         }
     }
 
     protected update(deltaTime: number) {
+        if (this.errorRemainingTime > 0) {
+            const pausedTime = Math.min(deltaTime, this.errorRemainingTime);
+            this.errorRemainingTime -= pausedTime;
+            if (this.errorRemainingTime > 0) return;
+            this.setBorderColor('#FFFFFF');
+            this.refreshSureButton();
+            deltaTime -= pausedTime;
+        }
         for (const orbit of this.orbitScrollData) {
+            if (orbit.locked) continue;
             const distance = orbit.speed * deltaTime;
             for (const node of orbit.nodes) {
                 const position = node.position;
@@ -109,11 +141,111 @@ export class UISafeBox extends UIBase {
     }
 
     onUI_Close() {
+        this.successCallback = null;
+        this.resetPasswordZoom();
         this.orbitScrollData = [];
+        this.errorRemainingTime = 0;
+        this.setBorderColor('#FFFFFF');
+        this.refreshSureButton();
     }
 
     bindBtn() {
-        this.closeBtn.addComponent(zoomButton).onClick = this.clickCloseBtn.bind(this);
+        const closeButton = this.closeBtn.getComponent(zoomButton) || this.closeBtn.addComponent(zoomButton);
+        closeButton.onClick = this.clickCloseBtn.bind(this);
+        const sureButton = this.sureBtn.getComponent(zoomButton) || this.sureBtn.addComponent(zoomButton);
+        sureButton.onClick = this.clickSureBtn.bind(this);
+    }
+
+    clickSureBtn() {
+        if (this.errorRemainingTime > 0) return;
+        const orbit = this.orbitScrollData[this.currentOrbitIndex];
+        if (!orbit || orbit.locked) return;
+        const target = orbit.nodes[this.correctPasswordIndexList[this.currentOrbitIndex]];
+        if (Math.abs(target.position.y) > this.deviation) {
+            this.errorRemainingTime = this.errorWaitTime;
+            this.setBorderColor(this.errorBorderColor);
+            this.refreshSureButton();
+            return;
+        }
+        const offset = target.position.y;
+        for (const node of orbit.nodes) {
+            const position = node.position;
+            const relativeY = position.y - offset - orbit.bottom;
+            const wrappedY = ((relativeY % orbit.height) + orbit.height) % orbit.height;
+            node.setPosition(position.x, orbit.bottom + wrappedY, position.z);
+        }
+        target.setPosition(target.position.x, 0, target.position.z);
+        target.active = false;
+        orbit.locked = true;
+        const sureBox = this.sureBoxList.children[this.currentOrbitIndex];
+        this.currentOrbitIndex++;
+        this.refreshSureBoxes();
+        const completed = this.currentOrbitIndex === this.orbitScrollData.length;
+        const labelNode = sureBox.getComponentInChildren(Label).node;
+        this.playPasswordZoom(labelNode, completed ? () => this.completePassword() : undefined);
+        this.refreshSelectBox();
+    }
+
+    private completePassword() {
+        const callback = this.successCallback;
+        this.successCallback = null;
+        this.onClose();
+        callback?.();
+    }
+
+    private playPasswordZoom(target: Node, onComplete?: () => void) {
+        const normalScale = target.scale.clone();
+        this.passwordZoomScales.set(target, normalScale);
+        tween(target)
+            .to(0.1, { scale: normalScale.clone().multiplyScalar(1.5) }, { easing: 'quadOut' })
+            .to(0.1, { scale: normalScale }, { easing: 'quadIn' })
+            .call(() => {
+                this.passwordZoomScales.delete(target);
+                onComplete?.();
+            })
+            .start();
+    }
+
+    private resetPasswordZoom() {
+        for (const [target, normalScale] of this.passwordZoomScales) {
+            Tween.stopAllByTarget(target);
+            if (target.isValid) target.setScale(normalScale);
+        }
+        this.passwordZoomScales.clear();
+    }
+
+    private refreshSelectBox() {
+        const orbit = this.passwordOrbitList.children[this.currentOrbitIndex];
+        if (!orbit) return;
+        this.passwordOrbitList.getComponent(Layout)?.updateLayout();
+        const position = this.selectBox.parent.getComponent(UITransform).convertToNodeSpaceAR(orbit.worldPosition);
+        this.selectBox.setPosition(position.x, this.selectBox.position.y, this.selectBox.position.z);
+    }
+
+    private refreshSureBoxes() {
+        this.sureBoxList.children.forEach((node, index) => {
+            node.active = index < this.currentOrbitIndex;
+            if (!node.active) return;
+            const label = node.getComponentInChildren(Label);
+            if (label) {
+                label.string = this.passwordList[index][this.correctPasswordIndexList[index]];
+            }
+        });
+    }
+
+    private refreshSureButton() {
+        const waiting = this.errorRemainingTime > 0;
+        const sure = this.sureBtn.getChildByName('sure');
+        const error = this.sureBtn.getChildByName('error');
+        if (sure) sure.active = !waiting;
+        if (error) error.active = waiting;
+    }
+
+    private setBorderColor(color: string) {
+        for (const node of [this.selectBox, this.selectLine]) {
+            const sprite = node?.getComponent(Sprite);
+            if (sprite) sprite.color = new Color(color);
+        }
     }
 
     ///

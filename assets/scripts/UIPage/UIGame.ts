@@ -2796,16 +2796,27 @@ export class UIGame extends UIBase {
         if (uiMgr.isPageOpen(UIPath.UISmallMap)) return;
         if (!this.currentContainer) return;
         this.clearKeyboardGameInput();
-        if (this.currentContainer.containerType === ContainerType.SafeBox && !this.currentContainer.opened) {
-            uiMgr.openPage(UIPath.UISafeBox);
+        const container = this.currentContainer;
+        if (container.containerType === ContainerType.SafeBox && !container.opened) {
+            const version = this.openVersion;
+            uiMgr.openPage(UIPath.UISafeBox, {
+                onSuccess: () => {
+                    if (!this.isValid || version !== this.openVersion || this.isOpening || !container.isValid) return;
+                    this.openContainer(container);
+                },
+            });
             return;
         }
-        this.currentContainer.open();
+        this.openContainer(container);
+    }
+
+    private openContainer(container: containerController) {
+        container.open();
         uiMgr.openPage(UIPath.UIBackpack, {
             showSearchNode: true,
-            sourceContainer: this.currentContainer,
-            itemData: this.currentContainer.getItemData(),
-            revealedItemStates: this.currentContainer.getRevealedItemStates(),
+            sourceContainer: container,
+            itemData: container.getItemData(),
+            revealedItemStates: container.getRevealedItemStates(),
         });
     }
 

@@ -305,6 +305,7 @@ export class UIManager {
             () => audioMgr.preloadAudio(this.resBundle, this.roundAudioPaths),
             () => this.preLoadPrefab(ItemPath.item),
             () => this.preLoadPage(UIPath.UIBackpack),
+            () => this.preLoadPage(UIPath.UISafeBox),
             () => this.preLoadPage(UIPath.UISmallMap),
             () => this.preLoadPage(UIPath.UISetting),
             () => this.preLoadPrefab(ItemPath.showItem),
@@ -313,6 +314,7 @@ export class UIManager {
         ] : [
             () => this.preLoadPage(UIPath.UIFail),
             () => this.preLoadPage(UIPath.UIBackpack),
+            () => this.preLoadPage(UIPath.UISafeBox),
             () => this.preLoadPrefab(ItemPath.item),
             () => this.preLoadPage(UIPath.UISmallMap),
             () => this.preLoadPage(UIPath.UISuccess),
@@ -680,6 +682,7 @@ export class UIManager {
     async closeGame() {
         this.clearBackpack();
         this.closePage(UIPath.UIBackpack);
+        this.closePage(UIPath.UISafeBox);
         let keyName = this.getUIName(gamePath.UIGame);
         if (this.uiMap.has(keyName)) {
             let uiComp = this.uiMap.get(keyName).getComponent(UIBase);

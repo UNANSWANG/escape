@@ -1426,6 +1426,7 @@ export class UIGame extends UIBase {
         this.setGameControlsVisible(false);
         this.leaveRemainLab.node.active = false;
         uiMgr.closePage(UIPath.UIBackpack);
+        uiMgr.closePage(UIPath.UISafeBox);
         playerMgr.cameraFollow = false;
         this.gameCameraComp?.lockCameraPos(this.gameCamera.node.position.clone());
         playerMgr.playerComp?.interruptDrugUse();
@@ -2064,6 +2065,7 @@ export class UIGame extends UIBase {
         gm.gamePause();
         pData.saveLostItems();
         uiMgr.closePage(UIPath.UIBackpack);
+        uiMgr.closePage(UIPath.UISafeBox);
         uiMgr.openPage(UIPath.UIFail, {
             survivalTime: this.survivalTime,
             rankScoreChange: this.getBattleRankScore(false),
@@ -2358,7 +2360,7 @@ export class UIGame extends UIBase {
 
     /** 背包打开时不响应游戏键盘操作 */
     private isBackpackOpen() {
-        return uiMgr.isPageOpen(UIPath.UIBackpack);
+        return uiMgr.isPageOpen(UIPath.UIBackpack) || uiMgr.isPageOpen(UIPath.UISafeBox);
     }
 
     /** 打开背包时清除已按住的键盘移动与攻击状态 */
@@ -2776,6 +2778,7 @@ export class UIGame extends UIBase {
 
     /**点击背包按钮 */
     clickBagBtn() {
+        if (uiMgr.isPageOpen(UIPath.UISafeBox)) return;
         if (this.isOpening) return;
         if (uiMgr.isPageOpen(UIPath.UIBackpack)) {
             uiMgr.closePage(UIPath.UIBackpack);
@@ -2788,10 +2791,15 @@ export class UIGame extends UIBase {
 
     /**点击打开容器按钮 */
     clickOpenContainerBtn() {
+        if (uiMgr.isPageOpen(UIPath.UISafeBox)) return;
         if (this.isOpening) return;
         if (uiMgr.isPageOpen(UIPath.UISmallMap)) return;
         if (!this.currentContainer) return;
         this.clearKeyboardGameInput();
+        if (this.currentContainer.containerType === ContainerType.SafeBox && !this.currentContainer.opened) {
+            uiMgr.openPage(UIPath.UISafeBox);
+            return;
+        }
         this.currentContainer.open();
         uiMgr.openPage(UIPath.UIBackpack, {
             showSearchNode: true,

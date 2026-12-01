@@ -35,7 +35,7 @@ export class UIReward extends UIBase {
         this.bindBtn();
     }
 
-    onUI_Open(data?: { rewardData: number[][]; showGetBtn?: boolean; onClose?: () => void }) {
+    onUI_Open(data?: { rewardData: number[][]; showGetBtn?: boolean; onClose?: () => void; rewardsApplied?: boolean }) {
         audioMgr.playEffect(audioPath.getReward);
         this.closing = false;
         this.closedCallback = data?.onClose;
@@ -44,12 +44,12 @@ export class UIReward extends UIBase {
         this.initData(data);
     }
 
-    initData(data?: { rewardData: number[][]; showGetBtn?: boolean }) {
+    initData(data?: { rewardData: number[][]; showGetBtn?: boolean; rewardsApplied?: boolean }) {
         this.rewardData = (data?.rewardData || []).map(item => item.slice());
         this.canEquipRewards = data?.showGetBtn === true;
         this.getBtn.active = this.canEquipRewards;
 
-        this.applyRewards();
+        if (!data?.rewardsApplied) this.applyRewards();
         this.showReward();
     }
 

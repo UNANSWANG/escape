@@ -115,7 +115,7 @@ export class UIStore extends UIBase {
             completed = true;
             this.refreshingMarket = true;
             try {
-                await page.initData();
+                await page.refreshItems();
             } catch (error) {
                 console.warn('黑市商品刷新失败', error);
             } finally {

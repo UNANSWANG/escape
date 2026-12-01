@@ -20,7 +20,7 @@ export class storageTools {
         SaveKey.unlockedMaps, SaveKey.showItems, SaveKey.unlockedCollections,
         SaveKey.claimedCollectionRewards, SaveKey.bossBookStates, SaveKey.signDays,
         SaveKey.isGetSign, SaveKey.isGetRevisit, SaveKey.moneyAddShare, SaveKey.moneyAddShare2,
-        SaveKey.isShowEquipment, SaveKey.avatarUrl,
+        SaveKey.isShowEquipment, SaveKey.avatarUrl, SaveKey.marketStore,
     ]);
     private cloudData: { [key: string]: any } = {};
     private cloudReady = false;

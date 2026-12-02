@@ -55,6 +55,9 @@ export class UIMain extends UIBase {
     mapBtn: Node = null;
 
     @property(Node)
+    gameCircleBtn: Node = null;
+
+    @property(Node)
     roleNode: Node = null;
 
     @property(Node)

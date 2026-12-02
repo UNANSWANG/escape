@@ -1,4 +1,4 @@
-import { _decorator, Node, Label, Color, Layout, UITransform, Sprite, tween, Tween, Vec3 } from 'cc';
+import { _decorator, Node, Label, Color, Layout, UITransform, Sprite, tween, Tween, Vec3, Animation } from 'cc';
 import { UIBase } from './UIBase';
 import { UIPath } from '../manager/pathConfig';
 import { uiMgr } from '../manager/UIManager';
@@ -25,6 +25,9 @@ export class UISafeBox extends UIBase {
     @property(Node)
     sureBoxList: Node;
 
+    @property(Node)
+    safeBoxAnim: Node;
+
     /**密码颜色数组 （正常、选中）*/
     private passwordColorList = ["#5d6772","#21ffaa"];
     /**密码扩展字符数组 */
@@ -37,6 +40,7 @@ export class UISafeBox extends UIBase {
     private errorRemainingTime = 0;
     private passwordZoomScales = new Map<Node, Vec3>();
     private successCallback: (() => void) = null;
+    private isSafeBoxAnimPlaying = false;
     /**错误等待时间 */
     private errorWaitTime = 0.5;
     /**偏差 */
@@ -51,6 +55,7 @@ export class UISafeBox extends UIBase {
 
     protected onLoad(): void {
         this.bindBtn();
+        this.resetSafeBoxAnim();
     }
 
     onUI_Open(data?: { onSuccess?: () => void }) {
@@ -59,6 +64,7 @@ export class UISafeBox extends UIBase {
     }
 
     initData() {
+        this.resetSafeBoxAnim();
         this.resetPasswordZoom();
         this.passwordList = [];
         this.correctPasswordIndexList = [];
@@ -141,6 +147,7 @@ export class UISafeBox extends UIBase {
     }
 
     onUI_Close() {
+        this.resetSafeBoxAnim();
         this.successCallback = null;
         this.resetPasswordZoom();
         this.orbitScrollData = [];
@@ -180,6 +187,7 @@ export class UISafeBox extends UIBase {
         const sureBox = this.sureBoxList.children[this.currentOrbitIndex];
         this.currentOrbitIndex++;
         this.refreshSureBoxes();
+        this.playSafeBoxAnim();
         const completed = this.currentOrbitIndex === this.orbitScrollData.length;
         const labelNode = sureBox.getComponentInChildren(Label).node;
         this.playPasswordZoom(labelNode, completed ? () => this.completePassword() : undefined);
@@ -187,10 +195,37 @@ export class UISafeBox extends UIBase {
     }
 
     private completePassword() {
+        if (this.isSafeBoxAnimPlaying || this.passwordZoomScales.size > 0) return;
         const callback = this.successCallback;
         this.successCallback = null;
         this.onClose();
         callback?.();
+    }
+
+    private playSafeBoxAnim() {
+        const animation = this.safeBoxAnim.getComponent(Animation);
+        animation.off(Animation.EventType.FINISHED, this.onSafeBoxAnimFinished, this);
+        animation.stop();
+        this.safeBoxAnim.active = true;
+        this.isSafeBoxAnimPlaying = true;
+        animation.once(Animation.EventType.FINISHED, this.onSafeBoxAnimFinished, this);
+        animation.play();
+    }
+
+    private onSafeBoxAnimFinished() {
+        this.isSafeBoxAnimPlaying = false;
+        this.safeBoxAnim.active = false;
+        if (this.orbitScrollData.length > 0 && this.currentOrbitIndex === this.orbitScrollData.length) {
+            this.completePassword();
+        }
+    }
+
+    private resetSafeBoxAnim() {
+        const animation = this.safeBoxAnim.getComponent(Animation);
+        animation.off(Animation.EventType.FINISHED, this.onSafeBoxAnimFinished, this);
+        animation.stop();
+        this.isSafeBoxAnimPlaying = false;
+        this.safeBoxAnim.active = false;
     }
 
     private playPasswordZoom(target: Node, onComplete?: () => void) {

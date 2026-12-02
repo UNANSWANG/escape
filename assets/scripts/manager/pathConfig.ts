@@ -212,8 +212,6 @@ export enum imgPath {
     gold = "texture/icon/item/item_200002",
     /**排行榜底 */
     rankItemBg = "texture/rank/bg/bg_",
-    /**排行榜线 */
-    rankItemLine = "texture/rank/line/line_",
     /**物品背景 */
     itemBg = "texture/common/itemBg_",
     /**物品 */

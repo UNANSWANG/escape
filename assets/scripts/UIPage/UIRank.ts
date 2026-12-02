@@ -154,11 +154,6 @@ export class UIRank extends UIBase {
         let styleIndex = rankNumber >= 1 && rankNumber <= 3 ? rankNumber : 4;
         let bg = item.getChildByName("bg").getComponent(Sprite);
         ccTools.loadImg(bg, imgPath.rankItemBg + styleIndex);
-
-        for (let i = 0; i < 3; i++) {
-            let line = item.getChildByName(`line_${i}`).getComponent(Sprite);
-            ccTools.loadImg(line, imgPath.rankItemLine + styleIndex);
-        }
     }
 
     /**渲染排行榜 */

@@ -8,7 +8,7 @@ import { pData } from './playerData';
 import { gm } from './gm';
 import { ccTools } from '../extention/generalTools';
 import { audioMgr } from './audioManager';
-import { configData, MonetaryType, SaveKey } from './configData';
+import { configData, GameEvent, MonetaryType, SaveKey } from './configData';
 import { weaponsConfig } from '../json/jsonWeapons';
 import { equipmentConfig } from '../json/jsonEquipment';
 import { armsConfig } from '../json/jsonArms';
@@ -762,6 +762,7 @@ export class UIManager {
             this.uiPage.addChild(pageNode);
             pageNode.active = true;
             pageNode.getComponent(UIBase).onUI_Open(data);
+            gm.Event?.emit(GameEvent.uiPageChanged, keyName);
         })();
         this.pageOpeningTasks.set(keyName, task);
         try {
@@ -869,6 +870,17 @@ export class UIManager {
             this.currentQueuePage = null;
             this.openNextQueuePage();
         }
+        gm.Event?.emit(GameEvent.uiPageChanged, keyName);
+    }
+
+    isUIOnTop(pagePath: string): boolean {
+        const pageNode = this.uiMap.get(this.getUIName(pagePath));
+        if (!pageNode?.isValid || !pageNode.activeInHierarchy || pageNode.parent !== this.uiPage) return false;
+        const pages = this.uiPage.children;
+        for (let index = pages.length - 1; index >= 0; index--) {
+            if (pages[index].isValid && pages[index].activeInHierarchy) return pages[index] === pageNode;
+        }
+        return false;
     }
 
     /**页面是否正在显示 */

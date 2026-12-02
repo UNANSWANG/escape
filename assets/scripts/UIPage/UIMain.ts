@@ -116,10 +116,12 @@ export class UIMain extends UIBase {
         this.resetStartButton();
         this.addListener();
         this.initData();
+        this.showGameCircleButton();
         void uiMgr.preLoadMainPages(this);
     }
 
     onUI_Close(data?: any): void {
+        this.hideGameCircleButton();
         uiMgr.cancelPreload(this);
         this.resetStartButton();
         this.stopRoleWalking();
@@ -132,6 +134,7 @@ export class UIMain extends UIBase {
         this.refreshRed();
         this.refreshRank();
         this.checkRevisitBtn();
+        this.checkGameCircleBtn();
         this.refreshRoleAnim();
         this.refreshMapSelection();
         this.refreshShowContent();
@@ -214,6 +217,7 @@ export class UIMain extends UIBase {
         gm.Event.on(GameEvent.refreshShowContent, this.refreshShowContent, this);
         gm.Event.on(GameEvent.refreshRank, this.refreshRank, this);
         gm.Event.on(GameEvent.refreshUserProfile, this.refreshUserProfile, this);
+        gm.Event.on(GameEvent.uiPageChanged, this.refreshGameClubButtonVisible, this);
     }
 
     /**删除监听 */
@@ -225,6 +229,7 @@ export class UIMain extends UIBase {
         gm.Event.off(GameEvent.refreshShowContent, this.refreshShowContent, this);
         gm.Event.off(GameEvent.refreshRank, this.refreshRank, this);
         gm.Event.off(GameEvent.refreshUserProfile, this.refreshUserProfile, this);
+        gm.Event.off(GameEvent.uiPageChanged, this.refreshGameClubButtonVisible, this);
     }
 
     /**初始化或确认地图选择时刷新按钮；图片使用已保存的地图，无记录时默认索引 0 */
@@ -343,6 +348,7 @@ export class UIMain extends UIBase {
     }
 
     protected onDisable(): void {
+        this.hideGameCircleButton();
         this.stopRoleWalking();
     }
 
@@ -384,6 +390,32 @@ export class UIMain extends UIBase {
                 this.isShowRevisit = true;
                 this.clickRevisitBtn();
             }
+        }
+    }
+
+    checkGameCircleBtn() {
+        this.gameCircleBtn.active = gm.platType == PlatType.wx;
+    }
+
+    private showGameCircleButton() {
+        if (gm.platType == PlatType.wx) {
+            (gm.API as WXManager).createGameClubButton(this.gameCircleBtn);
+            this.refreshGameClubButtonVisible();
+        }
+    }
+
+    private refreshGameClubButtonVisible() {
+        if (gm.platType != PlatType.wx) return;
+        if (uiMgr.isUIOnTop(UIPath.UIMain) && this.gameCircleBtn.activeInHierarchy) {
+            (gm.API as WXManager)?.showGameClubButton();
+        } else {
+            this.hideGameCircleButton();
+        }
+    }
+
+    private hideGameCircleButton() {
+        if (gm.platType == PlatType.wx) {
+            (gm.API as WXManager)?.hideGameClubButton();
         }
     }
 

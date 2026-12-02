@@ -190,6 +190,14 @@ export enum audioPath {
     getLowItem = "audio/getLowItem",
     /**直升机（循环） */
     helicopter = "audio/helicopter",
+    /**保险密码（循环） */
+    safeBoxPassword = "audio/safeBoxPassword",
+    /**保险密码（错误） */
+    safeBoxPasswordError = "audio/safeBoxPasswordError",
+    /**保险密码（正确） */
+    safeBoxPasswordSuccess = "audio/safeBoxPasswordSuccess",
+    /**保险开启 */
+    safeBoxOpen = "audio/safeBoxOpen",
 }
 
 /**图片路径 */

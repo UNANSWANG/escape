@@ -1,6 +1,7 @@
 import { _decorator, Node, Label, Color, Layout, UITransform, Sprite, tween, Tween, Vec3, Animation } from 'cc';
 import { UIBase } from './UIBase';
-import { UIPath } from '../manager/pathConfig';
+import { audioPath, UIPath } from '../manager/pathConfig';
+import { audioMgr } from '../manager/audioManager';
 import { uiMgr } from '../manager/UIManager';
 import { zoomButton } from '../extention/zoomButton';
 const { ccclass, property } = _decorator;
@@ -40,6 +41,7 @@ export class UISafeBox extends UIBase {
     private errorRemainingTime = 0;
     private passwordZoomScales = new Map<Node, Vec3>();
     private successCallback: (() => void) = null;
+    private errorAudioVersion = 0;
     private isSafeBoxAnimPlaying = false;
     /**错误等待时间 */
     private errorWaitTime = 0.5;
@@ -59,8 +61,11 @@ export class UISafeBox extends UIBase {
     }
 
     onUI_Open(data?: { onSuccess?: () => void }) {
+        this.errorAudioVersion++;
         this.successCallback = data?.onSuccess ?? null;
         this.initData();
+        audioMgr.playSceneLoop(this.node, audioPath.safeBoxPassword);
+        audioMgr.resumeSceneLoop(this.node);
     }
 
     initData() {
@@ -147,6 +152,8 @@ export class UISafeBox extends UIBase {
     }
 
     onUI_Close() {
+        this.errorAudioVersion++;
+        audioMgr.stopSceneLoop(this.node);
         this.resetSafeBoxAnim();
         this.successCallback = null;
         this.resetPasswordZoom();
@@ -169,6 +176,7 @@ export class UISafeBox extends UIBase {
         if (!orbit || orbit.locked) return;
         const target = orbit.nodes[this.correctPasswordIndexList[this.currentOrbitIndex]];
         if (Math.abs(target.position.y) > this.deviation) {
+            this.playPasswordErrorAudio();
             this.errorRemainingTime = this.errorWaitTime;
             this.setBorderColor(this.errorBorderColor);
             this.refreshSureButton();
@@ -189,9 +197,27 @@ export class UISafeBox extends UIBase {
         this.refreshSureBoxes();
         this.playSafeBoxAnim();
         const completed = this.currentOrbitIndex === this.orbitScrollData.length;
+        audioMgr.playEffect(audioPath.safeBoxPasswordSuccess);
+        if (completed) {
+            this.errorAudioVersion++;
+            audioMgr.stopSceneLoop(this.node);
+            audioMgr.playEffect(audioPath.safeBoxOpen);
+        }
         const labelNode = sureBox.getComponentInChildren(Label).node;
         this.playPasswordZoom(labelNode, completed ? () => this.completePassword() : undefined);
         this.refreshSelectBox();
+    }
+
+    private playPasswordErrorAudio() {
+        if (!audioMgr.isEffect) return;
+        const version = ++this.errorAudioVersion;
+        audioMgr.pauseSceneLoop(this.node);
+        audioMgr.playEffect(audioPath.safeBoxPasswordError, uiMgr.resBundle, () => {
+            if (this.isValid && version === this.errorAudioVersion && this.node.activeInHierarchy
+                && this.currentOrbitIndex < this.orbitScrollData.length) {
+                audioMgr.resumeSceneLoop(this.node);
+            }
+        });
     }
 
     private completePassword() {

@@ -22,6 +22,7 @@ export class audioManager {
     private dic_loading: Map<string, number> = new Map();
     /**默认音效使用的音频组件 */
     private _audioSource: AudioSource = null;
+    private _callbackEffects = new Set<AudioSource>();
     /**游戏页内使用的场景音效组件 */
     private _sceneAudioSource: AudioSource = null;
     /** 玩家脚步循环使用独立通道。 */
@@ -34,6 +35,7 @@ export class audioManager {
     /** 场景循环音效按拥有者隔离，避免不同 Boss 相互打断。 */
     private _sceneLoops = new Map<Node, AudioSource>();
     private _sceneLoopsPaused = false;
+    private _scenePausedOwners = new Set<Node>();
     private _sceneResumedOwners = new Set<Node>();
     /**音效开关 */
     private _isEffect: boolean = true;
@@ -182,6 +184,9 @@ export class audioManager {
     }
 
     private applyEffectVolume() {
+        for (const source of this._callbackEffects) {
+            if (source.isValid) source.volume = this._effectVolume;
+        }
         for (const source of this._sceneLoops.values()) {
             if (source.isValid) source.volume = this._effectVolume;
         }
@@ -214,6 +219,12 @@ export class audioManager {
 
     /**停止全局音效通道 */
     private closeGlobalEffects() {
+        for (const source of this._callbackEffects) {
+            source.stop();
+            source.clip = null;
+            source.node.destroy();
+        }
+        this._callbackEffects.clear();
         for (let i = 0; i < this.audios.length; i++) {
             this.audios[i].stop();
         }
@@ -231,7 +242,7 @@ export class audioManager {
     }
 
     /** 每个拥有者使用独立循环通道，受音效开关、音量和场景清理控制。 */
-    playSceneLoop(owner: Node, path: string, loop = true) {
+    playSceneLoop(owner: Node, path: string, loop = true, onComplete?: () => void) {
         this.stopSceneLoop(owner);
         const sceneSource = this._sceneAudioSource;
         const bundle = uiMgr.resBundle;
@@ -245,17 +256,20 @@ export class audioManager {
         this._sceneLoops.set(owner, source);
         if (!loop) {
             sourceNode.once(AudioSource.EventType.ENDED, () => {
-                if (this._sceneLoops.get(owner) === source) this.stopSceneLoop(owner);
+                if (this._sceneLoops.get(owner) !== source) return;
+                this.stopSceneLoop(owner);
+                onComplete?.();
             });
         }
         const play = (clip: AudioClip) => {
             if (this._sceneLoops.get(owner) !== source) return;
             if (!clip || !owner.isValid || !owner.activeInHierarchy || !this.canEffectPlay(source)) {
                 this.stopSceneLoop(owner);
+                onComplete?.();
                 return;
             }
             source.clip = clip;
-            if (!this._sceneLoopsPaused || this._sceneResumedOwners.has(owner)) source.play();
+            if (!this._scenePausedOwners.has(owner) && (!this._sceneLoopsPaused || this._sceneResumedOwners.has(owner))) source.play();
         };
         const cached = this._dic.get(path);
         if (cached) {
@@ -274,6 +288,7 @@ export class audioManager {
     }
 
     stopSceneLoop(owner: Node) {
+        this._scenePausedOwners.delete(owner);
         this._sceneResumedOwners.delete(owner);
         const source = this._sceneLoops.get(owner);
         this._sceneLoops.delete(owner);
@@ -299,17 +314,24 @@ export class audioManager {
         for (const [owner, source] of this._sceneLoops) {
             if (!owner.isValid || !owner.activeInHierarchy || !this.canEffectPlay(source)) {
                 this.stopSceneLoop(owner);
-            } else if (source.clip) {
+            } else if (source.clip && !this._scenePausedOwners.has(owner)) {
                 source.play();
             }
         }
     }
 
     resumeSceneLoop(owner: Node) {
+        this._scenePausedOwners.delete(owner);
         const source = this._sceneLoops.get(owner);
         if (!owner?.isValid || !owner.activeInHierarchy || !this.canEffectPlay(source)) return;
         this._sceneResumedOwners.add(owner);
         if (source.clip) source.play();
+    }
+
+    pauseSceneLoop(owner: Node) {
+        this._scenePausedOwners.add(owner);
+        const source = this._sceneLoops.get(owner);
+        if (source?.isValid) source.pause();
     }
 
     /** 按移动方向切换玩家脚步循环，相同方向持续移动时不重播。 */
@@ -428,8 +450,57 @@ export class audioManager {
     }
 
     /**播放音效（单次音效播放（互不干涉） */
-    playEffect($name: string, bundle: AssetManager.Bundle = uiMgr.resBundle) {
+    playEffect($name: string, bundle: AssetManager.Bundle = uiMgr.resBundle, onComplete?: () => void) {
+        if (onComplete) {
+            this.playEffectWithCallback($name, bundle, onComplete);
+            return;
+        }
         this.playEffectBySource($name, this._audioSource, bundle);
+    }
+
+    private playEffectWithCallback(path: string, bundle: AssetManager.Bundle, onComplete: () => void) {
+        if (!bundle || !this.canEffectPlay(this._audioSource)) {
+            onComplete();
+            return;
+        }
+        const sourceNode = new Node('effectAudio');
+        this._audioSource.node.addChild(sourceNode);
+        const source = sourceNode.addComponent(AudioSource);
+        source.playOnAwake = false;
+        source.loop = false;
+        source.volume = this._effectVolume;
+        this._callbackEffects.add(source);
+        const finish = () => {
+            if (!this._callbackEffects.delete(source)) return;
+            source.stop();
+            source.clip = null;
+            sourceNode.destroy();
+            onComplete();
+        };
+        sourceNode.once(AudioSource.EventType.ENDED, finish);
+        const play = (clip: AudioClip) => {
+            if (!this._callbackEffects.has(source)) return;
+            if (!clip || !this.canEffectPlay(source)) {
+                finish();
+                return;
+            }
+            source.clip = clip;
+            source.play();
+        };
+        const cached = this._dic.get(path);
+        if (cached) {
+            play(cached);
+        } else {
+            bundle.load(path, AudioClip, (error, clip) => {
+                if (error || !clip) {
+                    console.error('没有找到声音资源>>>', path, error);
+                    play(null);
+                    return;
+                }
+                this._dic.set(path, clip);
+                play(clip);
+            });
+        }
     }
 
     /**播放游戏页内的场景音效 */

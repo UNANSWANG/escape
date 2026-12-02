@@ -167,6 +167,7 @@ export class UISafeBox extends UIBase {
         const closeButton = this.closeBtn.getComponent(zoomButton) || this.closeBtn.addComponent(zoomButton);
         closeButton.onClick = this.clickCloseBtn.bind(this);
         const sureButton = this.sureBtn.getComponent(zoomButton) || this.sureBtn.addComponent(zoomButton);
+        sureButton.setPlayClickSound(false);
         sureButton.onClick = this.clickSureBtn.bind(this);
     }
 

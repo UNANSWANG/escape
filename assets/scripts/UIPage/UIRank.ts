@@ -8,8 +8,6 @@ import List from '../sdk/virtualList/List';
 import { userMgr } from '../manager/userManager';
 import { httpMgr } from '../sdk/network/httpManager';
 import { urlConfig } from '../sdk/network/netConfig';
-import { ccStorageTools } from '../extention/storageTools';
-import { SaveKey } from '../manager/configData';
 const { ccclass, property } = _decorator;
 
 @ccclass('UIRank')
@@ -68,7 +66,6 @@ export class UIRank extends UIBase {
     }
 
     initData() {
-        this.checkAvatarUrlCache();
         this.pageIdx = 0;
         this.tabList.active = false;
         this.isWaitingData = false;
@@ -212,19 +209,6 @@ export class UIRank extends UIBase {
                     this.rankData[i].nickname = userMgr.nickName;
                     break;
                 }
-            }
-        }
-    }
-
-    /**检测头像url缓存 */
-    checkAvatarUrlCache() {
-        if (userMgr.avatarUrl) {
-            let lastAvatarUrl = ccStorageTools.getData(SaveKey.avatarUrl);
-            if (userMgr.avatarUrl != lastAvatarUrl) {
-                //上传用户数据(仅授权成功后上传一次)
-                httpMgr.post(urlConfig.reportUser, { nickname: userMgr.nickName, profile: userMgr.avatarUrl });
-                //缓存头像url
-                ccStorageTools.setData(SaveKey.avatarUrl, userMgr.avatarUrl);
             }
         }
     }

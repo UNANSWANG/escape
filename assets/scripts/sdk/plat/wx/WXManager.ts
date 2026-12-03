@@ -2,6 +2,7 @@ import { ccTimeTools } from "../../../extention/timeTools";
 import { gm } from "../../../manager/gm";
 import { uiMgr } from "../../../manager/UIManager";
 import { userMgr } from "../../../manager/userManager";
+import { httpMgr } from "../../network/httpManager";
 import { GameEvent } from "../../../manager/configData";
 import { BasePlat } from "../BasePlat";
 import { WxVideo } from "./WxVideo";
@@ -123,6 +124,7 @@ export class WXManager extends BasePlat {
                                         var avatarUrl = userInfo.avatarUrl;
                                         userMgr.nickName = nickName;
                                         userMgr.avatarUrl = avatarUrl;
+                                        httpMgr.reportUserInfo();
                                         // 登录阶段只更新用户数据，主页打开时统一刷新头像和昵称。
                                     },
                                     fail(err) {
@@ -296,6 +298,7 @@ export class WXManager extends BasePlat {
                 console.log("获取用户信息", res.userInfo);
                 userMgr.nickName = res.userInfo.nickName;
                 userMgr.avatarUrl = res.userInfo.avatarUrl;
+                httpMgr.reportUserInfo();
                 gm.Event.emit(GameEvent.refreshUserProfile);
 
                 success && success();

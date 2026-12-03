@@ -1,12 +1,25 @@
 import { gm } from "../../manager/gm";
 import { userMgr } from "../../manager/userManager";
-import { netConfig } from "./netConfig";
+import { netConfig, urlConfig } from "./netConfig";
 import { networkCtrl } from "./networkController";
 
 
 export class httpManager {
     /**是否为线上 */
     isOnline = true;
+
+    /**获取头像昵称后上报；平台信息先于后端登录返回时，由登录成功后补报。 */
+    reportUserInfo() {
+        if (!gm.isLogin || !userMgr.nickName || !userMgr.avatarUrl) {
+            return;
+        }
+        return this.post(urlConfig.userInfo, {
+            nickname: userMgr.nickName,
+            profile: userMgr.avatarUrl,
+        }, undefined, (error) => {
+            console.warn("头像昵称上报失败", error);
+        });
+    }
 
     async post($url: string, $data: any = {}, success?, fail?) {
         //数据拼接

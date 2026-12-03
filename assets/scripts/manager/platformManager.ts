@@ -71,6 +71,7 @@ export class platformManager extends Component {
                     userMgr.params.token = data.token;
                     userMgr.params.uid = +data.uid || 0;
                     gm.isLogin = true;
+                    httpMgr.reportUserInfo();
                     console.log("------------->登录成功用户数据:\n", userMgr.params);
                     gm.Event.emit(GameEvent.checkLoginLoad);
                     resolve();

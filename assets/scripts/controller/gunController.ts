@@ -306,7 +306,7 @@ export class gunController extends weaponsController {
         const animation = root.getComponentInChildren(Animation);
         if (!animation?.defaultClip) {
             poolMgr.putBulletShellNode(root);
-            console.warn('弹壳预制体缺少 Animation 组件或默认动画');
+            console.log('弹壳预制体缺少 Animation 组件或默认动画');
             return;
         }
         root.layer = parent.layer;

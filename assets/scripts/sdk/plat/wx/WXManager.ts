@@ -586,7 +586,7 @@ export class WXManager extends BasePlat {
 
             this._gameClubButton.show();
             this._gameClubButton.onTap?.((result) => {
-                if (result?.errMsg && result.errMsg !== "gameClubButton.onTap:ok") {
+                if (result?.errMsg && !result.errMsg.endsWith(":ok")) {
                     console.error("打开游戏圈失败", result);
                 }
             });

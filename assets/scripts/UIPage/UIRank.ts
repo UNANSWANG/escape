@@ -9,6 +9,9 @@ import { userMgr } from '../manager/userManager';
 import { httpMgr } from '../sdk/network/httpManager';
 import { urlConfig } from '../sdk/network/netConfig';
 import { rankConfig } from '../json/jsonRank';
+import { roleConfig } from '../json/jsonRole';
+import { weaponsConfig } from '../json/jsonWeapons';
+import { roleShowController } from '../controller/role/roleShowController';
 const { ccclass, property } = _decorator;
 
 @ccclass('UIRank')
@@ -33,6 +36,9 @@ export class UIRank extends UIBase {
 
     @property(Node)
     podiumLab: Node;
+
+    @property(Node)
+    roleList: Node;
 
     @property(Sprite)
     titleSp: Sprite;
@@ -88,6 +94,7 @@ export class UIRank extends UIBase {
     refreshPage() {
         this.rankScrol.active = false;
         this.selfNode.active = false;
+        this.roleList.children.forEach(roleNode => roleNode.active = false);
         this.timeNode.active = this.pageIdx == 2;
         this.podiumLab.getComponent(Label).string = this.podiumLabArr[this.pageIdx];
         this.valueLab.string = this.rankDescArr[this.pageIdx];
@@ -110,6 +117,7 @@ export class UIRank extends UIBase {
             this.selfData = data.user;
 
             this.checkSelfData();
+            this.refreshRoleList();
             this.rankScrol.active = true;
             list.numItems = this.rankData.length;
             if (this.rankData.length > 0) {
@@ -125,6 +133,29 @@ export class UIRank extends UIBase {
             uiMgr.showTips("获取排行榜数据失败");
             this.isWaitingData = false;
         });
+    }
+
+    refreshRoleList() {
+        let roles = roleConfig.roleAllData;
+        let weapons = weaponsConfig.getAllData().filter(weapon => weapon.kinds == 1);
+        for (let idx = 0; idx < 3; idx++) {
+            let roleNode = this.roleList.getChildByName("roleNode_" + idx);
+            let data = this.rankData.find(rankData => Number(rankData.rank) == idx + 1);
+            roleNode.active = !!data;
+            if (!data) {
+                continue;
+            }
+            roleNode.getChildByName("nameLab").getComponent(Label).string = data.nickname || `用户${data.uid}`;
+            let roleShow = roleNode.getComponentInChildren(roleShowController);
+            roleShow.setIsPlayerData(false);
+            roleShow.setShowEquipment(false);
+            if (roles.length > 0) {
+                roleShow.setRoleId(roles[Math.floor(Math.random() * roles.length)].roleId);
+            }
+            roleShow.setWeaponId(weapons.length > 0
+                ? weapons[Math.floor(Math.random() * weapons.length)].itemId
+                : -1);
+        }
     }
 
     setRankItemData(item, data, isSelf = false) {

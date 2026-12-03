@@ -1297,7 +1297,7 @@
   },
   {
     "__type__": "cc.Node",
-    "_name": "Label",
+    "_name": "podiumLab",
     "_objFlags": 0,
     "__editorExtras__": {},
     "_parent": {
@@ -2567,7 +2567,7 @@
       "a": 255
     },
     "_spriteFrame": {
-      "__uuid__": "9ced06d9-bbf1-4fec-a6ba-f0965aac60ae@f9941",
+      "__uuid__": "9f094359-6a08-466b-8f29-2d47de48d048@f9941",
       "__expectedType__": "cc.SpriteFrame"
     },
     "_type": 1,
@@ -3802,7 +3802,7 @@
     },
     "_type": 0,
     "_fillType": 0,
-    "_sizeMode": 1,
+    "_sizeMode": 0,
     "_fillCenter": {
       "__type__": "cc.Vec2",
       "x": 0,
@@ -5833,7 +5833,7 @@
     },
     "_type": 0,
     "_fillType": 0,
-    "_sizeMode": 1,
+    "_sizeMode": 0,
     "_fillCenter": {
       "__type__": "cc.Vec2",
       "x": 0,
@@ -6467,7 +6467,7 @@
   },
   {
     "__type__": "cc.Node",
-    "_name": "rankList",
+    "_name": "tabList",
     "_objFlags": 0,
     "__editorExtras__": {},
     "_parent": {

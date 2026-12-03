@@ -28,6 +28,24 @@ export class UIRank extends UIBase {
     @property([Node])
     btnArr: Node[] = [];
 
+    @property(Node)
+    rankScrol: Node;
+
+    @property(Node)
+    selfNode: Node;
+
+    @property(Node)
+    timeNode: Node;
+
+    @property(Node)
+    switchBtn: Node;
+
+    @property(Node)
+    tabList: Node;
+
+    @property(Node)
+    podiumLab: Node;
+
     /**当前页面索引 */
     pageIdx = 0;
     /**是否在等待数据 */
@@ -36,6 +54,11 @@ export class UIRank extends UIBase {
     rankData: any[] = [];
     /**自身数据 */
     selfData: any = {};
+
+    /**页签接口参数 */
+    private tabListArr = ["money","rank","luck"];
+    /**领奖台文本 */
+    private podiumLabArr = ["单局收益最高排名","段位最高排名","当日欧皇排名"];
 
     protected onLoad(): void {
         this.bindBtn();
@@ -110,7 +133,7 @@ export class UIRank extends UIBase {
         let avatarImg = item.getChildByName("avatarMask").getChildByName("avatarImg").getComponent(Sprite);
 
         let rankNumber = Number(data.rank);
-        if(!rankNumber){
+        if (!rankNumber) {
             rankNumber = 100;
         }
         if (!isSelf) {
@@ -176,7 +199,7 @@ export class UIRank extends UIBase {
         selfData.rank = this.selfData.rank;
         selfData.score = this.selfData.value;
         selfData.name = userMgr.nickName ? userMgr.nickName : this.selfData.nickname;
-        if(!selfData.name){
+        if (!selfData.name) {
             selfData.name = `用户${this.selfData.uid}`;
         }
         selfData.avatar = userMgr.avatarUrl ? userMgr.avatarUrl : this.selfData.profile;
@@ -197,10 +220,10 @@ export class UIRank extends UIBase {
     }
 
     /**检测头像url缓存 */
-    checkAvatarUrlCache(){
-        if(userMgr.avatarUrl){
+    checkAvatarUrlCache() {
+        if (userMgr.avatarUrl) {
             let lastAvatarUrl = ccStorageTools.getData(SaveKey.avatarUrl);
-            if(userMgr.avatarUrl != lastAvatarUrl){
+            if (userMgr.avatarUrl != lastAvatarUrl) {
                 //上传用户数据(仅授权成功后上传一次)
                 httpMgr.post(urlConfig.reportUser, { nickname: userMgr.nickName, profile: userMgr.avatarUrl });
                 //缓存头像url

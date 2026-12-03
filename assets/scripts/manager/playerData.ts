@@ -174,7 +174,7 @@ export class playerData {
     }
 
     /**上报关卡给后端 */
-    reportLevel(isPass) {
+    reportLevel(isPass, reward = 0) {
         let progress = 0;
         //已经通关进度就是100%
         if (isPass) {
@@ -187,6 +187,7 @@ export class playerData {
         let gameAllTime = curTime - this.gameStartTime;
         let levelReprotData = {
             is_pass: isPass ? 1 : 0,
+            reward: isPass ? reward : 0,
             level: this.level,
             level_id: this.level,
             level_progress: progress,
@@ -197,9 +198,9 @@ export class playerData {
     }
 
     /**上报当前地图通关结果及微信好友榜编号。 */
-    reportLevelComplete() {
+    reportLevelComplete(reward: number) {
         //上报关卡完成
-        this.reportLevel(true);
+        this.reportLevel(true, reward);
 
         //上传微信好友榜
         if (gm.platType === PlatType.wx) {

@@ -203,9 +203,7 @@ export class UIRank extends UIBase {
             valueImg.node.setScale(0.7, 0.7, 1);
             valueLayout.getComponent(Layout).spacingX = -5;
             ccTools.loadImg(valueImg, imgPath.money);
-            valueLab.string = this.pageIdx == 0
-                ? ccTools.formatMonetaryNum(Number(data.score))
-                : `${data.score}`;
+            valueLab.string = ccTools.formatMonetaryNum(Number(data.score));
         }
 
         if (data.avatar) {

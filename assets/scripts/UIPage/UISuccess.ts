@@ -79,7 +79,7 @@ export class UISuccess extends UIBase {
         this.refreshItems(items);
 
         pData.SDKReportLevelComplete();
-        pData.reportLevelComplete();
+        pData.reportLevelComplete(collectionValue);
     }
 
     private async refreshItems(items: [number, number][]) {

@@ -1,4 +1,4 @@
-import { _decorator, Animation, Color, Label, Node, Sprite } from 'cc';
+import { _decorator, Animation, Color, EventTouch, Label, Node, Sprite } from 'cc';
 import { zoomButton } from '../extention/zoomButton';
 import { imgPath, UIPath } from '../manager/pathConfig';
 import { uiMgr } from '../manager/UIManager';
@@ -38,6 +38,9 @@ export class UIRank extends UIBase {
     @property(Sprite)
     titleSp: Sprite;
 
+    @property(Label)
+    valueLab: Label;
+
     /**当前页面索引 */
     pageIdx = 0;
     /**是否在等待数据 */
@@ -51,6 +54,8 @@ export class UIRank extends UIBase {
     private tabListArr = ["money","rank","luck"];
     /**领奖台文本 */
     private podiumLabArr = ["单局收益最高排名","段位最高排名","当日欧皇排名"];
+    /**榜单数据描述*/
+    private rankDescArr = ["财富值","段位","最高收益"];
 
     private requestId = 0;
 
@@ -74,7 +79,7 @@ export class UIRank extends UIBase {
         this.closeBtn.addComponent(zoomButton).onClick = this.clickCloseBtn.bind(this);
         const switchButton = this.switchBtn.getComponent(zoomButton) || this.switchBtn.addComponent(zoomButton);
         switchButton.onClick = this.clickSwitchBtn.bind(this);
-        this.node.on(Node.EventType.TOUCH_END, this.hideTabList, this);
+        this.node.on(Node.EventType.TOUCH_START, this.onPageTouchStart, this, true);
         this.tabList.children.forEach((tab, index) => {
             const button = tab.getComponent(zoomButton) || tab.addComponent(zoomButton);
             button.onClick = this.clickPageBtn.bind(this, index);
@@ -87,6 +92,7 @@ export class UIRank extends UIBase {
         this.selfNode.active = false;
         this.timeNode.active = this.pageIdx == 2;
         this.podiumLab.getComponent(Label).string = this.podiumLabArr[this.pageIdx];
+        this.valueLab.string = this.rankDescArr[this.pageIdx];
         ccTools.loadImg(this.titleSp, imgPath.rankTitle + this.pageIdx);
 
         this.tabList.children.forEach((tab, index) => {
@@ -221,6 +227,20 @@ export class UIRank extends UIBase {
                 ccStorageTools.setData(SaveKey.avatarUrl, userMgr.avatarUrl);
             }
         }
+    }
+
+    private onPageTouchStart(event: EventTouch) {
+        if (!this.tabList.active) {
+            return;
+        }
+        let target = event.target as Node;
+        while (target) {
+            if (target === this.tabList || target === this.switchBtn) {
+                return;
+            }
+            target = target.parent;
+        }
+        this.hideTabList();
     }
 
     hideTabList() {

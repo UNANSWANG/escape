@@ -1,4 +1,4 @@
-import { _decorator, Animation, Color, EventTouch, Label, Node, Sprite } from 'cc';
+import { _decorator, Animation, Color, EventTouch, Label, Layout, Node, Sprite } from 'cc';
 import { zoomButton } from '../extention/zoomButton';
 import { imgPath, UIPath } from '../manager/pathConfig';
 import { uiMgr } from '../manager/UIManager';
@@ -8,6 +8,7 @@ import List from '../sdk/virtualList/List';
 import { userMgr } from '../manager/userManager';
 import { httpMgr } from '../sdk/network/httpManager';
 import { urlConfig } from '../sdk/network/netConfig';
+import { rankConfig } from '../json/jsonRank';
 const { ccclass, property } = _decorator;
 
 @ccclass('UIRank')
@@ -53,7 +54,7 @@ export class UIRank extends UIBase {
     /**领奖台文本 */
     private podiumLabArr = ["单局收益最高排名","段位最高排名","当日欧皇排名"];
     /**榜单数据描述*/
-    private rankDescArr = ["财富值","段位","最高收益"];
+    private rankDescArr = ["财富值","最高段位","最高收益"];
 
     private requestId = 0;
 
@@ -129,7 +130,9 @@ export class UIRank extends UIBase {
     setRankItemData(item, data, isSelf = false) {
         let medals = item.getChildByName("medals");
         let nameLab = item.getChildByName("nameLab").getComponent(Label);
-        let scoreLab = item.getChildByName("valueLab").getComponent(Label);
+        let valueLayout = item.getChildByName("valueLayout");
+        let valueLab = valueLayout.getChildByName("valueLab").getComponent(Label);
+        let valueImg = valueLayout.getChildByName("img").getComponent(Sprite);
         let rankLab = item.getChildByName("rankLab").getComponent(Label);
 
         let avatarImg = item.getChildByPath("avatarBg/mask/avatar").getComponent(Sprite);
@@ -156,7 +159,23 @@ export class UIRank extends UIBase {
 
         nameLab.string = data.name;
 
-        scoreLab.string = `${data.score}`;
+        if (this.pageIdx == 1) {
+            valueImg.node.setScale(1, 1, 1);
+            valueLayout.getComponent(Layout).spacingX = 0;
+            let rankValues = String(data.score ?? "0,0").split(",");
+            let rankId = Number(rankValues[0]);
+            let rankScore = Number(rankValues[1]) || 0;
+            let rankData = rankConfig.getRankData(rankId);
+            ccTools.loadImg(valueImg, imgPath.rankBadge + (rankData?.rankId ?? 0));
+            valueLab.string = `${rankConfig.getRankName(rankId)}-${rankScore}`;
+        } else {
+            valueImg.node.setScale(0.7, 0.7, 1);
+            valueLayout.getComponent(Layout).spacingX = -5;
+            ccTools.loadImg(valueImg, imgPath.money);
+            valueLab.string = this.pageIdx == 0
+                ? ccTools.formatMonetaryNum(Number(data.score))
+                : `${data.score}`;
+        }
 
         if (data.avatar) {
             //赋值头像

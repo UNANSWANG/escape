@@ -1,4 +1,4 @@
-import { _decorator, Animation, Color, EventTouch, Label, Node, Sprite } from 'cc';
+import { _decorator, Animation, Color, Label, Node, Sprite } from 'cc';
 import { zoomButton } from '../extention/zoomButton';
 import { imgPath, UIPath } from '../manager/pathConfig';
 import { uiMgr } from '../manager/UIManager';
@@ -72,11 +72,12 @@ export class UIRank extends UIBase {
 
     bindBtn() {
         this.closeBtn.addComponent(zoomButton).onClick = this.clickCloseBtn.bind(this);
-        this.switchBtn.on(Node.EventType.TOUCH_END, this.clickSwitchBtn, this);
+        const switchButton = this.switchBtn.getComponent(zoomButton) || this.switchBtn.addComponent(zoomButton);
+        switchButton.onClick = this.clickSwitchBtn.bind(this);
         this.node.on(Node.EventType.TOUCH_END, this.hideTabList, this);
         this.tabList.children.forEach((tab, index) => {
             const button = tab.getComponent(zoomButton) || tab.addComponent(zoomButton);
-            button.onClick = () => this.clickPageBtn(index);
+            button.onClick = this.clickPageBtn.bind(this, index);
         });
     }
 
@@ -222,11 +223,6 @@ export class UIRank extends UIBase {
         }
     }
 
-    clickSwitchBtn(event: EventTouch) {
-        event.propagationStopped = true;
-        this.tabList.active = !this.tabList.active;
-    }
-
     hideTabList() {
         this.tabList.active = false;
     }
@@ -234,6 +230,11 @@ export class UIRank extends UIBase {
     ///
     ///点击事件
     ///
+
+    /**点击切换按钮 */
+    clickSwitchBtn() {
+        this.tabList.active = !this.tabList.active;
+    }
 
     /**点击关闭 */
     clickCloseBtn() {
@@ -259,4 +260,5 @@ export class UIRank extends UIBase {
         this.isWaitingData = false;
         this.hideTabList();
     }
+
 }

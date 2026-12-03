@@ -115,16 +115,6 @@ export class UISetting extends UIBase {
         this.effectProgress.fillRange = this.effctSlider.progress;
     }
 
-    ///
-    ///点击事件
-    ///
-
-    /**点击振动开关 */
-    clickVibratBtn() {
-        audioMgr.switchVibrat(this.vibratToggle.isChecked);
-        this.refreshVibratTogglePosition();
-    }
-
     /**刷新振动开关滑块位置 */
     refreshVibratTogglePosition() {
         const toggleNode = this.vibratToggle.node.getChildByName('toggle');
@@ -145,6 +135,16 @@ export class UISetting extends UIBase {
     changeEffectVolume() {
         audioMgr.setEffectVolume(this.effctSlider.progress);
         this.effectProgress.fillRange = this.effctSlider.progress;
+    }
+
+    ///
+    ///点击事件
+    ///
+
+    /**点击振动开关 */
+    clickVibratBtn() {
+        audioMgr.switchVibrat(this.vibratToggle.isChecked);
+        this.refreshVibratTogglePosition();
     }
 
     /**局内返回按失败结算，关闭设置时保持游戏暂停。 */

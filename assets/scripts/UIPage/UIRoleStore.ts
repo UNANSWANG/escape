@@ -156,6 +156,22 @@ export class UIRoleStore extends UIBase {
         this.clickRoleAvatar(defaultRole.roleId);
     }
 
+    /**显示当前角色的基础信息页面 */
+    showInfoPage() {
+        this.setDetailPage(0);
+        this.refreshSkillIcons();
+        const descLab = this.pageList[0]?.getChildByName("descLab")?.getComponent(Label);
+        if (descLab) {
+            descLab.string = this.selectedRole?.infoDesc ?? "";
+        }
+        this.refreshRoleLevelInfo();
+    }
+
+    /**显示当前角色的皮肤页面 */
+    showSkinPage() {
+        this.setDetailPage(1);
+    }
+
     bindBtn() {
         this.closeBtn.addComponent(zoomButton).onClick = this.clickCloseBtn.bind(this);
         const leftButton = this.leftBtn.getComponent(zoomButton) ?? this.leftBtn.addComponent(zoomButton);
@@ -177,6 +193,170 @@ export class UIRoleStore extends UIBase {
                 this.clickPageTab(index);
             }, this);
         });
+    }
+
+
+
+    /**购买、使用、已出战三种状态互斥，尚未选中角色时都隐藏。 */
+    private refreshUseButton() {
+        const hasSelectedRole = !!this.selectedRole;
+        const isUnlocked = hasSelectedRole && pData.isRoleUnlocked(this.selectedRole.roleId);
+        const isInBattle = isUnlocked && this.selectedRole.roleId === pData.roleId;
+        if (this.useBtn) {
+            this.useBtn.active = isUnlocked && !isInBattle;
+        }
+        if (this.battleLab) {
+            this.battleLab.active = isInBattle;
+        }
+        if (this.buyBtn) {
+            this.buyBtn.active = hasSelectedRole && !isUnlocked;
+            const priceLab = this.buyBtn.getChildByPath('layout/Label')?.getComponent(Label);
+            if (priceLab) priceLab.string = String(this.selectedRole?.unlockGold ?? 0);
+        }
+    }
+
+    /**根据当前角色刷新被动和主动技能图片。 */
+    private refreshSkillIcons() {
+        const page = this.pageList[0];
+        const roleId = this.selectedRole?.roleId;
+        const icons: [string, string][] = [
+            ["passiveImg", imgPath.passiveIcon],
+            ["activeImg", imgPath.activeIcon],
+        ];
+        for (const [name, path] of icons) {
+            const sprite = page?.getChildByName(name)?.getComponent(Sprite);
+            if (!sprite) continue;
+            ccTools.cancelAssetLoad(sprite);
+            sprite.spriteFrame = null;
+            if (roleId !== undefined) void ccTools.loadImg(sprite, path + roleId);
+        }
+    }
+
+    /**刷新当前角色等级对应的技能描述和升级材料 */
+    private async refreshRoleLevelInfo() {
+        const page = this.pageList[0];
+        const roleId = this.selectedRole?.roleId;
+        if (!page || roleId === undefined) return;
+        const isUnlocked = pData.isRoleUnlocked(roleId);
+        const roleLevel = isUnlocked ? pData.getRoleLevel(roleId)
+            : (roleLevelConfig.getRoleLevelsById(roleId)[0]?.level ?? 1);
+        const levelData = roleLevelConfig.getRoleLevelData(roleId, roleLevel);
+        const isMaxLevel = roleLevel >= roleLevelConfig.getMaxLevel(roleId);
+        const canUpgrade = isUnlocked && !isMaxLevel;
+        const levelLab = page.getChildByName("levelLab")?.getComponent(Label);
+        if (levelLab) {
+            levelLab.string = `LV.${roleLevel}`;
+        }
+        const moneyLab = page.getChildByPath("moneyLayout/numLab")?.getComponent(Label);
+        if (moneyLab) {
+            moneyLab.string = ccTools.formatMonetaryNum(Number(levelData?.upgradeMoney) || 0);
+        }
+        const moneyLayout = page.getChildByName("moneyLayout");
+        const rewardLayout = page.getChildByName("rewardLayout");
+        if (moneyLayout) moneyLayout.active = !isMaxLevel;
+        if (rewardLayout) rewardLayout.active = !isMaxLevel;
+        if (this.upgradeBtn) this.upgradeBtn.active = canUpgrade;
+        const setLabel = (name: string, value: string) => {
+            const label = page.getChildByName(name)?.getComponent(Label);
+            if (label) label.string = value ?? "";
+        };
+        setLabel("passiveUpgradeLab", isUnlocked ? levelData?.passiveUpgradeDesc : "");
+        setLabel("passiveDescLab", levelData?.passiveDesc);
+        setLabel("initiativeUpgradeLab", isUnlocked ? levelData?.initiativeUpgradeDesc : "");
+        setLabel("initiativeDescLab", levelData?.initiativeDesc);
+        await this.refreshUpgradeItems(rewardLayout, !isMaxLevel ? levelData : null);
+    }
+
+    private playUpgradeAnim() {
+        const skeleton = this.upgradeAnim?.getComponent(sp.Skeleton);
+        if (!skeleton) return;
+        this.hideUpgradeAnim();
+        this.upgradeAnim.active = true;
+        skeleton.setCompleteListener(() => this.hideUpgradeAnim());
+        skeleton.setAnimation(0, "animation", false);
+    }
+
+    private hideUpgradeAnim() {
+        if (!this.upgradeAnim) return;
+        const skeleton = this.upgradeAnim.getComponent(sp.Skeleton);
+        if (skeleton) {
+            skeleton.setCompleteListener(null);
+            skeleton.clearTracks();
+        }
+        this.upgradeAnim.active = false;
+    }
+
+    /**解析升级材料配置 */
+    private parseUpgradeItems(upgradeItem: string | number[][]): [number, number][] {
+        try {
+            const parsed = typeof upgradeItem === "string" ? JSON.parse(upgradeItem) : upgradeItem;
+            if (!Array.isArray(parsed)) return [];
+            return parsed.reduce((items: [number, number][], itemData: any) => {
+                const itemId = Number(itemData?.[0]);
+                const itemNum = Number(itemData?.[1]);
+                if (Number.isInteger(itemId) && itemId >= 0 && Number.isFinite(itemNum) && itemNum > 0) {
+                    items.push([itemId, itemNum]);
+                }
+                return items;
+            }, []);
+        } catch {
+            return [];
+        }
+    }
+
+    /**根据升级材料字符串创建 showItem 展示物品名称和数量 */
+    private async refreshUpgradeItems(rewardLayout: Node | null, levelData: JsonRoleLevelData | null) {
+        if (!rewardLayout) return;
+        ccTools.destroyAllChild(rewardLayout);
+        if (!levelData?.upgradeItem) return;
+        const upgradeItems = this.parseUpgradeItems(levelData.upgradeItem);
+        if (!this.showItemPrefab) {
+            if (!this.showItemPrefabLoad) {
+                this.showItemPrefabLoad = uiMgr.preLoadPrefab(ItemPath.showItem);
+            }
+            this.showItemPrefab = await this.showItemPrefabLoad;
+            this.showItemPrefabLoad = null;
+        }
+        if (!this.showItemPrefab || !rewardLayout.isValid) return;
+        upgradeItems.forEach(([itemId, itemNum]) => {
+            const itemNode = instantiate(this.showItemPrefab);
+            rewardLayout.addChild(itemNode);
+            (itemNode.getComponent(showItemController) ?? itemNode.addComponent(showItemController))
+                .initData(itemId, itemNum);
+        });
+    }
+
+    /**同步详情页面显隐和页签选中状态 */
+    private setDetailPage(index: number) {
+        this.selectedPageIndex = index;
+        this.pageList.forEach((pageNode, pageIndex) => {
+            pageNode.active = pageIndex === index;
+        });
+        this.tabList.forEach((tabNode, tabIndex) => {
+            const selectNode = tabNode.getChildByName("select");
+            if (selectNode) {
+                selectNode.active = tabIndex === index;
+            }
+        });
+    }
+
+    /**根据当前角色在页签列表中的位置更新切换按钮 */
+    private refreshRoleSwitchButtons() {
+        const index = this.roleAvatarItems.findIndex((item) => item.roleData === this.selectedRole);
+        this.leftBtn.active = index > 0;
+        this.rightBtn.active = index >= 0 && index < this.roleAvatarItems.length - 1;
+    }
+
+    /**选择当前页签中的相邻角色，不循环切换 */
+    private switchRole(offset: number) {
+        const index = this.roleAvatarItems.findIndex((item) => item.roleData === this.selectedRole);
+        if (index < 0) {
+            return;
+        }
+        const role = this.roleAvatarItems[index + offset]?.roleData;
+        if (role) {
+            this.clickRoleAvatar(role.roleId);
+        }
     }
 
     ///
@@ -239,24 +419,6 @@ export class UIRoleStore extends UIBase {
         void this.refreshRoleLevelInfo();
     }
 
-    /**购买、使用、已出战三种状态互斥，尚未选中角色时都隐藏。 */
-    private refreshUseButton() {
-        const hasSelectedRole = !!this.selectedRole;
-        const isUnlocked = hasSelectedRole && pData.isRoleUnlocked(this.selectedRole.roleId);
-        const isInBattle = isUnlocked && this.selectedRole.roleId === pData.roleId;
-        if (this.useBtn) {
-            this.useBtn.active = isUnlocked && !isInBattle;
-        }
-        if (this.battleLab) {
-            this.battleLab.active = isInBattle;
-        }
-        if (this.buyBtn) {
-            this.buyBtn.active = hasSelectedRole && !isUnlocked;
-            const priceLab = this.buyBtn.getChildByPath('layout/Label')?.getComponent(Label);
-            if (priceLab) priceLab.string = String(this.selectedRole?.unlockGold ?? 0);
-        }
-    }
-
     /**切换详情窗口页签：0 基础信息，1 皮肤 */
     clickPageTab(index: number) {
         if (index === 0) {
@@ -264,69 +426,6 @@ export class UIRoleStore extends UIBase {
         } else if (index === 1) {
             this.showSkinPage();
         }
-    }
-
-    /**显示当前角色的基础信息页面 */
-    showInfoPage() {
-        this.setDetailPage(0);
-        this.refreshSkillIcons();
-        const descLab = this.pageList[0]?.getChildByName("descLab")?.getComponent(Label);
-        if (descLab) {
-            descLab.string = this.selectedRole?.infoDesc ?? "";
-        }
-        this.refreshRoleLevelInfo();
-    }
-
-    /**根据当前角色刷新被动和主动技能图片。 */
-    private refreshSkillIcons() {
-        const page = this.pageList[0];
-        const roleId = this.selectedRole?.roleId;
-        const icons: [string, string][] = [
-            ["passiveImg", imgPath.passiveIcon],
-            ["activeImg", imgPath.activeIcon],
-        ];
-        for (const [name, path] of icons) {
-            const sprite = page?.getChildByName(name)?.getComponent(Sprite);
-            if (!sprite) continue;
-            ccTools.cancelAssetLoad(sprite);
-            sprite.spriteFrame = null;
-            if (roleId !== undefined) void ccTools.loadImg(sprite, path + roleId);
-        }
-    }
-
-    /**刷新当前角色等级对应的技能描述和升级材料 */
-    private async refreshRoleLevelInfo() {
-        const page = this.pageList[0];
-        const roleId = this.selectedRole?.roleId;
-        if (!page || roleId === undefined) return;
-        const isUnlocked = pData.isRoleUnlocked(roleId);
-        const roleLevel = isUnlocked ? pData.getRoleLevel(roleId)
-            : (roleLevelConfig.getRoleLevelsById(roleId)[0]?.level ?? 1);
-        const levelData = roleLevelConfig.getRoleLevelData(roleId, roleLevel);
-        const isMaxLevel = roleLevel >= roleLevelConfig.getMaxLevel(roleId);
-        const canUpgrade = isUnlocked && !isMaxLevel;
-        const levelLab = page.getChildByName("levelLab")?.getComponent(Label);
-        if (levelLab) {
-            levelLab.string = `LV.${roleLevel}`;
-        }
-        const moneyLab = page.getChildByPath("moneyLayout/numLab")?.getComponent(Label);
-        if (moneyLab) {
-            moneyLab.string = ccTools.formatMonetaryNum(Number(levelData?.upgradeMoney) || 0);
-        }
-        const moneyLayout = page.getChildByName("moneyLayout");
-        const rewardLayout = page.getChildByName("rewardLayout");
-        if (moneyLayout) moneyLayout.active = !isMaxLevel;
-        if (rewardLayout) rewardLayout.active = !isMaxLevel;
-        if (this.upgradeBtn) this.upgradeBtn.active = canUpgrade;
-        const setLabel = (name: string, value: string) => {
-            const label = page.getChildByName(name)?.getComponent(Label);
-            if (label) label.string = value ?? "";
-        };
-        setLabel("passiveUpgradeLab", isUnlocked ? levelData?.passiveUpgradeDesc : "");
-        setLabel("passiveDescLab", levelData?.passiveDesc);
-        setLabel("initiativeUpgradeLab", isUnlocked ? levelData?.initiativeUpgradeDesc : "");
-        setLabel("initiativeDescLab", levelData?.initiativeDesc);
-        await this.refreshUpgradeItems(rewardLayout, !isMaxLevel ? levelData : null);
     }
 
     /**点击升级按钮，扣除升级材料和银币并保存新等级 */
@@ -371,103 +470,6 @@ export class UIRoleStore extends UIBase {
         this.playUpgradeAnim();
         audioMgr.playEffect(audioPath.roleUpgrade);
         this.refreshRoleLevelInfo();
-    }
-
-    private playUpgradeAnim() {
-        const skeleton = this.upgradeAnim?.getComponent(sp.Skeleton);
-        if (!skeleton) return;
-        this.hideUpgradeAnim();
-        this.upgradeAnim.active = true;
-        skeleton.setCompleteListener(() => this.hideUpgradeAnim());
-        skeleton.setAnimation(0, "animation", false);
-    }
-
-    private hideUpgradeAnim() {
-        if (!this.upgradeAnim) return;
-        const skeleton = this.upgradeAnim.getComponent(sp.Skeleton);
-        if (skeleton) {
-            skeleton.setCompleteListener(null);
-            skeleton.clearTracks();
-        }
-        this.upgradeAnim.active = false;
-    }
-
-    /**解析升级材料配置 */
-    private parseUpgradeItems(upgradeItem: string | number[][]): [number, number][] {
-        try {
-            const parsed = typeof upgradeItem === "string" ? JSON.parse(upgradeItem) : upgradeItem;
-            if (!Array.isArray(parsed)) return [];
-            return parsed.reduce((items: [number, number][], itemData: any) => {
-                const itemId = Number(itemData?.[0]);
-                const itemNum = Number(itemData?.[1]);
-                if (Number.isInteger(itemId) && itemId >= 0 && Number.isFinite(itemNum) && itemNum > 0) {
-                    items.push([itemId, itemNum]);
-                }
-                return items;
-            }, []);
-        } catch {
-            return [];
-        }
-    }
-
-    /**根据升级材料字符串创建 showItem 展示物品名称和数量 */
-    private async refreshUpgradeItems(rewardLayout: Node | null, levelData: JsonRoleLevelData | null) {
-        if (!rewardLayout) return;
-        ccTools.destroyAllChild(rewardLayout);
-        if (!levelData?.upgradeItem) return;
-        const upgradeItems = this.parseUpgradeItems(levelData.upgradeItem);
-        if (!this.showItemPrefab) {
-            if (!this.showItemPrefabLoad) {
-                this.showItemPrefabLoad = uiMgr.preLoadPrefab(ItemPath.showItem);
-            }
-            this.showItemPrefab = await this.showItemPrefabLoad;
-            this.showItemPrefabLoad = null;
-        }
-        if (!this.showItemPrefab || !rewardLayout.isValid) return;
-        upgradeItems.forEach(([itemId, itemNum]) => {
-            const itemNode = instantiate(this.showItemPrefab);
-            rewardLayout.addChild(itemNode);
-            (itemNode.getComponent(showItemController) ?? itemNode.addComponent(showItemController))
-                .initData(itemId, itemNum);
-        });
-    }
-
-    /**显示当前角色的皮肤页面 */
-    showSkinPage() {
-        this.setDetailPage(1);
-    }
-
-    /**同步详情页面显隐和页签选中状态 */
-    private setDetailPage(index: number) {
-        this.selectedPageIndex = index;
-        this.pageList.forEach((pageNode, pageIndex) => {
-            pageNode.active = pageIndex === index;
-        });
-        this.tabList.forEach((tabNode, tabIndex) => {
-            const selectNode = tabNode.getChildByName("select");
-            if (selectNode) {
-                selectNode.active = tabIndex === index;
-            }
-        });
-    }
-
-    /**根据当前角色在页签列表中的位置更新切换按钮 */
-    private refreshRoleSwitchButtons() {
-        const index = this.roleAvatarItems.findIndex((item) => item.roleData === this.selectedRole);
-        this.leftBtn.active = index > 0;
-        this.rightBtn.active = index >= 0 && index < this.roleAvatarItems.length - 1;
-    }
-
-    /**选择当前页签中的相邻角色，不循环切换 */
-    private switchRole(offset: number) {
-        const index = this.roleAvatarItems.findIndex((item) => item.roleData === this.selectedRole);
-        if (index < 0) {
-            return;
-        }
-        const role = this.roleAvatarItems[index + offset]?.roleData;
-        if (role) {
-            this.clickRoleAvatar(role.roleId);
-        }
     }
 
     clickLeftBtn() {

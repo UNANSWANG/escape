@@ -108,6 +108,17 @@ export class UIConsole extends UIBase {
         toggleNode.setPosition(toggle.isChecked ? 40 : -40, 0, 0);
     }
 
+
+
+    /** 将表格中的 itemId 组装成奖励数据并打开奖励界面。 */
+    private openTableRewards(tableData: Array<{ itemId: number }>) {
+        const rewardData: number[][] = tableData
+            .filter((itemData) => Number.isInteger(itemData?.itemId) && itemData.itemId >= 0)
+            .map((itemData) => [itemData.itemId, 99]);
+        if (rewardData.length === 0) return;
+        uiMgr.openPage(UIPath.UIReward, { rewardData });
+    }
+
     ///
     ///点击事件
     ///
@@ -147,15 +158,6 @@ export class UIConsole extends UIBase {
     clickAddItemBtn() {
         const collectionItems = itemConfig.getCollectionBookData();
         this.openTableRewards(collectionItems);
-    }
-
-    /** 将表格中的 itemId 组装成奖励数据并打开奖励界面。 */
-    private openTableRewards(tableData: Array<{ itemId: number }>) {
-        const rewardData: number[][] = tableData
-            .filter((itemData) => Number.isInteger(itemData?.itemId) && itemData.itemId >= 0)
-            .map((itemData) => [itemData.itemId, 99]);
-        if (rewardData.length === 0) return;
-        uiMgr.openPage(UIPath.UIReward, { rewardData });
     }
 
     /**点击提升到表内最高段位，已超过最高段位时保持不变。 */

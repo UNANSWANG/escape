@@ -450,6 +450,13 @@ export class UIBackpack extends UIBase {
         this.loadingItem = null;
     }
 
+
+
+    /** 阻止按钮点击冒泡到页面背景。 */
+    private stopEventPropagation(event: EventTouch) {
+        event.propagationStopped = true;
+    }
+
     ///
     ///点击事件
     ///
@@ -473,11 +480,6 @@ export class UIBackpack extends UIBase {
         this.hideAllSelect();
         this.initBackpack();
         this.refreshBackpack();
-    }
-
-    /** 阻止按钮点击冒泡到页面背景。 */
-    private stopEventPropagation(event: EventTouch) {
-        event.propagationStopped = true;
     }
 
     /**点击关闭 */

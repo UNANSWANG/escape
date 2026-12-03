@@ -640,6 +640,30 @@ export class UIStorehouse extends UIBase {
         }
     }
 
+
+
+    /**播放出售所得货币飞向主界面货币栏的动画。 */
+    private playSellRewardAnimation(
+        currencyNodeName: string,
+        targetPosition: Vec3,
+        amount: number,
+        complete: () => void,
+    ) {
+        const sourceNode = this.sellPriceNode?.getChildByName(currencyNodeName)?.getChildByName("img");
+        if (!sourceNode?.isValid || amount <= 0) {
+            complete();
+            return;
+        }
+
+        const targetNode = new Node(`${currencyNodeName}RewardTarget`);
+        this.node.addChild(targetNode);
+        targetNode.setWorldPosition(targetPosition);
+        uiMgr.playRewardAnim(sourceNode, targetNode, amount, () => {
+            targetNode.destroy();
+            complete();
+        });
+    }
+
     ///
     ///点击事件
     ///
@@ -757,28 +781,6 @@ export class UIStorehouse extends UIBase {
         this.refreshRenderedSellItems();
         this.refreshSellPrice();
         uiMgr.showTips("出售成功");
-    }
-
-    /**播放出售所得货币飞向主界面货币栏的动画。 */
-    private playSellRewardAnimation(
-        currencyNodeName: string,
-        targetPosition: Vec3,
-        amount: number,
-        complete: () => void,
-    ) {
-        const sourceNode = this.sellPriceNode?.getChildByName(currencyNodeName)?.getChildByName("img");
-        if (!sourceNode?.isValid || amount <= 0) {
-            complete();
-            return;
-        }
-
-        const targetNode = new Node(`${currencyNodeName}RewardTarget`);
-        this.node.addChild(targetNode);
-        targetNode.setWorldPosition(targetPosition);
-        uiMgr.playRewardAnim(sourceNode, targetNode, amount, () => {
-            targetNode.destroy();
-            complete();
-        });
     }
 
     /**点击取消批量出售 */

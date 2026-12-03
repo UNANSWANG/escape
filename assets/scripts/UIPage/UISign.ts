@@ -155,16 +155,7 @@ export class UISign extends UIBase {
         this.adBtn.addComponent(zoomButton).onClick = this.clickAdBtn.bind(this);
     }
 
-    ///
-    ///点击事件
-    ///
-    /**点击普通领取 */
-    clickGetBtn() {
-        if (this.isWatchingAd) {
-            return;
-        }
-        this.receiveReward(1);
-    }
+
 
     /**领取签到奖励，倍率仅影响数量，签到天数只增加一天 */
     private receiveReward(multiplier: number) {
@@ -188,6 +179,17 @@ export class UISign extends UIBase {
         this.onClose();
         const [itemId, num] = rewardData;
         uiMgr.openPage(UIPath.UIReward, { rewardData: [[itemId, num * multiplier]] });
+    }
+
+    ///
+    ///点击事件
+    ///
+    /**点击普通领取 */
+    clickGetBtn() {
+        if (this.isWatchingAd) {
+            return;
+        }
+        this.receiveReward(1);
     }
 
     /**广告播放完成后领取三倍奖励 */

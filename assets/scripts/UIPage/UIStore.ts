@@ -98,6 +98,46 @@ export class UIStore extends UIBase {
         }
     }
 
+    getWeaponGuideTab(): Node {
+        return this.tabContent.children[this.storeTabsArray.indexOf(2)];
+    }
+
+
+
+    async openWeaponGuidePage(): Promise<Node> {
+        await this.clickTabBtn(this.storeTabsArray.indexOf(2));
+        const page = this.storePages.get(2);
+        if (!page?.isValid || !page.activeInHierarchy) throw new Error('武器商城页未就绪');
+        return page;
+    }
+
+    private async loadStorePage(storeTabIndex: number): Promise<Node | null> {
+        const pagePath = UIPath.storePage + storeTabIndex;
+        const pagePrefab = await uiMgr.preLoadPrefab(pagePath);
+        if (!this.node.isValid || !this.pageContent.isValid) {
+            return null;
+        }
+        if (!pagePrefab) {
+            console.warn(`加载商店子界面失败: ${pagePath}`);
+            return null;
+        }
+        const pageNode = instantiate(pagePrefab);
+        pageNode.active = false;
+        this.pageContent.addChild(pageNode);
+        pageNode.setPosition(0, 0, 0);
+        try {
+            await pageNode.getComponent(storePageBase)?.initData();
+        } catch (error) {
+            pageNode.destroy();
+            throw error;
+        }
+        if (!this.node.isValid || !pageNode.isValid) {
+            return null;
+        }
+        this.storePages.set(storeTabIndex, pageNode);
+        return pageNode;
+    }
+
     ///
     ///点击事件
     ///
@@ -170,44 +210,6 @@ export class UIStore extends UIBase {
             if (selectNode) selectNode.active = tabIndex === index;
         });
         pageNode.getComponent(storePageBase)?.refreshPage();
-    }
-
-    getWeaponGuideTab(): Node {
-        return this.tabContent.children[this.storeTabsArray.indexOf(2)];
-    }
-
-    async openWeaponGuidePage(): Promise<Node> {
-        await this.clickTabBtn(this.storeTabsArray.indexOf(2));
-        const page = this.storePages.get(2);
-        if (!page?.isValid || !page.activeInHierarchy) throw new Error('武器商城页未就绪');
-        return page;
-    }
-
-    private async loadStorePage(storeTabIndex: number): Promise<Node | null> {
-        const pagePath = UIPath.storePage + storeTabIndex;
-        const pagePrefab = await uiMgr.preLoadPrefab(pagePath);
-        if (!this.node.isValid || !this.pageContent.isValid) {
-            return null;
-        }
-        if (!pagePrefab) {
-            console.warn(`加载商店子界面失败: ${pagePath}`);
-            return null;
-        }
-        const pageNode = instantiate(pagePrefab);
-        pageNode.active = false;
-        this.pageContent.addChild(pageNode);
-        pageNode.setPosition(0, 0, 0);
-        try {
-            await pageNode.getComponent(storePageBase)?.initData();
-        } catch (error) {
-            pageNode.destroy();
-            throw error;
-        }
-        if (!this.node.isValid || !pageNode.isValid) {
-            return null;
-        }
-        this.storePages.set(storeTabIndex, pageNode);
-        return pageNode;
     }
 
     /**点击关闭 */

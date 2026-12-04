@@ -23,6 +23,7 @@ import type { UIMain } from '../UIPage/UIMain';
 import type { UIStore } from '../UIPage/UIStore';
 import type { weaponStorePage } from '../UIPage/store/weaponStorePage';
 import { memoryPolicy } from './memoryPolicy';
+import { commonConfig } from '../json/jsonCommon';
 const { ccclass, property } = _decorator;
 
 @ccclass('UIManager')
@@ -781,7 +782,7 @@ export class UIManager {
         const main = (await this.getOrCreatePage(UIPath.UIMain)).getComponent('UIMain') as UIMain;
         await new Promise<void>((resolve, reject) => {
             this.openPage(UIPath.UIReward, {
-                rewardData: [[200001, 100000], [100003, 1], [100013, 1], [100023, 1]],
+                rewardData: JSON.parse(commonConfig.getValue('guideReward')),
                 showGetBtn: true,
                 onClose: resolve,
             }).catch(reject);

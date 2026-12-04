@@ -83,7 +83,7 @@ export class UISetting extends UIBase {
         this.closeBtn.addComponent(zoomButton).onClick = this.clickCloseBtn.bind(this);
         this.homeBtn.addComponent(zoomButton).onClick = this.clickHomeBtn.bind(this);
         this.continueBtn.addComponent(zoomButton).onClick = this.clickContinueBtn.bind(this);
-        this.consoleBtn.addComponent(zoomButton).onClick = this.clickConsoleBtn.bind(this);
+        this.consoleBtn.on(Node.EventType.TOUCH_END, this.clickConsoleBtn, this);
         this.vibratToggle.node.on(Toggle.EventType.TOGGLE, this.clickVibratBtn, this);
         this.musicSlider.node.on(SliderEventSlide, this.changeMusicVolume, this);
         this.effctSlider.node.on(SliderEventSlide, this.changeEffectVolume, this);

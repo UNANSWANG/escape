@@ -306,7 +306,7 @@ export class UIStorehouse extends UIBase {
         this.sortBtn.active = !isBatchSellMode;
         this.sellSwitchBtn.active = !isBatchSellMode;
         this.sellMask.active = isBatchSellMode;
-        this.selectAllBtn.active = isBatchSellMode;
+        this.selectAllBtn.active = isBatchSellMode && this.selectedTabIndex !== 1;
         this.sellBtn.active = isBatchSellMode;
         this.cancelBtn.active = isBatchSellMode;
         this.sellPriceNode.active = isBatchSellMode;
@@ -884,6 +884,7 @@ export class UIStorehouse extends UIBase {
 
         this.hideAllSelect();
         this.selectedTabIndex = index;
+        this.selectAllBtn.active = this.isBatchSellMode && this.selectedTabIndex !== 1;
         this.listData = this.getTabData(index);
         for (let i = 0; i < this.tabBtns.length; i++) {
             const selectNode = this.tabBtns[i]?.getChildByName("select");

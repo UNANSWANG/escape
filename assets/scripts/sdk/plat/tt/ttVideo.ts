@@ -41,7 +41,7 @@ export class ttVideo {
                 });
                 this._videoAd.onClose(($res: { isEnded: boolean } | undefined) => {
                     console.log("tt广告结束>>>>");
-                    console.warn("=====>tt视频关闭", $res);
+                    console.log("=====>tt视频关闭", $res);
                     this.finishVideo($res?.isEnded ? 1 : 0);
                     try {
                         Promise.resolve(this._videoAd.load()).catch(error => console.error('预加载下一条广告失败', error));

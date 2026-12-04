@@ -340,7 +340,7 @@ export class resTools {
 
                 // 获取 JSON 数据
                 const jsonData = jsonAsset.json;
-                // console.warn($path,'JSON 数据:', jsonData);
+                // console.log($path,'JSON 数据:', jsonData);
 
                 $resolve(jsonData);
             });

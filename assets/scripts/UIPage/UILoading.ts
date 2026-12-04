@@ -249,7 +249,7 @@ export class UILoading extends Component {
     initSDK() {
         this.sdkLoginComplete = false;
         if (gm.API.PLAT && gm.API.PLAT.HgSdk) {
-            console.warn("初始化HgSdk");
+            console.log("初始化HgSdk");
             gm.hgSdk = new gm.API.PLAT.HgSdk();
             gm.hgSdk.init((res) => {
                 const gameId = res.game_id
@@ -260,7 +260,7 @@ export class UILoading extends Component {
                 if (status === 0) {
                     // 调用登录
                     gm.hgSdk.login((res) => {
-                        // console.warn("登录成功，uid:", res.uid, "token:", res.token);
+                        // console.log("登录成功，uid:", res.uid, "token:", res.token);
                     })
                 }
             })

@@ -108,14 +108,14 @@ export class containerController extends Component {
         const rewardLevel = pData.rewardLevel;
         const containerData = containerConfig.getDataByType(this.containerType, rewardLevel);
         if (!containerData) {
-            console.warn(`Container config is unavailable for type: ${this.containerType}, rewardLevel: ${rewardLevel}`);
+            console.warn(`未找到容器配置，容器类型: ${this.containerType}，奖励等级: ${rewardLevel}`);
             return;
         }
 
         const itemNumWeight = this.parseWeights(containerData.itemNumWeight);
         const itemCountIndex = ccTools.getWeightedRandomIndex(itemNumWeight);
         if (itemCountIndex < 0) {
-            console.warn(`Invalid item count weights for container type: ${this.containerType}`);
+            console.warn(`容器物品数量权重配置无效，容器类型: ${this.containerType}`);
             this.isItemDataInitialized = true;
             return;
         }
@@ -145,7 +145,7 @@ export class containerController extends Component {
             const weights = JSON.parse(weightData);
             return Array.isArray(weights) ? weights.map((weight) => Number(weight) || 0) : [];
         } catch (error) {
-            console.warn(`Invalid container weight data: ${weightData}`);
+            console.warn(`容器权重数据格式错误: ${weightData}`);
             return [];
         }
     }

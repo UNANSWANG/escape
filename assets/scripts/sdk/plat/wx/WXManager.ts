@@ -59,7 +59,7 @@ export class WXManager extends BasePlat {
         this.enterGameScene = info.scene;
         // let sysInfo = this.PLAT.getSystemInfoSync();
 
-        // console.warn("===========>启动信息", info);
+        // console.log("===========>启动信息", info);
 
         this.checkUpdate();
         this.initOpenDataContextListener();
@@ -79,7 +79,7 @@ export class WXManager extends BasePlat {
 
         updateManager.onCheckForUpdate(function (res) {
             // 请求完新版本信息的回调
-            console.warn("是否有新版本:", res.hasUpdate)
+            console.log("是否有新版本:", res.hasUpdate)
         })
 
         updateManager.onUpdateReady((res) => {

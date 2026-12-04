@@ -26,21 +26,21 @@ export class platformManager extends Component {
             gm.API = new TTManager();
             gm.platType = PlatType.tt;
             gm.API.deploy();
-            console.warn("初始化抖音平台");
+            console.log("初始化抖音平台");
         } else if (window["ks"]) {
             //快手
             gm.platType = PlatType.ks;
-            console.warn("初始化快手平台");
+            console.log("初始化快手平台");
         } else if (window["wx"]) {
             //微信
             gm.API = new WXManager();
             gm.platType = PlatType.wx;
             gm.API.deploy();
-            console.warn("初始化微信平台");
+            console.log("初始化微信平台");
         } else {
             gm.API = new BasePlat();
             gm.platType = PlatType.h5;
-            console.warn("初始化h5平台");
+            console.log("初始化h5平台");
         }
 
         await ccStorageTools.initData();

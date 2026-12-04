@@ -60,7 +60,7 @@ export class WxVideo {
             });
 
             this._videoAd.onClose(($res: { isEnded: boolean } | undefined) => {
-                console.warn("=====>视频关闭", $res);
+                console.log("=====>视频关闭", $res);
                 this.finishVideo($res?.isEnded ? 1 : 0);
                 try {
                     Promise.resolve(this._videoAd.load()).catch(error => console.error('预加载下一条广告失败', error));

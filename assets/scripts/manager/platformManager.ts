@@ -70,6 +70,7 @@ export class platformManager extends Component {
                     userMgr.params.openId = data.openid;
                     userMgr.params.token = data.token;
                     userMgr.params.uid = +data.uid || 0;
+                    gm.isWhiteList = +data.is_gm == 1;
                     gm.isLogin = true;
                     httpMgr.reportUserInfo();
                     console.log("------------->登录成功用户数据:\n", userMgr.params);

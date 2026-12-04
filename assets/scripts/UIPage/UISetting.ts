@@ -169,7 +169,7 @@ export class UISetting extends UIBase {
 
     /**点击控制台 */
     clickConsoleBtn() {
-        if(!gm.isDebug){
+        if (!gm.isDebug && !gm.isWhiteList) {
             return;
         }
         this.consoleClickCount++;

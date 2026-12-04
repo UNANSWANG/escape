@@ -13,7 +13,7 @@ export class httpManager {
         if (!gm.isLogin || !userMgr.nickName || !userMgr.avatarUrl) {
             return;
         }
-        return this.post(urlConfig.userInfo, {
+        return this.post(urlConfig.reportUser, {
             nickname: userMgr.nickName,
             profile: userMgr.avatarUrl,
         }, undefined, (error) => {

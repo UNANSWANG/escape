@@ -30,6 +30,8 @@ export class gm extends Component {
     static isLogin: boolean = false;
     /**游戏是否全局暂停 */
     static isGamePause: boolean = false;
+    /**是否白名单 */
+    static isWhiteList: boolean = false;
 
     static Event: EventTarget;
     protected onLoad(): void {

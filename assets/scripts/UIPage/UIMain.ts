@@ -1,4 +1,4 @@
-import { _decorator, Button, Component, EventKeyboard, input, Input, KeyCode, Label, Node, NodeEventType, sp, Sprite, tween, Tween, Vec3 } from 'cc';
+import { _decorator, Button, Component, EventKeyboard, input, Input, KeyCode, Label, Node, NodeEventType, sp, Sprite, tween, Tween, Vec3, Widget } from 'cc';
 import { gamePath, imgPath, spinePath, UIPath } from '../manager/pathConfig';
 import { uiMgr } from '../manager/UIManager';
 import { UIBase } from './UIBase';
@@ -399,6 +399,7 @@ export class UIMain extends UIBase {
 
     private showGameCircleButton() {
         if (gm.platType == PlatType.wx) {
+            this.node.getChildByName('rightNode').getComponent(Widget).updateAlignment();
             (gm.API as WXManager).createGameClubButton(this.gameCircleBtn);
             this.refreshGameClubButtonVisible();
         }

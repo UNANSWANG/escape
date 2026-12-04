@@ -476,7 +476,7 @@ export class UIMain extends UIBase {
     /**点击排行榜 */
     clickRankBtn() {
         //有昵称和授权或者h5平台才直接打开排行榜
-        if ((gm.API.isAuthorize && userMgr.nickName) || gm.platType == PlatType.h5) {
+        if ((gm.API.isAuthorize && userMgr.avatarUrl) || gm.platType == PlatType.h5) {
             uiMgr.openPage(UIPath.UIRank);
         } else {
             let getUserInfo = () => {
@@ -492,7 +492,7 @@ export class UIMain extends UIBase {
                 //没有授权
                 gm.API.requirePrivacyAuthorize(() => {
                     console.log("授权成功");
-                    if (!userMgr.nickName) {
+                    if (!userMgr.avatarUrl) {
                         getUserInfo();
                     } else {
                         uiMgr.openPage(UIPath.UIRank);

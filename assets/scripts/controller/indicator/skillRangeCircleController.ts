@@ -16,9 +16,9 @@ export class skillRangeCircleController extends Component {
         line?.setContentSize(diameter, diameter);
         if (graphics) {
             graphics.clear();
-            graphics.strokeColor = Color.WHITE;
-            graphics.lineWidth = 8;
-            if (diameter > 2) {
+            graphics.strokeColor = Color.RED;
+            graphics.lineWidth = Math.max(1, diameter * 0.01);
+            if (diameter > graphics.lineWidth) {
                 graphics.circle(0, 0, diameter / 2 - graphics.lineWidth / 2);
                 graphics.stroke();
             }

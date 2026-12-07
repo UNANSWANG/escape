@@ -59,7 +59,7 @@ export class bossController2 extends bossBaseController {
         this.turnSpeed = Number.isFinite(speed) ? Math.max(0, speed) : 0;
     }
 
-    protected startSkill(): boolean {
+    protected startSkill0(): boolean {
         if (this.isUsingSkill || this.duration <= 0 || !this.roleAnim?.findBone('bead')
             || !uiMgr.skillRangeRectLeftPrefab || !uiMgr.dragonBreathPrefab) return false;
         this.clearNavigationPath();

@@ -109,6 +109,10 @@ export class bossBaseController extends Component {
     maxRage = 100;
     /** Full rage casts a skill as soon as the normal attack animation is finished. */
     rage = 0;
+    /** 技能数量。 */
+    protected skillCount = 1;
+    /** 当前待释放的技能索引，从 0 开始。 */
+    protected currentSkillIndex = 0;
 
     /** 当前游戏页。 */
     gameComp: UIGame = null;
@@ -235,6 +239,7 @@ export class bossBaseController extends Component {
         this.attackAnimationPlaying = false;
         this.isInAttackRange = false;
         this.rage = 0;
+        this.currentSkillIndex = 0;
         this.recoveryElapsed = 0;
         this.rageRegenElapsed = 0;
         this.refreshRage();
@@ -423,8 +428,11 @@ export class bossBaseController extends Component {
         this.tryStartRageSkill();
     }
 
-    /** 子类实现技能，返回是否成功释放。 */
-    protected startSkill(): boolean { return false; }
+    /** 按当前下标调用子类技能，返回是否成功释放。 */
+    protected startSkill(): boolean {
+        const skill = (this as unknown as Record<string, unknown>)[`startSkill${this.currentSkillIndex}`];
+        return typeof skill === 'function' && (skill as () => boolean).call(this);
+    }
 
     /** Cast independently of attack cooldown, but never interrupt a normal attack. */
     private tryStartRageSkill(): boolean {
@@ -435,7 +443,10 @@ export class bossBaseController extends Component {
         if (this.bossState !== BossState.Chase || !player?.node?.isValid
             || !player.node.activeInHierarchy || player.hp <= 0
             || !this.isInsideOriginRange(player.node.worldPosition, this.validRange)) return false;
+        const skillCount = Math.max(1, Math.floor(Number(this.skillCount) || 1));
+        this.currentSkillIndex %= skillCount;
         if (!this.startSkill()) return false;
+        this.currentSkillIndex = (this.currentSkillIndex + 1) % skillCount;
         this.rage = 0;
         this.rageRegenElapsed = 0;
         this.refreshRage();

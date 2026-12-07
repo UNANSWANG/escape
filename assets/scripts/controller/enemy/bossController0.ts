@@ -55,7 +55,7 @@ export class bossController0 extends bossBaseController {
         this.skillSpeed = Number.isFinite(speed) ? Math.max(0, speed) / 100 : 0.2;
     }
 
-    protected startSkill(): boolean {
+    protected startSkill0(): boolean {
         if (this.isUsingSkill || this.skillDuration <= 0 || this.skillInterval <= 0) return false;
         this.isInSkillRange = false;
         this.skillRemaining = 0;

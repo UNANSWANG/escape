@@ -65,7 +65,7 @@ export class bossController1 extends bossBaseController {
         this.skillReduce = Number.isFinite(reduce) ? Math.max(0, Math.min(1, reduce / 100)) : 0;
     }
 
-    protected startSkill(): boolean {
+    protected startSkill0(): boolean {
         if (this.isUsingSkill || this.skillDuration <= 0 || !this.skillArea
             || !this.bottomEffect || !uiMgr.skillRangeRectPrefab || !uiMgr.gameSpineItemPrefab) return false;
         this.clearNavigationPath();

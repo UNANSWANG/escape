@@ -40,6 +40,8 @@ export interface JsonBossLevelData {
     attack: number;
     /**掉落金币数 */
     dropGoldNum: number;
+    /**技能2的配置 */
+    skill2Config: string;
 }
 
 

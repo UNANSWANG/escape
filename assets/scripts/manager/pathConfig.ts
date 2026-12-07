@@ -272,6 +272,10 @@ export enum imgPath {
     smallMapAvatar = "texture/role/mapAvatar/avatar_",
     /**折扣 */
     discount = "texture/store/discount_",
+    /**冰弹幕 */
+    iceSubtitles = "texture/bossSkill/ice",
+    /**剑弹幕 */
+    swordSubtitles = "texture/bossSkill/sword",
 }
 
 /**spine路径 */

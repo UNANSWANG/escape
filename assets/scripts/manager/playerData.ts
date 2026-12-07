@@ -106,7 +106,7 @@ export class playerData {
 
         // 按本局地图和难度初始化 NPC 属性，表内百分数转换为倍率。
         const [mapIdx, difficultyType] = this.selectMapData;
-        this.level = (mapIdx + 1) * 10 + (difficultyType + 1);
+        this.level = this.isGuideLevel ? 10 : (mapIdx + 1) * 10 + (difficultyType + 1);
         const mapData = mapConfig.getMapData(mapIdx, difficultyType);
         const rewardLevel = Number(mapData?.rewardLevel);
         this.rewardLevel = Number.isInteger(rewardLevel) && rewardLevel >= 0 ? rewardLevel : 0;

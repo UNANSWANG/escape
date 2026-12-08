@@ -20,7 +20,7 @@ export class skillRangeRectController extends Component {
         if (graphics) {
             graphics.clear();
             graphics.strokeColor = new Color(configData.skillRangeColor);
-            graphics.lineWidth = 7;
+            graphics.lineWidth = 6;
             if (rangeWidth > graphics.lineWidth && rangeHeight > graphics.lineWidth) {
                 graphics.rect(
                     -rangeWidth / 2 + graphics.lineWidth / 2,

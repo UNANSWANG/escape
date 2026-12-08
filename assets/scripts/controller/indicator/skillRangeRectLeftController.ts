@@ -22,7 +22,7 @@ export class skillRangeRectLeftController extends Component {
         if (graphics) {
             graphics.clear();
             graphics.strokeColor = new Color(configData.skillRangeColor);
-            graphics.lineWidth = 7;
+            graphics.lineWidth = 6;
             if (rangeWidth > graphics.lineWidth && rangeHeight > graphics.lineWidth) {
                 // Graphics 坐标相对 line 原点，边框跟随 bg 的位置和锚点。
                 const offsetX = (bgNode?.position.x ?? 0) - lineNode.position.x;

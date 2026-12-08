@@ -116,7 +116,7 @@ export class bossController2 extends bossBaseController {
             circle.layer = this.node.layer;
             this.skillRoot.addChild(circle);
             const graphics = circle.addComponent(Graphics);
-            graphics.lineWidth = Math.max(1, this.iceConfig[0] * 2 * 0.01);
+            graphics.lineWidth = 8;
             graphics.strokeColor = Color.RED;
             graphics.circle(0, 0, this.iceConfig[0]);
             graphics.stroke();
@@ -187,7 +187,7 @@ export class bossController2 extends bossBaseController {
         node.addComponent(UITransform).setAnchorPoint(0.5, 0);
         node.addComponent(Sprite).spriteFrame = this.iceFrame;
         this.skillRoot.addChild(node);
-        node.setWorldPosition(target.x, target.y + 200, target.z);
+        node.setWorldPosition(target.x, target.y + 300, target.z);
         node.setScale(0, 0, 1);
         this.iceAttacks.push({ node, range, target, spawnTime: this.iceSpawned * 0.2 });
         this.iceSpawned++;
@@ -219,7 +219,7 @@ export class bossController2 extends bossBaseController {
                 const scale = Math.min(1, Math.max(0, age / 0.2));
                 attack.node.setScale(scale, scale, 1);
                 const progress = Math.min(1, Math.max(0, (age - 0.2) / this.iceConfig[2]));
-                attack.node.setWorldPosition(attack.target.x, attack.target.y + 200 * (1 - progress), attack.target.z);
+                attack.node.setWorldPosition(attack.target.x, attack.target.y + 250 * (1 - progress), attack.target.z);
                 if (age + 1e-9 < attackDuration) return true;
                 this.damageIceTarget(attack.target);
                 attack.range.active = false;

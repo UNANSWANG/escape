@@ -80,6 +80,8 @@ export class bossController1 extends bossBaseController {
 
     /** 第二技能：剑环绕 Boss 的半径，单位为世界坐标距离。 */
     private swordRadius = 200;
+    /** 第二技能：剑环绕中心相对 Boss 的 Y 轴偏移，正值向上，单位为世界坐标距离。 */
+    private swordCenterOffsetY = 100;
     /** 第二技能：蓄力期间剑顺时针旋转的速度，单位为度/秒。 */
     private swordRotateSpeed = 100;
     /** 第二技能：读取 skill2Config[5] 的飞行速度，单位为世界坐标距离/秒；同时用于计算每波飞行时长。 */
@@ -186,7 +188,7 @@ export class bossController1 extends bossBaseController {
             const radians = sword.angle * Math.PI / 180;
             sword.direction.set(Math.cos(radians), Math.sin(radians), 0);
             sword.node.setWorldPosition(center.x + sword.direction.x * this.swordRadius,
-                center.y + sword.direction.y * this.swordRadius, center.z);
+                center.y + this.swordCenterOffsetY + sword.direction.y * this.swordRadius, center.z);
             // 原图朝下，补偿 90 度后剑尖始终朝外。
             sword.node.angle = sword.angle + 90;
         }

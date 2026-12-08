@@ -1,5 +1,5 @@
 import { audioMgr } from '../../manager/audioManager';
-import { _decorator, instantiate, Node, sp, Tween, UITransform, Vec3 } from 'cc';
+import { _decorator, instantiate, Node, Quat, Rect, sp, Sprite, SpriteFrame, Tween, UITransform, Vec3 } from 'cc';
 import { BossAnimName, bossBaseController } from './bossBaseController';
 import { commonConfig } from '../../json/jsonCommon';
 import { bossConfig } from '../../json/jsonBoss';
@@ -7,9 +7,12 @@ import { ccTools } from '../../extention/generalTools';
 import { GameEvent } from '../../manager/configData';
 import { gm } from '../../manager/gm';
 import { playerMgr } from '../../manager/playerManager';
-import { audioPath, spinePath } from '../../manager/pathConfig';
+import { audioPath, imgPath, spinePath } from '../../manager/pathConfig';
 import { uiMgr } from '../../manager/UIManager';
 import { skillRangeRectController } from '../indicator/skillRangeRectController';
+import { bossLevelConfig } from '../../json/jsonBossLevel';
+import { pData } from '../../manager/playerData';
+import { ccResTools } from '../../extention/resTools';
 const { ccclass } = _decorator;
 
 /** 本 Boss 专属技能动画。 */
@@ -28,22 +31,59 @@ enum Boss1SkillAnimName {
 
 enum SkillStage { None, Start, Prepare, Release, Active, Finish }
 
-/** Boss1：站定蓄力后释放剑雨，剑雨期间获得减伤。 */
+interface SwordAttack {
+    node: Node;
+    angle: number;
+    direction: Vec3;
+}
+
+/** Boss1：剑雨与分波旋转剑弹幕。 */
 @ccclass('bossController1')
 export class bossController1 extends bossBaseController {
     id = 1;
+    protected skillCount = 2;
+    private swordsActive = false;
+    /** 单次攻击数量、波数、飞行距离、蓄力下限、蓄力上限、飞行速度。 */
+    private swordConfig: number[] = null;
+    /** 第二技能当前释放的波次，从第 1 波开始计数。 */
+    private swordWave = 0;
+    /** 第二技能剑弹幕的父节点，独立于 Boss 的朝向和缩放。 */
+    private swordRoot: Node = null;
+    /** 第二技能所有剑弹幕共用的图片资源。 */
+    private swordFrame: SpriteFrame = null;
+    /** 第二技能当前波尚未销毁的剑，记录节点、旋转角度和飞行方向。 */
+    private swords: SwordAttack[] = [];
+    /** 第一技能剑雨的矩形作用区域，用于范围预警和玩家受击检测。 */
     private skillArea: UITransform = null;
+    /** 第一技能蓄力时长，单位为秒，读取 Boss 表 chargeTime。 */
     private skillPrepare = 0;
+    /** 第一技能剑雨持续时长，单位为秒，读取 Boss 表 duration。 */
     private skillDuration = 0;
+    /** 第一技能剑雨期间的减伤比例，取值为 0～1。 */
     private skillReduce = 0;
+    /** 当前技能阶段，两个技能共用；None 表示未释放技能。 */
     private skillStage = SkillStage.None;
+    /** 当前蓄力或持续阶段的剩余时间，单位为秒，两个技能共用。 */
     private skillRemaining = 0;
+    /** 第一技能距离下一次剑雨伤害结算的剩余时间，单位为秒。 */
     private tickRemaining = 0;
+    /** 技能版本号，用于使中断或重新释放前的动画回调、异步加载结果失效。 */
     private skillVersion = 0;
+    /** 第一技能的矩形范围预警节点。 */
     private rangeNode: Node = null;
+    /** 第一技能的剑雨特效节点。 */
     private rainNode: Node = null;
+    /** 第一技能剑雨特效的 Spine 组件，用于播放、暂停和清理动画。 */
     private rainSkeleton: sp.Skeleton = null;
+    /** 暂停前 Boss 动画的播放速度；null 表示尚未缓存，恢复时还原。 */
     private pausedRoleSpeed: number = null;
+
+    /** 第二技能：剑环绕 Boss 的半径，单位为世界坐标距离。 */
+    private swordRadius = 200;
+    /** 第二技能：蓄力期间剑顺时针旋转的速度，单位为度/秒。 */
+    private swordRotateSpeed = 100;
+    /** 第二技能：读取 skill2Config[5] 的飞行速度，单位为世界坐标距离/秒；同时用于计算每波飞行时长。 */
+    private swordSpeed = 0;
 
     get isUsingSkill(): boolean { return this.skillStage !== SkillStage.None; }
 
@@ -81,10 +121,165 @@ export class bossController1 extends bossBaseController {
         return true;
     }
 
+    protected startSkill1(): boolean {
+        if (this.isUsingSkill || !this.node.parent) return false;
+        const config = JSON.parse(bossLevelConfig.getDataByBossIdAndType(this.id, pData.selectMapData[1])?.skill2Config);
+        if (!Array.isArray(config) || config.length !== 6 || !config.every(value => Number.isFinite(value))
+            || config[0] < 1 || config[1] < 1 || config[2] <= 0 || config[3] < 0 || config[4] < config[3]
+            || config[5] <= 0) return false;
+        this.swordConfig = [...config];
+        this.swordSpeed = config[5];
+        this.clearNavigationPath();
+        this.skillVersion++;
+        this.swordsActive = true;
+        this.swordWave = 0;
+        this.skillStage = SkillStage.Start;
+        void this.loadSwords(this.skillVersion);
+        return true;
+    }
+
+    private async loadSwords(version: number): Promise<void> {
+        try {
+            const frame = await ccResTools.loadPic(uiMgr.resBundle, imgPath.swordSubtitles);
+            if (!this.isValid || this.hp <= 0 || version !== this.skillVersion || !this.swordsActive) return;
+            if (!frame) { this.finishSwordRain(); return; }
+            this.swordFrame = frame;
+            this.swordRoot = new Node('boss1Swords');
+            this.swordRoot.layer = this.node.layer;
+            this.node.parent.addChild(this.swordRoot);
+            // 剑的位置、速度和旋转使用世界坐标，不继承 Boss 的朝向或缩放。
+            this.swordRoot.setWorldScale(1, 1, 1);
+            this.swordRoot.setWorldRotation(Quat.IDENTITY);
+            this.startSwordWave();
+            if (gm.isGamePause) this.pauseSkillEffects();
+        } catch (error) {
+            console.warn('Boss1 剑弹幕资源加载失败', error);
+            if (this.isValid && version === this.skillVersion && this.swordsActive) this.finishSwordRain();
+        }
+    }
+
+    private startSwordWave(): void {
+        this.clearSwords();
+        this.swordWave++;
+        this.skillStage = SkillStage.Start;
+        this.playSkillOnce(Boss1SkillAnimName.skill1, () => {
+            this.skillStage = SkillStage.Prepare;
+            this.skillRemaining = this.swordConfig[3] + Math.random() * (this.swordConfig[4] - this.swordConfig[3]);
+            this.playAnimation(Boss1SkillAnimName.skill2, true, true);
+            for (let i = 0; i < this.swordConfig[0]; i++) {
+                const node = new Node('sword');
+                node.layer = this.node.layer;
+                node.addComponent(UITransform);
+                node.addComponent(Sprite).spriteFrame = this.swordFrame;
+                this.swordRoot.addChild(node);
+                this.swords.push({ node, angle: -90 + i * 360 / this.swordConfig[0], direction: new Vec3() });
+            }
+            this.rotateSwords(0);
+            if (this.skillRemaining <= 0) this.releaseSwords();
+        });
+    }
+
+    private rotateSwords(dt: number): void {
+        const center = this.node.worldPosition;
+        for (const sword of this.swords) {
+            sword.angle = (sword.angle - this.swordRotateSpeed * dt) % 360;
+            const radians = sword.angle * Math.PI / 180;
+            sword.direction.set(Math.cos(radians), Math.sin(radians), 0);
+            sword.node.setWorldPosition(center.x + sword.direction.x * this.swordRadius,
+                center.y + sword.direction.y * this.swordRadius, center.z);
+            // 原图朝下，补偿 90 度后剑尖始终朝外。
+            sword.node.angle = sword.angle + 90;
+        }
+    }
+
+    private releaseSwords(): void {
+        this.skillStage = SkillStage.Release;
+        this.playSkillOnce(Boss1SkillAnimName.skill3, () => {
+            this.skillStage = SkillStage.Active;
+            this.skillRemaining = this.swordConfig[2] / this.swordSpeed;
+            this.playAnimation(Boss1SkillAnimName.skill4, true, true);
+        });
+    }
+
+    private updateSwords(dt: number): void {
+        if (this.skillStage === SkillStage.Prepare) {
+            const step = Math.min(Math.max(0, dt), this.skillRemaining);
+            this.rotateSwords(step);
+            this.skillRemaining = Math.max(0, this.skillRemaining - step);
+            if (this.skillRemaining <= 1e-9) this.releaseSwords();
+            return;
+        }
+        if (this.skillStage !== SkillStage.Active) return;
+        const step = Math.min(Math.max(0, dt), this.skillRemaining);
+        const distance = this.swordSpeed * step;
+        this.swords = this.swords.filter(sword => {
+            if (!sword.node.isValid) return false;
+            const start = sword.node.worldPosition.clone();
+            const end = new Vec3(start.x + sword.direction.x * distance,
+                start.y + sword.direction.y * distance, start.z);
+            sword.node.setWorldPosition(end);
+            // 与普通子弹共用地图线段碰撞，防止高速移动穿过建筑。
+            const blocked = this.gameComp?.isWorldSegmentBlocked(start.x, start.y, end.x, end.y);
+            const player = playerMgr.playerComp;
+            let hit = false;
+            if (!blocked && player?.node?.isValid && player.node.activeInHierarchy && player.hp > 0 && player.hitArea) {
+                const bounds = player.hitArea.getBoundingBoxToWorld();
+                const swordBounds = sword.node.getComponent(UITransform).getBoundingBoxToWorld();
+                // 将玩家矩形扩张半个剑包围盒，再检查整帧路径，避免低帧率漏判。
+                bounds.x -= swordBounds.width / 2;
+                bounds.y -= swordBounds.height / 2;
+                bounds.width += swordBounds.width;
+                bounds.height += swordBounds.height;
+                hit = this.swordPathHitsRect(start, end, bounds);
+                if (hit) player.takeDamage(this.attackDamage);
+            }
+            if (!blocked && !hit) return true;
+            sword.node.active = false;
+            sword.node.destroy();
+            return false;
+        });
+        this.skillRemaining = Math.max(0, this.skillRemaining - step);
+        if (this.skillRemaining > 1e-9) return;
+        this.clearSwords();
+        if (this.swordWave < this.swordConfig[1]) this.startSwordWave();
+        else this.finishSwordRain();
+    }
+
+    private swordPathHitsRect(start: Vec3, end: Vec3, bounds: Rect): boolean {
+        let enter = 0;
+        let exit = 1;
+        for (let axis = 0; axis < 2; axis++) {
+            const origin = axis === 0 ? start.x : start.y;
+            const delta = axis === 0 ? end.x - start.x : end.y - start.y;
+            const min = axis === 0 ? bounds.xMin : bounds.yMin;
+            const max = axis === 0 ? bounds.xMax : bounds.yMax;
+            if (Math.abs(delta) < 1e-9) {
+                if (origin < min || origin > max) return false;
+                continue;
+            }
+            const a = (min - origin) / delta;
+            const b = (max - origin) / delta;
+            enter = Math.max(enter, Math.min(a, b));
+            exit = Math.min(exit, Math.max(a, b));
+            if (enter > exit) return false;
+        }
+        return true;
+    }
+
+    private clearSwords(): void {
+        for (const sword of this.swords) {
+            if (!sword.node.isValid) continue;
+            sword.node.active = false;
+            sword.node.destroy();
+        }
+        this.swords.length = 0;
+    }
+
     /** 蓄力、释放和收招期间均站定，禁止基类移动逻辑覆盖技能动画。 */
     protected chaseDuringSkill(_target: Vec3, _dt: number): void {}
 
     protected updateSkill(dt: number): void {
+        if (this.swordsActive) { this.updateSwords(dt); return; }
         let elapsed = Math.max(0, dt);
         if (this.skillStage === SkillStage.Prepare) {
             const step = Math.min(elapsed, this.skillRemaining);
@@ -107,7 +302,7 @@ export class bossController1 extends bossBaseController {
 
     /** 减伤只覆盖剑雨释放阶段，蓄力与收招不减伤。 */
     takeDamage(damage: number) {
-        return super.takeDamage(this.skillStage === SkillStage.Active ? damage * (1 - this.skillReduce) : damage);
+        return super.takeDamage(!this.swordsActive && this.skillStage === SkillStage.Active ? damage * (1 - this.skillReduce) : damage);
     }
 
     private showRange(): void {
@@ -220,6 +415,16 @@ export class bossController1 extends bossBaseController {
         this.skillStage = SkillStage.None;
         this.skillRemaining = 0;
         this.tickRemaining = 0;
+        this.clearSwords();
+        if (this.swordRoot?.isValid) {
+            this.swordRoot.active = false;
+            this.swordRoot.destroy();
+        }
+        this.swordRoot = null;
+        this.swordFrame = null;
+        this.swordConfig = null;
+        this.swordsActive = false;
+        this.swordWave = 0;
         this.clearRange();
         this.clearRain();
     }

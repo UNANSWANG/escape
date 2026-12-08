@@ -92,15 +92,13 @@ export class bossController2 extends bossBaseController {
     }
 
     protected startSkill1(): boolean {
-        const config = bossLevelConfig.getDataByBossIdAndType(this.id, pData.selectMapData[1])?.skill2Config;
+        const config = JSON.parse(bossLevelConfig.getDataByBossIdAndType(this.id, pData.selectMapData[1])?.skill2Config);
         if (this.isUsingSkill || !Array.isArray(config) || config.length !== 6
             || !config.every(value => Number.isFinite(value))
             || config[0] <= 0 || config[1] <= 0 || config[2] <= 0
             || config[3] < 1 || config[4] < 1 || config[5] < 0
             || !uiMgr.skillRangeCirclePrefab || !this.node.parent) return false;
-        this.iceConfig = [...config];
-        this.iceConfig[3] = Math.floor(config[3]);
-        this.iceConfig[4] = Math.floor(config[4]);
+        this.iceConfig = [config[0], config[1], config[2], config[3], config[4], config[5]];
         this.clearNavigationPath();
         this.skillVersion++;
         this.iceActive = true;

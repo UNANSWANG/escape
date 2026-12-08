@@ -12,15 +12,6 @@ export class jsonBossLevel extends jsonBase {
 
     protected processTableData(): void {
         super.processTableData();
-        const rows = Array.isArray(this.data) ? this.data : Object.values(this.data ?? {});
-        for (const row of rows) {
-            if (typeof row.skill2Config !== 'string') continue;
-            try {
-                row.skill2Config = JSON.parse(row.skill2Config);
-            } catch {
-                row.skill2Config = null;
-            }
-        }
     }
 
     /** 根据 Boss 编号和地图难度读取配置；id 仅为行编号。 */
@@ -50,7 +41,7 @@ export interface JsonBossLevelData {
     /**掉落金币数 */
     dropGoldNum: number;
     /**技能2的配置 */
-    skill2Config: [number, number, number, number, number, number] | null;
+    skill2Config: string;
 }
 
 

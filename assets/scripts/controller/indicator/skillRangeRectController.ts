@@ -18,7 +18,7 @@ export class skillRangeRectController extends Component {
         line?.setContentSize(rangeWidth, rangeHeight);
         if (graphics) {
             graphics.clear();
-            graphics.strokeColor = new Color('#9E1616');
+            graphics.strokeColor = new Color('#8C1B1B');
             graphics.lineWidth = 8;
             if (rangeWidth > graphics.lineWidth && rangeHeight > graphics.lineWidth) {
                 graphics.rect(

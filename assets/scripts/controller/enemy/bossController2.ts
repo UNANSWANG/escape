@@ -117,7 +117,7 @@ export class bossController2 extends bossBaseController {
             this.skillRoot.addChild(circle);
             const graphics = circle.addComponent(Graphics);
             graphics.lineWidth = 8;
-            graphics.strokeColor = new Color('#9E1616');
+            graphics.strokeColor = new Color('#8C1B1B');
             graphics.circle(0, 0, this.iceConfig[0]);
             graphics.stroke();
             void this.startIceRain(this.skillVersion);

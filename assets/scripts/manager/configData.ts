@@ -20,6 +20,8 @@ export const configData = {
     collectionBookGold: [1, 2, 3, 5, 10],
     /**小兵动画数量 */
     soldierAnimCount: 5,
+    /**技能指示器边缘颜色 */
+    skillRangeColor: "#ac3b3b",
 }
 
 /**武器通用配置 */
@@ -172,7 +174,7 @@ export const difficultyNames = ['常规', '机密', '绝密'];
 /**地图难度颜色 */
 export const mapDifficultyColorArr = ["#71F452", "#FFD709", "#FF0635"];
 /**飘字颜色：0 为玩家受到治疗，1 为所有目标受到伤害。 */
-export const floatColorArr = ["#71F452", "#FF0635","#8809ff",];
+export const floatColorArr = ["#71F452", "#FF0635", "#8809ff",];
 
 /**本地与云端存储的键值，由 storageTools 统一分流。 */
 export enum SaveKey {

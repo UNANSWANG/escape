@@ -1,4 +1,5 @@
 import { _decorator, Color, Component, Graphics, tween, Tween, UITransform } from 'cc';
+import { configData } from '../../manager/configData';
 const { ccclass } = _decorator;
 
 @ccclass('skillRangeRectController')
@@ -18,8 +19,8 @@ export class skillRangeRectController extends Component {
         line?.setContentSize(rangeWidth, rangeHeight);
         if (graphics) {
             graphics.clear();
-            graphics.strokeColor = new Color('#8C1B1B');
-            graphics.lineWidth = 8;
+            graphics.strokeColor = new Color(configData.skillRangeColor);
+            graphics.lineWidth = 7;
             if (rangeWidth > graphics.lineWidth && rangeHeight > graphics.lineWidth) {
                 graphics.rect(
                     -rangeWidth / 2 + graphics.lineWidth / 2,

@@ -1,4 +1,5 @@
 import { _decorator, Color, Component, Graphics, tween, Tween, UITransform } from 'cc';
+import { configData } from '../../manager/configData';
 const { ccclass } = _decorator;
 
 @ccclass('skillRangeCircleController')
@@ -16,8 +17,8 @@ export class skillRangeCircleController extends Component {
         line?.setContentSize(diameter, diameter);
         if (graphics) {
             graphics.clear();
-            graphics.strokeColor = new Color('#8C1B1B');
-            graphics.lineWidth = 8;
+            graphics.strokeColor = new Color(configData.skillRangeColor);
+            graphics.lineWidth = 7;
             if (diameter > graphics.lineWidth) {
                 graphics.circle(0, 0, diameter / 2 - graphics.lineWidth / 2);
                 graphics.stroke();

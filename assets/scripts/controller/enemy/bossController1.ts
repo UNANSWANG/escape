@@ -35,6 +35,8 @@ interface SwordAttack {
     node: Node;
     angle: number;
     direction: Vec3;
+    flying: boolean;
+    remainingDistance: number;
 }
 
 /** Boss1：剑雨与分波旋转剑弹幕。 */
@@ -43,15 +45,17 @@ export class bossController1 extends bossBaseController {
     id = 1;
     protected skillCount = 2;
     private swordsActive = false;
-    /** 单次攻击数量、波数、飞行距离、蓄力下限、蓄力上限、飞行速度。 */
+    /** 单次攻击数量、波数、飞行距离、首次蓄力下限、首次蓄力上限、发射间隔、飞行速度。 */
     private swordConfig: number[] = null;
-    /** 第二技能当前释放的波次，从第 1 波开始计数。 */
+    /** 第二技能已经发射的波数。 */
     private swordWave = 0;
+    /** 第二技能是否正在等待下一波剑生成；生成后改为等待发射间隔。 */
+    private swordWaitingToSpawn = false;
     /** 第二技能剑弹幕的父节点，独立于 Boss 的朝向和缩放。 */
     private swordRoot: Node = null;
     /** 第二技能所有剑弹幕共用的图片资源。 */
     private swordFrame: SpriteFrame = null;
-    /** 第二技能当前波尚未销毁的剑，记录节点、旋转角度和飞行方向。 */
+    /** 第二技能尚未销毁的剑，包括环绕蓄力和各波正在飞行的剑。 */
     private swords: SwordAttack[] = [];
     /** 第一技能剑雨的矩形作用区域，用于范围预警和玩家受击检测。 */
     private skillArea: UITransform = null;
@@ -84,7 +88,7 @@ export class bossController1 extends bossBaseController {
     private swordCenterOffsetY = 100;
     /** 第二技能：蓄力期间剑顺时针旋转的速度，单位为度/秒。 */
     private swordRotateSpeed = 100;
-    /** 第二技能：读取 skill2Config[5] 的飞行速度，单位为世界坐标距离/秒；同时用于计算每波飞行时长。 */
+    /** 第二技能：读取 skill2Config[6] 的飞行速度，单位为世界坐标距离/秒；同时用于计算每波飞行时长。 */
     private swordSpeed = 0;
 
     get isUsingSkill(): boolean { return this.skillStage !== SkillStage.None; }
@@ -126,15 +130,16 @@ export class bossController1 extends bossBaseController {
     protected startSkill1(): boolean {
         if (this.isUsingSkill || !this.node.parent) return false;
         const config = JSON.parse(bossLevelConfig.getDataByBossIdAndType(this.id, pData.selectMapData[1])?.skill2Config);
-        if (!Array.isArray(config) || config.length !== 6 || !config.every(value => Number.isFinite(value))
+        if (!Array.isArray(config) || config.length !== 7 || !config.every(value => Number.isFinite(value))
             || config[0] < 1 || config[1] < 1 || config[2] <= 0 || config[3] < 0 || config[4] < config[3]
-            || config[5] <= 0) return false;
+            || config[5] < 0 || config[6] <= 0) return false;
         this.swordConfig = [...config];
-        this.swordSpeed = config[5];
+        this.swordSpeed = config[6];
         this.clearNavigationPath();
         this.skillVersion++;
         this.swordsActive = true;
         this.swordWave = 0;
+        this.swordWaitingToSpawn = false;
         this.skillStage = SkillStage.Start;
         void this.loadSwords(this.skillVersion);
         return true;
@@ -161,29 +166,33 @@ export class bossController1 extends bossBaseController {
     }
 
     private startSwordWave(): void {
-        this.clearSwords();
-        this.swordWave++;
         this.skillStage = SkillStage.Start;
         this.playSkillOnce(Boss1SkillAnimName.skill1, () => {
             this.skillStage = SkillStage.Prepare;
             this.skillRemaining = this.swordConfig[3] + Math.random() * (this.swordConfig[4] - this.swordConfig[3]);
             this.playAnimation(Boss1SkillAnimName.skill2, true, true);
-            for (let i = 0; i < this.swordConfig[0]; i++) {
-                const node = new Node('sword');
-                node.layer = this.node.layer;
-                node.addComponent(UITransform);
-                node.addComponent(Sprite).spriteFrame = this.swordFrame;
-                this.swordRoot.addChild(node);
-                this.swords.push({ node, angle: -90 + i * 360 / this.swordConfig[0], direction: new Vec3() });
-            }
-            this.rotateSwords(0);
+            this.spawnSwords();
             if (this.skillRemaining <= 0) this.releaseSwords();
         });
+    }
+
+    private spawnSwords(): void {
+        for (let index = 0; index < this.swordConfig[0]; index++) {
+            const node = new Node('sword');
+            node.layer = this.node.layer;
+            node.addComponent(UITransform);
+            node.addComponent(Sprite).spriteFrame = this.swordFrame;
+            this.swordRoot.addChild(node);
+            this.swords.push({ node, angle: -90 + index * 360 / this.swordConfig[0], direction: new Vec3(),
+                flying: false, remainingDistance: this.swordConfig[2] });
+        }
+        this.rotateSwords(0);
     }
 
     private rotateSwords(dt: number): void {
         const center = this.node.worldPosition;
         for (const sword of this.swords) {
+            if (sword.flying) continue;
             sword.angle = (sword.angle - this.swordRotateSpeed * dt) % 360;
             const radians = sword.angle * Math.PI / 180;
             sword.direction.set(Math.cos(radians), Math.sin(radians), 0);
@@ -198,9 +207,16 @@ export class bossController1 extends bossBaseController {
         this.skillStage = SkillStage.Release;
         this.playSkillOnce(Boss1SkillAnimName.skill3, () => {
             this.skillStage = SkillStage.Active;
-            this.skillRemaining = this.swordConfig[2] / this.swordSpeed;
             this.playAnimation(Boss1SkillAnimName.skill4, true, true);
+            this.fireSwords();
         });
+    }
+
+    private fireSwords(): void {
+        for (const sword of this.swords) sword.flying = true;
+        this.swordWave++;
+        this.swordWaitingToSpawn = this.swordWave < this.swordConfig[1];
+        this.skillRemaining = this.swordWaitingToSpawn ? 0.2 : this.swordConfig[2] / this.swordSpeed;
     }
 
     private updateSwords(dt: number): void {
@@ -212,10 +228,36 @@ export class bossController1 extends bossBaseController {
             return;
         }
         if (this.skillStage !== SkillStage.Active) return;
-        const step = Math.min(Math.max(0, dt), this.skillRemaining);
-        const distance = this.swordSpeed * step;
+        let elapsed = Math.max(0, dt);
+        while (this.skillStage === SkillStage.Active) {
+            const step = Math.min(elapsed, this.skillRemaining);
+            this.rotateSwords(step);
+            this.moveFlyingSwords(step);
+            this.skillRemaining = Math.max(0, this.skillRemaining - step);
+            elapsed -= step;
+            if (this.skillRemaining > 1e-9) return;
+            if (this.swordWave >= this.swordConfig[1]) {
+                this.clearSwords();
+                this.finishSwordRain();
+                return;
+            }
+            if (this.swordWaitingToSpawn) {
+                this.spawnSwords();
+                this.swordWaitingToSpawn = false;
+                this.skillRemaining = this.swordConfig[5];
+            } else {
+                this.fireSwords();
+            }
+            if (elapsed <= 0 && this.skillRemaining > 1e-9) return;
+        }
+    }
+
+    private moveFlyingSwords(dt: number): void {
         this.swords = this.swords.filter(sword => {
             if (!sword.node.isValid) return false;
+            if (!sword.flying) return true;
+            const distance = Math.min(this.swordSpeed * dt, sword.remainingDistance);
+            sword.remainingDistance = Math.max(0, sword.remainingDistance - distance);
             const start = sword.node.worldPosition.clone();
             const end = new Vec3(start.x + sword.direction.x * distance,
                 start.y + sword.direction.y * distance, start.z);
@@ -235,16 +277,11 @@ export class bossController1 extends bossBaseController {
                 hit = this.swordPathHitsRect(start, end, bounds);
                 if (hit) player.takeDamage(this.attackDamage);
             }
-            if (!blocked && !hit) return true;
+            if (!blocked && !hit && sword.remainingDistance > 1e-9) return true;
             sword.node.active = false;
             sword.node.destroy();
             return false;
         });
-        this.skillRemaining = Math.max(0, this.skillRemaining - step);
-        if (this.skillRemaining > 1e-9) return;
-        this.clearSwords();
-        if (this.swordWave < this.swordConfig[1]) this.startSwordWave();
-        else this.finishSwordRain();
     }
 
     private swordPathHitsRect(start: Vec3, end: Vec3, bounds: Rect): boolean {
@@ -427,6 +464,7 @@ export class bossController1 extends bossBaseController {
         this.swordConfig = null;
         this.swordsActive = false;
         this.swordWave = 0;
+        this.swordWaitingToSpawn = false;
         this.clearRange();
         this.clearRain();
     }

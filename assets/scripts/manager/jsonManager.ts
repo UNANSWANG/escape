@@ -25,6 +25,15 @@ export class jsonManager  {
     tableNum = 16;
     /**已加载的表格数量 */
     tableLoadNum = 0;
+    private readonly tables = [
+        commonConfig, roleConfig, roleLevelConfig, itemConfig, equipmentConfig, weaponsConfig,
+        signConfig, roleSkinConfig, containerConfig, armsConfig, bossConfig, mapConfig,
+        rankConfig, agentRoleConfig, nicknameConfig, bossLevelConfig,
+    ];
+
+    async preload(bundleReady: Promise<void>) {
+        await Promise.all(this.tables.map(table => table.preloadTable(bundleReady)));
+    }
 
     async load(){
         gm.Event.on(GameEvent.loadTable, this.loadCall, this);
@@ -32,22 +41,7 @@ export class jsonManager  {
             //没有表格直接加载完成
             gm.Event.emit(GameEvent.tableLoadComplete);
         }
-        commonConfig.initTable();
-        roleConfig.initTable();
-        roleLevelConfig.initTable();
-        itemConfig.initTable();
-        equipmentConfig.initTable();
-        weaponsConfig.initTable();
-        signConfig.initTable();
-        roleSkinConfig.initTable();
-        containerConfig.initTable();
-        armsConfig.initTable();
-        bossConfig.initTable();
-        mapConfig.initTable();
-        rankConfig.initTable();
-        agentRoleConfig.initTable();
-        nicknameConfig.initTable();
-        bossLevelConfig.initTable();
+        await Promise.all(this.tables.map(table => table.initTable()));
     }
 
     loadCall(name: string){

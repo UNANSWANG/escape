@@ -288,6 +288,8 @@ export class UIManager {
         if (memoryPolicy.lowMemory) {
             // 只预热结算及首局返回大厅必需的模板，避免结算时才开始下载。
             await this.preLoadInFrames([
+                ...(preloadMain ? this.roundAudioPaths.map(path =>
+                    () => audioMgr.preloadAudio(this.resBundle, [path])) : []),
                 () => this.preLoadCommonPrefab(false),
                 () => this.preLoadPrefab(ItemPath.showItem),
                 () => this.preLoadPrefab(UIPath.UISuccess),
@@ -385,73 +387,90 @@ export class UIManager {
         }
         if (roles.has(0)) spines.add(spinePath.gem);
         if (roles.has(2)) spines.add(spinePath.shield);
-        const map = await this.preLoadMap(mapIndex);
-        const bossNodes = map.data.getChildByName('bossList')?.children || [];
-        for (let bossId = 0; bossId < 3; bossId++) {
-            if (!bossNodes.some(node => node.getComponent(`bossController${bossId}`))) continue;
-            sounds.add([audioPath.boss0Skill, audioPath.boss1Skill, audioPath.boss2Skill][bossId]);
-            sounds.add([audioPath.boss0Death, audioPath.boss1Death, audioPath.boss2Death][bossId]);
-            const effectName = weaponsConfig.getDataByItemId([20, 21, 22][bossId])?.effectName;
-            if (effectName) sounds.add(audioPath.weapon + effectName);
-        }
-        const roundPrefabs: Promise<unknown>[] = [];
-        if (roles.has(0)) {
-            roundPrefabs.push(this.preLoadPrefab(animationItemPath.shovelSmoke).then(prefab => { this.shovelSmokePrefab = prefab; }));
-        }
-        if (roles.has(1)) {
-            roundPrefabs.push(this.preLoadPrefab(ItemPath.drone).then(prefab => { this.dronePrefab = prefab; }));
-        }
-        if (bossNodes.some(node => node.getComponent('bossController0'))) {
-            roundPrefabs.push(this.preLoadPrefab(animationItemPath.whirlwind).then(prefab => { this.whirlwindPrefab = prefab; }));
-        }
-        if (bossNodes.some(node => node.getComponent('bossController1'))) {
-            roundPrefabs.push(this.preLoadPrefab(ItemPath.skillRangeRect).then(prefab => { this.skillRangeRectPrefab = prefab; }));
-        }
-        if (bossNodes.some(node => node.getComponent('bossController2'))) {
-            roundPrefabs.push(
-                this.preLoadPrefab(ItemPath.skillRangeRectLeft).then(prefab => { this.skillRangeRectLeftPrefab = prefab; }),
-                this.preLoadPrefab(animationItemPath.dragonBreath).then(prefab => { this.dragonBreathPrefab = prefab; }),
-            );
-        }
-        await Promise.all(roundPrefabs);
-        const soldiers = map.data.getChildByName('soldiersList');
-        for (const spawn of soldiers?.children || []) {
-            const data = spawn.getComponent(soldiersData);
-            const arms = data && armsConfig.getDataById(data.armsId);
-            if (arms) weapons.add(arms.weaponId);
-        }
-        if (soldiers?.children.length) {
-            for (let id = 0; id < configData.soldierAnimCount; id++) {
-                spines.add(spinePath.soldier + id);
-                pictures.add(imgPath.soldierLeftHand + id);
-                pictures.add(imgPath.soldierRightHand + id);
-            }
-        }
-        if (bossNodes.some(node => node.getComponent('bossController1'))) {
-            spines.add(spinePath.swordRain);
-        }
-        for (const id of weapons) {
+        const addWeaponAppearance = (id: number) => {
             const data = weaponsConfig.getDataByItemId(id);
-            if (data) {
-                spines.add(spinePath.weapon + data.itemId);
-                pictures.add(imgPath.weaponIcon + data.itemId);
-                if (data.effectName) sounds.add(audioPath.weapon + data.effectName);
-            }
-        }
+            if (!data) return;
+            spines.add(spinePath.weapon + data.itemId);
+            pictures.add(imgPath.weaponIcon + data.itemId);
+            if (data.effectName) sounds.add(audioPath.weapon + data.effectName);
+        };
+        for (const id of weapons) addWeaponAppearance(id);
         for (const id of equipment) {
             const data = equipmentConfig.getDataByItemId(id);
             if (data) pictures.add(imgPath.equipment + data.itemId);
         }
+        const tasks: Array<() => Promise<unknown>> = [];
+        const queuedSpines = new Set<string>();
+        const queuedPictures = new Set<string>();
+        const enqueueAppearance = () => {
+            for (const path of spines) {
+                if (queuedSpines.has(path)) continue;
+                queuedSpines.add(path);
+                tasks.push(() => ccResTools.loadSpine(this.resBundle,
+                    path === spinePath.gem ? path : path + '/animation'));
+            }
+            for (const path of pictures) {
+                if (queuedPictures.has(path)) continue;
+                queuedPictures.add(path);
+                tasks.push(() => ccResTools.loadPic(this.resBundle, path));
+            }
+        };
+        enqueueAppearance();
+        if (roles.has(0)) {
+            tasks.push(() => this.preLoadPrefab(animationItemPath.shovelSmoke).then(prefab => this.shovelSmokePrefab = prefab));
+        }
+        if (roles.has(1)) {
+            tasks.push(() => this.preLoadPrefab(ItemPath.drone).then(prefab => this.dronePrefab = prefab));
+        }
+        const mapAssetsReady = (async () => {
+            const map = await this.preLoadMap(mapIndex);
+            const bossNodes = map.data.getChildByName('bossList')?.children || [];
+            for (let bossId = 0; bossId < 3; bossId++) {
+                if (!bossNodes.some(node => node.getComponent(`bossController${bossId}`))) continue;
+                sounds.add([audioPath.boss0Skill, audioPath.boss1Skill, audioPath.boss2Skill][bossId]);
+                sounds.add([audioPath.boss0Death, audioPath.boss1Death, audioPath.boss2Death][bossId]);
+                const effectName = weaponsConfig.getDataByItemId([20, 21, 22][bossId])?.effectName;
+                if (effectName) sounds.add(audioPath.weapon + effectName);
+            }
+            if (bossNodes.some(node => node.getComponent('bossController0'))) {
+                tasks.push(() => this.preLoadPrefab(animationItemPath.whirlwind).then(prefab => this.whirlwindPrefab = prefab));
+            }
+            if (bossNodes.some(node => node.getComponent('bossController1'))) {
+                tasks.push(() => this.preLoadPrefab(ItemPath.skillRangeRect).then(prefab => this.skillRangeRectPrefab = prefab));
+            }
+            if (bossNodes.some(node => node.getComponent('bossController2'))) {
+                tasks.push(
+                    () => this.preLoadPrefab(ItemPath.skillRangeRectLeft).then(prefab => this.skillRangeRectLeftPrefab = prefab),
+                    () => this.preLoadPrefab(animationItemPath.dragonBreath).then(prefab => this.dragonBreathPrefab = prefab),
+                );
+            }
+            const soldiers = map.data.getChildByName('soldiersList');
+            for (const spawn of soldiers?.children || []) {
+                const data = spawn.getComponent(soldiersData);
+                const arms = data && armsConfig.getDataById(data.armsId);
+                if (arms) addWeaponAppearance(arms.weaponId);
+            }
+            if (soldiers?.children.length) {
+                for (let id = 0; id < configData.soldierAnimCount; id++) {
+                    spines.add(spinePath.soldier + id);
+                    pictures.add(imgPath.soldierLeftHand + id);
+                    pictures.add(imgPath.soldierRightHand + id);
+                }
+            }
+            if (bossNodes.some(node => node.getComponent('bossController1'))) {
+                spines.add(spinePath.swordRain);
+            }
+            enqueueAppearance();
+        })();
         // 限制同时加载数量，避免解码任务在同一时刻大量完成。
-        const tasks = [
-            ...Array.from(spines, path => () => ccResTools.loadSpine(this.resBundle,
-                path === spinePath.gem ? path : path + '/animation')),
-            ...Array.from(pictures, path => () => ccResTools.loadPic(this.resBundle, path)),
-        ];
         let nextTaskIndex = 0;
         const loadWorker = async () => {
             let lastYieldTime = Date.now();
-            while (nextTaskIndex < tasks.length) {
+            while (true) {
+                if (nextTaskIndex >= tasks.length) {
+                    await mapAssetsReady;
+                    if (nextTaskIndex >= tasks.length) return;
+                }
                 const task = tasks[nextTaskIndex++];
                 const asset = await task();
                 if (!asset) throw new Error('本局角色或武器资源加载失败');
@@ -462,7 +481,10 @@ export class UIManager {
                 }
             }
         };
-        await Promise.all(Array.from({ length: Math.min(memoryPolicy.loadConcurrency, tasks.length) }, () => loadWorker()));
+        await Promise.all([
+            mapAssetsReady,
+            ...Array.from({ length: memoryPolicy.loadConcurrency }, () => loadWorker()),
+        ]);
         this.roundAudioPaths = Array.from(sounds);
     }
 
@@ -477,7 +499,7 @@ export class UIManager {
             this.preLoadRoundAppearance(mapIndex, agents),
             ...(enterGuideGame || memoryPolicy.lowMemory ? [] : [audioMgr.preloadAudio(this.resBundle)]),
         ]);
-        if (memoryPolicy.lowMemory) {
+        if (memoryPolicy.lowMemory && !enterGuideGame) {
             // 外观准备完成后才有本局音效清单，避免解码整个 audio 目录。
             await audioMgr.preloadAudio(this.resBundle, [audioPath.gameBackground, ...this.roundAudioPaths]);
         }

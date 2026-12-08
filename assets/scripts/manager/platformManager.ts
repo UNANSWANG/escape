@@ -14,6 +14,7 @@ const { ccclass, property } = _decorator;
 export class platformManager extends Component {
     /**平台识别、存档恢复和登录完成后，加载页才能初始化玩家数据。 */
     static ready: Promise<void>;
+    static localReady: Promise<void>;
     protected onLoad(): void {
         this.initNetwork();
         platformManager.ready = this.initPlat();
@@ -43,7 +44,8 @@ export class platformManager extends Component {
             console.log("初始化h5平台");
         }
 
-        await ccStorageTools.initData();
+        platformManager.localReady = ccStorageTools.initData();
+        await platformManager.localReady;
         if (gm.API) await gm.API.login();
         await this.login();
     }

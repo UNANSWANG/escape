@@ -34,32 +34,32 @@ export class jsonBase {
     protected data: any;
     /**是否派发过表格加载完成事件 */
     protected isTableLoadComplete = false;
+    private tableDataTask: Promise<any[]> = null;
+
+    preloadTable(bundleReady: Promise<void> = Promise.resolve()): Promise<any[]> {
+        if (!this.tableDataTask) {
+            this.tableDataTask = this.fetchTableData(bundleReady).catch(error => {
+                this.tableDataTask = null;
+                throw error;
+            });
+        }
+        return this.tableDataTask;
+    }
+
+    private async fetchTableData(bundleReady: Promise<void>): Promise<any[]> {
+        if (this.tableUrl1 && ccStorageTools.getNumberData(SaveKey.useLocalTable) !== 1) {
+            const sources = [this.tableUrl1, this.tableUrl2].filter(Boolean);
+            const tables = await Promise.all(sources.map(url => ccResTools.loadJsonByUrl(url)));
+            return tables.reduce<any[]>((rows, table) => rows.concat(this.normalizeRemoteData(table)), []);
+        }
+        await bundleReady;
+        const table = await ccResTools.loadJson(uiMgr.resBundle, this.jsonPath);
+        return Object.values(table);
+    }
 
     async initTable() {
-        if (this.tableUrl1 && ccStorageTools.getNumberData(SaveKey.useLocalTable) !== 1) {
-            //线上表格
-            let tempData = await ccResTools.loadJsonByUrl(this.tableUrl1);
-            //还需要转化成数组
-            this.data = this.normalizeRemoteData(tempData);
-            if (!this.tableUrl2) {
-                //没有表格2直接加载完成
-                this.tableLoadComplete();
-            } else {
-                if (this.tableUrl2) {
-                    //线上表格2
-                    let tempData2 : any = await ccResTools.loadJsonByUrl(this.tableUrl2);
-                    //合并表格2数据
-                    this.data = [...this.data, ...this.normalizeRemoteData(tempData2)];
-                    this.tableLoadComplete();
-                }
-            }
-        } else {
-            //本地表格
-            let tempData = await ccResTools.loadJson(uiMgr.resBundle, this.jsonPath);
-            //还需要转化成数组
-            this.data = Object.values(tempData);
-            this.tableLoadComplete();
-        }
+        this.data = await this.preloadTable();
+        this.tableLoadComplete();
         if(gm.isDebug){
             console.warn(this.tableName, 'JSON 数据:', this.data);
         }

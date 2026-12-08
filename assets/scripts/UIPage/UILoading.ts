@@ -108,8 +108,13 @@ export class UILoading extends Component {
     }
 
     async initData() {
+        const bundleReady = this.preLoadBundle();
         await Promise.all([
-            this.preLoadBundle(),
+            bundleReady,
+            (async () => {
+                await platformManager.localReady;
+                await jsonMgr.preload(bundleReady);
+            })(),
             (async () => {
                 await platformManager.ready;
                 audioMgr.initStorageData();
@@ -121,10 +126,9 @@ export class UILoading extends Component {
         if (ccStorageTools.getNumberData(SaveKey.gameGuide) === 1) {
             audioMgr.playBackgroundMusic();
         }
-        this.loadTable();
 
         // 未完成引导时只准备局内通用资源；配置就绪后补齐首局，主页延后加载。
-        await this.preLoadPage();
+        await Promise.all([this.loadTable(), this.preLoadPage()]);
     }
 
     /**预加载bundle */
@@ -154,7 +158,7 @@ export class UILoading extends Component {
 
     /**加载表格 */
     loadTable() {
-        jsonMgr.load();
+        return jsonMgr.load();
     }
 
     /**表格加载完成 */

@@ -187,9 +187,9 @@ export class bossController2 extends bossBaseController {
         node.addComponent(UITransform).setAnchorPoint(0.5, 0);
         node.addComponent(Sprite).spriteFrame = this.iceFrame;
         this.skillRoot.addChild(node);
-        node.setWorldPosition(target.x, target.y + 300, target.z);
+        node.setWorldPosition(target.x, target.y + 400, target.z);
         node.setScale(0, 0, 1);
-        this.iceAttacks.push({ node, range, target, spawnTime: this.iceSpawned * 0.2 });
+        this.iceAttacks.push({ node, range, target, spawnTime: this.iceSpawned * 0.3 });
         this.iceSpawned++;
     }
 
@@ -203,12 +203,12 @@ export class bossController2 extends bossBaseController {
                 if (this.remaining > 1e-9) return;
                 this.startIceWave();
             }
-            const attackDuration = 0.2 + this.iceConfig[2];
-            const waveDuration = (this.iceConfig[3] - 1) * 0.2 + attackDuration;
+            const attackDuration = 0.3 + this.iceConfig[2];
+            const waveDuration = (this.iceConfig[3] - 1) * 0.3 + attackDuration;
             const step = Math.min(elapsed, waveDuration - this.iceElapsed);
             this.iceElapsed += step;
             elapsed -= step;
-            while (this.iceSpawned < this.iceConfig[3] && this.iceSpawned * 0.2 <= this.iceElapsed + 1e-9) {
+            while (this.iceSpawned < this.iceConfig[3] && this.iceSpawned * 0.3 <= this.iceElapsed + 1e-9) {
                 this.spawnIceAttack();
             }
             this.iceAttacks = this.iceAttacks.filter(attack => {
@@ -216,10 +216,11 @@ export class bossController2 extends bossBaseController {
                 const warningSize = Math.max(0, this.iceConfig[1] * 2 - 2)
                     * Math.min(1, Math.max(0, age / attackDuration));
                 attack.range.getChildByName('bg')?.getComponent(UITransform)?.setContentSize(warningSize, warningSize);
-                const scale = Math.min(1, Math.max(0, age / 0.2));
+                const scale = Math.min(1, Math.max(0, age / 0.3));
                 attack.node.setScale(scale, scale, 1);
-                const progress = Math.min(1, Math.max(0, (age - 0.2) / this.iceConfig[2]));
-                attack.node.setWorldPosition(attack.target.x, attack.target.y + 250 * (1 - progress), attack.target.z);
+                const progress = Math.min(1, Math.max(0, (age - 0.3) / this.iceConfig[2]));
+                const fallProgress = progress * progress;
+                attack.node.setWorldPosition(attack.target.x, attack.target.y + 400 * (1 - fallProgress), attack.target.z);
                 if (age + 1e-9 < attackDuration) return true;
                 this.damageIceTarget(attack.target);
                 attack.range.active = false;

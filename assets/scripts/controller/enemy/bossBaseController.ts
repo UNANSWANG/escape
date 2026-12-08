@@ -430,8 +430,8 @@ export class bossBaseController extends Component {
 
     /** 按当前下标调用子类技能，返回是否成功释放。 */
     protected startSkill(): boolean {
-        //TODO 临时修改
-        this.currentSkillIndex = 1;
+        //TODO 只使用一个技能
+        // this.currentSkillIndex = 1;
         const skill = (this as unknown as Record<string, unknown>)[`startSkill${this.currentSkillIndex}`];
         return typeof skill === 'function' && (skill as () => boolean).call(this);
     }

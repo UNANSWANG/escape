@@ -1,7 +1,7 @@
 import { _decorator, Component, Label, Sprite } from 'cc';
 import { JsonRoleData } from '../json/jsonRole';
 import { ccTools } from '../extention/generalTools';
-import { imgPath } from '../manager/pathConfig';
+import { getRoleResourceId, imgPath } from '../manager/pathConfig';
 import { pData } from '../manager/playerData';
 const { ccclass } = _decorator;
 
@@ -19,7 +19,7 @@ export class roleAvatarItemController extends Component {
         }
         const avatar = this.node.getChildByName("img")?.getComponent(Sprite);
         if (avatar) {
-            ccTools.loadImg(avatar, imgPath.roleAvatar + roleData.roleId);
+            ccTools.loadImg(avatar, imgPath.roleAvatar + getRoleResourceId(roleData.roleId));
         }
         const nameLab = this.node.getChildByPath("layout/lab")?.getComponent(Label);
         if (nameLab) {

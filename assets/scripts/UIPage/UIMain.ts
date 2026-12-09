@@ -1,5 +1,5 @@
 import { _decorator, Button, Component, EventKeyboard, input, Input, KeyCode, Label, Node, NodeEventType, sp, Sprite, tween, Tween, Vec3, Widget } from 'cc';
-import { gamePath, imgPath, spinePath, UIPath } from '../manager/pathConfig';
+import { gamePath, getRoleResourceId, imgPath, spinePath, UIPath } from '../manager/pathConfig';
 import { uiMgr } from '../manager/UIManager';
 import { UIBase } from './UIBase';
 import { zoomButton } from '../extention/zoomButton';
@@ -287,7 +287,7 @@ export class UIMain extends UIBase {
         this.playRoleAnimation(roleAnimName.move);
         const roleShow = this.roleNode.getComponent(roleShowController);
         if (roleShow) await roleShow.refreshRoleSpine();
-        else if (this.roleSkeleton) await ccTools.loadSpine(this.roleSkeleton, spinePath.role + pData.roleId);
+        else if (this.roleSkeleton) await ccTools.loadSpine(this.roleSkeleton, spinePath.role + getRoleResourceId(pData.roleId));
         if (!this.isValid || !this.isRoleWalking || !this.roleNode?.activeInHierarchy) return;
         this.currentRoleAnimation = '';
         this.playRoleAnimation(this.isRoleResting ? roleAnimName.idle : roleAnimName.move);

@@ -1,6 +1,6 @@
 import { _decorator, Component, Node, Sprite, UITransform, Vec3 } from 'cc';
 import { playerMgr } from '../manager/playerManager';
-import { imgPath } from '../manager/pathConfig';
+import { getRoleResourceId, imgPath } from '../manager/pathConfig';
 import { pData } from '../manager/playerData';
 import { ccTools } from '../extention/generalTools';
 const { ccclass } = _decorator;
@@ -33,7 +33,7 @@ export class smallMapController extends Component {
         const roleId = playerMgr.playerComp?.roleId ?? pData.roleId;
         if (!sprite || this.avatarRoleId === roleId) return;
         this.avatarRoleId = roleId;
-        const loaded = await ccTools.loadImg(sprite, imgPath.smallMapAvatar + roleId);
+        const loaded = await ccTools.loadImg(sprite, imgPath.smallMapAvatar + getRoleResourceId(roleId));
         if (!loaded && this.avatarRoleId === roleId) this.avatarRoleId = -1;
     }
 

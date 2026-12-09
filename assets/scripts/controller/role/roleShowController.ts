@@ -6,7 +6,7 @@ import { ccTools } from '../../extention/generalTools';
 import { weaponsConfig } from '../../json/jsonWeapons';
 import { equipmentConfig } from '../../json/jsonEquipment';
 import { pData } from '../../manager/playerData';
-import { imgPath, spinePath } from '../../manager/pathConfig';
+import { getRoleResourceId, imgPath, spinePath } from '../../manager/pathConfig';
 const { ccclass } = _decorator;
 
 @ccclass('roleShowController')
@@ -78,9 +78,9 @@ export class roleShowController extends Component {
         this.weaponSocketBone = null;
         const weaponNode = this.node.getChildByName('weapon');
         const [loaded] = await Promise.all([
-            ccTools.loadSpine(skeleton, spinePath.role + roleId),
-            ccTools.loadImg(weaponNode?.getChildByPath('left/img')?.getComponent(Sprite), imgPath.roleLeftHand + roleId),
-            ccTools.loadImg(weaponNode?.getChildByPath('right/img')?.getComponent(Sprite), imgPath.roleRightHand + roleId),
+            ccTools.loadSpine(skeleton, spinePath.role + getRoleResourceId(roleId)),
+            ccTools.loadImg(weaponNode?.getChildByPath('left/img')?.getComponent(Sprite), imgPath.roleLeftHand + getRoleResourceId(roleId)),
+            ccTools.loadImg(weaponNode?.getChildByPath('right/img')?.getComponent(Sprite), imgPath.roleRightHand + getRoleResourceId(roleId)),
         ]);
         if (!loaded || !this.isValid || this.appearanceLoad?.roleId !== roleId) return;
         this.loadedAppearanceRoleId = roleId;

@@ -1,7 +1,7 @@
 import { audioMgr } from '../manager/audioManager';
 import { _decorator, Node, Prefab, Label, Sprite, instantiate, sp } from 'cc';
 import { UIBase } from './UIBase';
-import { audioPath, imgPath, ItemPath, UIPath } from '../manager/pathConfig';
+import { audioPath, getRoleResourceId, imgPath, ItemPath, UIPath } from '../manager/pathConfig';
 import { uiMgr } from '../manager/UIManager';
 import { zoomButton } from '../extention/zoomButton';
 import { ccTools } from '../extention/generalTools';
@@ -228,7 +228,7 @@ export class UIRoleStore extends UIBase {
             if (!sprite) continue;
             ccTools.cancelAssetLoad(sprite);
             sprite.spriteFrame = null;
-            if (roleId !== undefined) void ccTools.loadImg(sprite, path + roleId);
+            if (roleId !== undefined) void ccTools.loadImg(sprite, path + getRoleResourceId(roleId));
         }
     }
 

@@ -20,7 +20,7 @@ import { equipmentConfig } from '../../json/jsonEquipment';
 import { pData } from '../../manager/playerData';
 import { ccTools } from '../../extention/generalTools';
 import { syringeController } from '../syringeController';
-import { audioPath, imgPath, spinePath } from '../../manager/pathConfig';
+import { audioPath, getRoleResourceId, imgPath, spinePath } from '../../manager/pathConfig';
 import { audioMgr } from '../../manager/audioManager';
 import { playerMgr } from '../../manager/playerManager';
 import type { EnemyTarget } from '../../manager/enemyManager';
@@ -1109,10 +1109,10 @@ export class roleController extends Component {
     /** Spine 和各武器槽的左右手作为同一套角色外观刷新。 */
     private async loadRoleAppearance(roleId: number): Promise<void> {
         const [loaded] = await Promise.all([
-            ccTools.loadSpine(this.roleAnim, spinePath.role + roleId),
+            ccTools.loadSpine(this.roleAnim, spinePath.role + getRoleResourceId(roleId)),
             ...this.weaponNodes.map((node) => Promise.all([
-                ccTools.loadImg(node?.getChildByPath('left/img')?.getComponent(Sprite), imgPath.roleLeftHand + roleId),
-                ccTools.loadImg(node?.getChildByPath('right/img')?.getComponent(Sprite), imgPath.roleRightHand + roleId),
+                ccTools.loadImg(node?.getChildByPath('left/img')?.getComponent(Sprite), imgPath.roleLeftHand + getRoleResourceId(roleId)),
+                ccTools.loadImg(node?.getChildByPath('right/img')?.getComponent(Sprite), imgPath.roleRightHand + getRoleResourceId(roleId)),
             ])),
         ]);
         if (!loaded || !this.isValid || this.appearanceLoad?.roleId !== roleId) return;

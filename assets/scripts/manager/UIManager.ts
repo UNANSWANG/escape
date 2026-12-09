@@ -1,7 +1,7 @@
 import { _decorator, AssetManager, Component, director, Director, instantiate, Node, Prefab, Sprite, tween, UITransform, Vec3 } from 'cc';
 import { UIBase } from '../UIPage/UIBase';
 import { UIBackpack } from '../UIPage/UIBackpack';
-import { animationItemPath, audioPath, gamePath, imgPath, ItemPath, mapList, spinePath, UIPath } from './pathConfig';
+import { animationItemPath, audioPath, gamePath, getRoleResourceId, imgPath, ItemPath, mapList, spinePath, UIPath } from './pathConfig';
 import { ccResTools } from '../extention/resTools';
 import { tipsNotice } from '../UIPage/tips/tipsNotice';
 import { pData } from './playerData';
@@ -379,11 +379,12 @@ export class UIManager {
             equipment.add(agent.armorId);
         }
         for (const roleId of roles) {
-            spines.add(spinePath.role + roleId);
-            pictures.add(imgPath.roleLeftHand + roleId);
-            pictures.add(imgPath.roleRightHand + roleId);
-            pictures.add(imgPath.activeIcon + roleId);
-            pictures.add(imgPath.smallMapAvatar + roleId);
+            const resourceId = getRoleResourceId(roleId);
+            spines.add(spinePath.role + resourceId);
+            pictures.add(imgPath.roleLeftHand + resourceId);
+            pictures.add(imgPath.roleRightHand + resourceId);
+            pictures.add(imgPath.activeIcon + resourceId);
+            pictures.add(imgPath.smallMapAvatar + resourceId);
         }
         if (roles.has(0)) spines.add(spinePath.gem);
         if (roles.has(2)) spines.add(spinePath.shield);

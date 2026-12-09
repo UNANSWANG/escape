@@ -2,7 +2,7 @@ import { _decorator, AnimationClip, Camera, Canvas, Color, EventKeyboard, EventT
 import { uiMgr } from '../manager/UIManager';
 import { pData } from '../manager/playerData';
 import { UIBase } from './UIBase';
-import { audioPath, imgPath, ItemPath, UIPath } from '../manager/pathConfig';
+import { audioPath, getRoleResourceId, imgPath, ItemPath, UIPath } from '../manager/pathConfig';
 import { BossBookState, configData, floatColorArr, GameEvent, QualityColorArr, SaveKey } from '../manager/configData';
 import { ccStorageTools } from '../extention/storageTools';
 import { gm } from '../manager/gm';
@@ -1592,7 +1592,7 @@ export class UIGame extends UIBase {
         const activeSkillImg = this.skillBtn2?.getChildByName('img')?.getComponent(Sprite);
         if (activeSkillImg) {
             activeSkillImg.spriteFrame = null;
-            void ccTools.loadImg(activeSkillImg, imgPath.activeIcon + pData.roleId);
+            void ccTools.loadImg(activeSkillImg, imgPath.activeIcon + getRoleResourceId(pData.roleId));
         }
         playerMgr.player = instantiate(uiMgr.rolePrefab);
         const opacity = playerMgr.player.getComponent(UIOpacity) ?? playerMgr.player.addComponent(UIOpacity);

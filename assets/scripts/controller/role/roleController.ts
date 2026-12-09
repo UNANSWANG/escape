@@ -36,8 +36,6 @@ export enum roleAnimName {
     die = 'die',
     /**使用技能1 */
     useSkill1 = 'skill1',
-    /**使用技能2 */
-    useSkill2 = 'useSkill2',
 }
 
 export enum roleType {

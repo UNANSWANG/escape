@@ -33,6 +33,9 @@ enum SkillStage { None, Start, Prepare, Release, Active, Finish }
 
 interface SwordAttack {
     node: Node;
+    transform: UITransform;
+    halfWidth: number;
+    halfHeight: number;
     angle: number;
     direction: Vec3;
     flying: boolean;
@@ -57,6 +60,10 @@ export class bossController1 extends bossBaseController {
     private swordFrame: SpriteFrame = null;
     /** 第二技能尚未销毁的剑，包括环绕蓄力和各波正在飞行的剑。 */
     private swords: SwordAttack[] = [];
+    private readonly idleSwords: SwordAttack[] = [];
+    private readonly swordStart = new Vec3();
+    private readonly swordEnd = new Vec3();
+    private readonly swordHitBounds = new Rect();
     /** 第一技能剑雨的矩形作用区域，用于范围预警和玩家受击检测。 */
     private skillArea: UITransform = null;
     /** 第一技能蓄力时长，单位为秒，读取 Boss 表 chargeTime。 */
@@ -178,13 +185,21 @@ export class bossController1 extends bossBaseController {
 
     private spawnSwords(): void {
         for (let index = 0; index < this.swordConfig[0]; index++) {
-            const node = new Node('sword');
-            node.layer = this.node.layer;
-            node.addComponent(UITransform);
-            node.addComponent(Sprite).spriteFrame = this.swordFrame;
-            this.swordRoot.addChild(node);
-            this.swords.push({ node, angle: -90 + index * 360 / this.swordConfig[0], direction: new Vec3(),
-                flying: false, remainingDistance: this.swordConfig[2] });
+            let sword = this.idleSwords.pop();
+            if (!sword) {
+                const node = new Node('sword');
+                node.layer = this.node.layer;
+                const transform = node.addComponent(UITransform);
+                node.addComponent(Sprite).spriteFrame = this.swordFrame;
+                this.swordRoot.addChild(node);
+                sword = { node, transform, halfWidth: 0, halfHeight: 0, angle: 0,
+                    direction: new Vec3(), flying: false, remainingDistance: 0 };
+            }
+            sword.angle = -90 + index * 360 / this.swordConfig[0];
+            sword.flying = false;
+            sword.remainingDistance = this.swordConfig[2];
+            sword.node.active = true;
+            this.swords.push(sword);
         }
         this.rotateSwords(0);
     }
@@ -213,7 +228,13 @@ export class bossController1 extends bossBaseController {
     }
 
     private fireSwords(): void {
-        for (const sword of this.swords) sword.flying = true;
+        for (const sword of this.swords) {
+            if (sword.flying) continue;
+            const bounds = sword.transform.getBoundingBoxToWorld();
+            sword.halfWidth = bounds.width / 2;
+            sword.halfHeight = bounds.height / 2;
+            sword.flying = true;
+        }
         this.swordWave++;
         this.swordWaitingToSpawn = this.swordWave < this.swordConfig[1];
         this.skillRemaining = this.swordWaitingToSpawn ? 0.2 : this.swordConfig[2] / this.swordSpeed;
@@ -253,35 +274,44 @@ export class bossController1 extends bossBaseController {
     }
 
     private moveFlyingSwords(dt: number): void {
-        this.swords = this.swords.filter(sword => {
-            if (!sword.node.isValid) return false;
-            if (!sword.flying) return true;
+        const player = playerMgr.playerComp;
+        const playerBounds = player?.node?.isValid && player.node.activeInHierarchy && player.hp > 0
+            ? player.hitArea?.getBoundingBoxToWorld() : null;
+        let activeCount = 0;
+        for (const sword of this.swords) {
+            if (!sword.node.isValid) continue;
+            if (!sword.flying) {
+                this.swords[activeCount++] = sword;
+                continue;
+            }
             const distance = Math.min(this.swordSpeed * dt, sword.remainingDistance);
             sword.remainingDistance = Math.max(0, sword.remainingDistance - distance);
-            const start = sword.node.worldPosition.clone();
-            const end = new Vec3(start.x + sword.direction.x * distance,
+            const start = this.swordStart.set(sword.node.worldPosition);
+            const end = this.swordEnd.set(start.x + sword.direction.x * distance,
                 start.y + sword.direction.y * distance, start.z);
             sword.node.setWorldPosition(end);
             // 与普通子弹共用地图线段碰撞，防止高速移动穿过建筑。
             const blocked = this.gameComp?.isWorldSegmentBlocked(start.x, start.y, end.x, end.y);
-            const player = playerMgr.playerComp;
             let hit = false;
-            if (!blocked && player?.node?.isValid && player.node.activeInHierarchy && player.hp > 0 && player.hitArea) {
-                const bounds = player.hitArea.getBoundingBoxToWorld();
-                const swordBounds = sword.node.getComponent(UITransform).getBoundingBoxToWorld();
+            if (!blocked && playerBounds && player.node.isValid && player.node.activeInHierarchy && player.hp > 0) {
+                const bounds = this.swordHitBounds;
                 // 将玩家矩形扩张半个剑包围盒，再检查整帧路径，避免低帧率漏判。
-                bounds.x -= swordBounds.width / 2;
-                bounds.y -= swordBounds.height / 2;
-                bounds.width += swordBounds.width;
-                bounds.height += swordBounds.height;
+                bounds.x = playerBounds.x - sword.halfWidth;
+                bounds.y = playerBounds.y - sword.halfHeight;
+                bounds.width = playerBounds.width + sword.halfWidth * 2;
+                bounds.height = playerBounds.height + sword.halfHeight * 2;
                 hit = this.swordPathHitsRect(start, end, bounds);
                 if (hit) player.takeDamage(this.attackDamage);
             }
-            if (!blocked && !hit && sword.remainingDistance > 1e-9) return true;
+            if (!blocked && !hit && sword.remainingDistance > 1e-9) {
+                this.swords[activeCount++] = sword;
+                continue;
+            }
             sword.node.active = false;
-            sword.node.destroy();
-            return false;
-        });
+            if (this.idleSwords.length < 32) this.idleSwords.push(sword);
+            else sword.node.destroy();
+        }
+        this.swords.length = activeCount;
     }
 
     private swordPathHitsRect(start: Vec3, end: Vec3, bounds: Rect): boolean {
@@ -306,6 +336,10 @@ export class bossController1 extends bossBaseController {
     }
 
     private clearSwords(): void {
+        for (const sword of this.idleSwords) {
+            if (sword.node.isValid) sword.node.destroy();
+        }
+        this.idleSwords.length = 0;
         for (const sword of this.swords) {
             if (!sword.node.isValid) continue;
             sword.node.active = false;

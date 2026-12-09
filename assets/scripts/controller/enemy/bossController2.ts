@@ -30,6 +30,7 @@ enum SkillStage { None, Start, Prepare, Active, Finish }
 interface IceAttack {
     node: Node;
     range: Node;
+    warning: UITransform;
     target: Vec3;
     spawnTime: number;
 }
@@ -48,6 +49,7 @@ export class bossController2 extends bossBaseController {
     private readonly iceCenter = new Vec3();
     private readonly iceWaveTarget = new Vec3();
     private iceAttacks: IceAttack[] = [];
+    private readonly idleIceAttacks: IceAttack[] = [];
     private skillStage = SkillStage.None;
     private chargeTime = 0;
     private duration = 0;
@@ -142,10 +144,10 @@ export class bossController2 extends bossBaseController {
         }
     }
 
-    private randomIceTarget(center: Vec3, radius: number): Vec3 {
+    private randomIceTarget(center: Vec3, radius: number, target: Vec3): Vec3 {
         const angle = Math.random() * Math.PI * 2;
         const distance = Math.sqrt(Math.random()) * radius;
-        return new Vec3(center.x + Math.cos(angle) * distance, center.y + Math.sin(angle) * distance, center.z);
+        return target.set(center.x + Math.cos(angle) * distance, center.y + Math.sin(angle) * distance, center.z);
     }
 
     private startIceWave(): void {
@@ -160,34 +162,45 @@ export class bossController2 extends bossBaseController {
             && (position.x - this.iceCenter.x) ** 2 + (position.y - this.iceCenter.y) ** 2 <= radius ** 2) {
             this.iceWaveTarget.set(position);
         } else {
-            this.iceWaveTarget.set(this.randomIceTarget(this.iceCenter, radius));
+            this.randomIceTarget(this.iceCenter, radius, this.iceWaveTarget);
         }
         this.spawnIceAttack();
     }
 
     private spawnIceAttack(): void {
-        const target = this.iceSpawned === 0 ? this.iceWaveTarget.clone()
-            : this.randomIceTarget(this.iceWaveTarget, this.iceConfig[1] * 3);
-        const offset = target.clone().subtract(this.iceCenter);
-        const distance = Math.sqrt(offset.x * offset.x + offset.y * offset.y);
-        if (distance > this.iceConfig[0]) {
-            target.set(this.iceCenter.x + offset.x / distance * this.iceConfig[0],
-                this.iceCenter.y + offset.y / distance * this.iceConfig[0], target.z);
+        let attack = this.idleIceAttacks.pop();
+        if (!attack) {
+            const range = instantiate(uiMgr.skillRangeCirclePrefab);
+            this.skillRoot.addChild(range);
+            const controller = range.getComponent(skillRangeCircleController) ?? range.addComponent(skillRangeCircleController);
+            controller.init(this.iceConfig[1], 0);
+            const node = new Node('ice');
+            node.layer = this.node.layer;
+            node.addComponent(UITransform).setAnchorPoint(0.5, 0);
+            node.addComponent(Sprite).spriteFrame = this.iceFrame;
+            this.skillRoot.addChild(node);
+            attack = { node, range, warning: range.getChildByName('bg')?.getComponent(UITransform),
+                target: new Vec3(), spawnTime: 0 };
         }
-        const range = instantiate(uiMgr.skillRangeCirclePrefab);
-        this.skillRoot.addChild(range);
+        const target = attack.target;
+        if (this.iceSpawned === 0) target.set(this.iceWaveTarget);
+        else this.randomIceTarget(this.iceWaveTarget, this.iceConfig[1] * 3, target);
+        const offsetX = target.x - this.iceCenter.x;
+        const offsetY = target.y - this.iceCenter.y;
+        const distance = Math.sqrt(offsetX * offsetX + offsetY * offsetY);
+        if (distance > this.iceConfig[0]) {
+            target.set(this.iceCenter.x + offsetX / distance * this.iceConfig[0],
+                this.iceCenter.y + offsetY / distance * this.iceConfig[0], target.z);
+        }
+        const { node, range } = attack;
         range.setWorldPosition(target);
-        const controller = range.getComponent(skillRangeCircleController) ?? range.addComponent(skillRangeCircleController);
-        controller.init(this.iceConfig[1], 0);
-        range.getChildByName('bg')?.getComponent(UITransform)?.setContentSize(0, 0);
-        const node = new Node('ice');
-        node.layer = this.node.layer;
-        node.addComponent(UITransform).setAnchorPoint(0.5, 0);
-        node.addComponent(Sprite).spriteFrame = this.iceFrame;
-        this.skillRoot.addChild(node);
+        attack.warning?.setContentSize(0, 0);
         node.setWorldPosition(target.x, target.y + 400, target.z);
         node.setScale(0, 0, 1);
-        this.iceAttacks.push({ node, range, target, spawnTime: this.iceSpawned * 0.3 });
+        node.active = true;
+        range.active = true;
+        attack.spawnTime = this.iceSpawned * 0.3;
+        this.iceAttacks.push(attack);
         this.iceSpawned++;
     }
 
@@ -209,23 +222,31 @@ export class bossController2 extends bossBaseController {
             while (this.iceSpawned < this.iceConfig[3] && this.iceSpawned * 0.3 <= this.iceElapsed + 1e-9) {
                 this.spawnIceAttack();
             }
-            this.iceAttacks = this.iceAttacks.filter(attack => {
+            let activeCount = 0;
+            for (const attack of this.iceAttacks) {
                 const age = this.iceElapsed - attack.spawnTime;
                 const warningSize = Math.max(0, this.iceConfig[1] * 2 - 2)
                     * Math.min(1, Math.max(0, age / attackDuration));
-                attack.range.getChildByName('bg')?.getComponent(UITransform)?.setContentSize(warningSize, warningSize);
+                attack.warning?.setContentSize(warningSize, warningSize);
                 const scale = Math.min(1, Math.max(0, age / 0.3));
                 attack.node.setScale(scale, scale, 1);
                 const progress = Math.min(1, Math.max(0, (age - 0.3) / this.iceConfig[2]));
                 const fallProgress = progress * progress;
                 attack.node.setWorldPosition(attack.target.x, attack.target.y + 400 * (1 - fallProgress), attack.target.z);
-                if (age + 1e-9 < attackDuration) return true;
+                if (age + 1e-9 < attackDuration) {
+                    this.iceAttacks[activeCount++] = attack;
+                    continue;
+                }
                 this.damageIceTarget(attack.target);
                 attack.range.active = false;
-                attack.range.destroy();
-                attack.node.destroy();
-                return false;
-            });
+                attack.node.active = false;
+                if (this.idleIceAttacks.length < 16) this.idleIceAttacks.push(attack);
+                else {
+                    attack.range.destroy();
+                    attack.node.destroy();
+                }
+            }
+            this.iceAttacks.length = activeCount;
             if (this.iceElapsed + 1e-9 < waveDuration) return;
             if (this.iceWave >= this.iceConfig[4]) {
                 this.finishBreath();
@@ -416,7 +437,8 @@ export class bossController2 extends bossBaseController {
         this.rangeNode = null;
         this.breathNode = null;
         this.damageArea = null;
-        this.iceAttacks = [];
+        this.iceAttacks.length = 0;
+        this.idleIceAttacks.length = 0;
     }
 
     protected stopSkill(): void {

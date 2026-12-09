@@ -13,6 +13,7 @@ import { weaponsController } from '../weaponsController';
 import { gunController } from '../gunController';
 import { knifeController } from '../knifeController';
 import { shotgunController } from '../shotgunController';
+import { grenadeController } from '../grenadeController';
 import { sniperController } from '../sniperController';
 import { StaticCollisionMover } from '../staticCollisionMover';
 const { ccclass, property } = _decorator;
@@ -242,6 +243,7 @@ export class soldiersController extends Component {
         if (weaponData.type === 0) this.weaponComp = this.weaponNode.addComponent(knifeController);
         else if (weaponData.type === 4) this.weaponComp = this.weaponNode.addComponent(shotgunController);
         else if (weaponData.type === 5) this.weaponComp = this.weaponNode.addComponent(sniperController);
+        else if (weaponData.type === 7) this.weaponComp = this.weaponNode.addComponent(grenadeController);
         else this.weaponComp = this.weaponNode.addComponent(gunController);
 
         this.weaponComp.applyStats(weaponData);

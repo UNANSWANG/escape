@@ -1,4 +1,4 @@
-import { _decorator, Component, Sprite, UITransform, Vec3 } from 'cc';
+import { _decorator, Component, Rect, Sprite, UITransform, Vec3 } from 'cc';
 import { bulletExplosionController } from './bulletExplosionController';
 import { enemyMgr } from '../manager/enemyManager';
 import type { EnemyTarget } from '../manager/enemyManager';
@@ -22,6 +22,8 @@ export class bulletController extends Component {
     private flightSpeed = 0;
     /**本发子弹命中敌人时造成的伤害 */
     private damage = 0;
+    private explodeRange: number | undefined;
+    private explosionCandidates: EnemyTarget[] = [];
     private targetPlayer = false;
     private obstacleCandidates: StaticCollisionShape[] = [];
     private enemyCandidates: EnemyTarget[] = [];
@@ -33,7 +35,7 @@ export class bulletController extends Component {
 
     /**初始化为不锁定目标的直线飞行子弹 */
     initStraight(direction: Vec3, damage: number, attackRange: number, flightSpeed: number,
-        targetPlayer = false, bulletType = 0) {
+        targetPlayer = false, bulletType = 0, explodeRange?: number) {
         const directionLength = Math.sqrt(direction.x * direction.x + direction.y * direction.y);
         if (directionLength <= 0) {
             this.recycle();
@@ -48,6 +50,7 @@ export class bulletController extends Component {
 
         this.moveDirection.set(direction.x / directionLength, direction.y / directionLength, 0);
         this.damage = Math.max(0, damage);
+        this.explodeRange = Number.isFinite(explodeRange) ? Math.max(0, explodeRange) : undefined;
         this.targetPlayer = targetPlayer;
         this.flightSpeed = Math.max(0, flightSpeed);
         if (this.flightSpeed <= 0) {
@@ -80,6 +83,8 @@ export class bulletController extends Component {
         this.moveDirection.set(0, 0, 0);
         this.straightMoveRemainDistance = 0;
         this.damage = 0;
+        this.explodeRange = undefined;
+        this.explosionCandidates.length = 0;
         this.targetPlayer = false;
         this.flightSpeed = 0;
         this.obstacleCandidates.length = 0;
@@ -89,7 +94,7 @@ export class bulletController extends Component {
     protected update(dt: number): void {
         if (gm.isGamePause) return;
         if (this.straightMoveRemainDistance <= 0) {
-            this.recycle();
+            this.finishFlight();
             return;
         }
 
@@ -105,14 +110,14 @@ export class bulletController extends Component {
         this.straightMoveRemainDistance -= moveDistance;
         this.node.getWorldPosition(this.moveEndWorld);
         if (this.checkHitObstacle()) {
-            this.recycle(true);
+            this.finishFlight(true);
             return;
         }
         if (this.targetPlayer ? this.checkHitPlayer() : this.checkHitEnemy()) {
             return;
         }
         if (this.straightMoveRemainDistance <= 0) {
-            this.recycle();
+            this.finishFlight();
         }
     }
 
@@ -230,8 +235,8 @@ export class bulletController extends Component {
         for (const enemy of this.enemyCandidates) {
             if (!enemy?.node?.isValid || !enemy.node.activeInHierarchy || enemy.hp <= 0) continue;
 
-            enemy.takeDamage(this.damage);
-            this.recycle(true, true);
+            if (this.explodeRange === undefined) enemy.takeDamage(this.damage);
+            this.finishFlight(true, true);
             return true;
         }
         return false;
@@ -244,9 +249,43 @@ export class bulletController extends Component {
         const playerTransform = player.hitArea;
         if (!bulletTransform || !playerTransform
             || !bulletTransform.getBoundingBoxToWorld().intersects(playerTransform.getBoundingBoxToWorld())) return false;
-        player.takeDamage(this.damage);
-        this.recycle(true, true);
+        if (this.explodeRange === undefined) player.takeDamage(this.damage);
+        this.finishFlight(true, true);
         return true;
+    }
+
+    private finishFlight(showExplosion = false, hitCharacter = false) {
+        if (this.explodeRange !== undefined) {
+            this.applyExplosionDamage();
+            showExplosion = true;
+        }
+        this.recycle(showExplosion, hitCharacter);
+    }
+
+    private applyExplosionDamage() {
+        const radius = this.explodeRange;
+        const center = this.node.worldPosition;
+        if (this.targetPlayer) {
+            const player = playerMgr.playerComp;
+            if (player?.node?.isValid && player.node.activeInHierarchy && player.hp > 0
+                && player.hitArea?.isValid && this.explosionHitsBounds(center, radius, player.hitArea.getBoundingBoxToWorld())) {
+                player.takeDamage(this.damage);
+            }
+            return;
+        }
+        enemyMgr.queryEnemies(new Rect(center.x - radius, center.y - radius, radius * 2, radius * 2), this.explosionCandidates);
+        for (const enemy of this.explosionCandidates) {
+            if (!enemy?.node?.isValid || !enemy.node.activeInHierarchy || enemy.hp <= 0 || !enemy.hitArea?.isValid) continue;
+            if (this.explosionHitsBounds(center, radius, enemy.hitArea.getBoundingBoxToWorld())) enemy.takeDamage(this.damage);
+        }
+    }
+
+    private explosionHitsBounds(center: Readonly<Vec3>, radius: number, bounds: Rect) {
+        const closestX = Math.max(bounds.xMin, Math.min(center.x, bounds.xMax));
+        const closestY = Math.max(bounds.yMin, Math.min(center.y, bounds.yMax));
+        const distanceX = center.x - closestX;
+        const distanceY = center.y - closestY;
+        return distanceX * distanceX + distanceY * distanceY <= radius * radius;
     }
 
     /**回收子弹 */

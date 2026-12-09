@@ -86,5 +86,7 @@ export interface JsonWeaponsData {
     effectName: string;
     /**黑市权重 */
     marketWeight: number;
+    /**爆炸范围 */
+    explodeRange: number;
 }
 

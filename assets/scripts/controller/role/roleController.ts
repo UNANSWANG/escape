@@ -8,6 +8,7 @@ import { gm } from '../../manager/gm';
 import { gunController } from '../gunController';
 import { knifeController } from '../knifeController';
 import { shotgunController } from '../shotgunController';
+import { grenadeController } from '../grenadeController';
 import { sniperController } from '../sniperController';
 import { weaponsController } from '../weaponsController';
 import { uiMgr } from '../../manager/UIManager';
@@ -1065,6 +1066,7 @@ export class roleController extends Component {
         if (weaponType === 0) return node.addComponent(knifeController);
         if (weaponType === 4) return node.addComponent(shotgunController);
         if (weaponType === 5) return node.addComponent(sniperController);
+        if (weaponType === 7) return node.addComponent(grenadeController);
         return node.addComponent(gunController);
     }
 

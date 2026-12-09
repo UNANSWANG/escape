@@ -14,8 +14,9 @@ export enum gunAnimName { idle = 'idle', attack = 'attack', reload = 'reload' }
 @ccclass('gunController')
 export class gunController extends weaponsController {
     private spreadAngle = 0;
-    /** 武器类型 1/5/6 使用 0，4 使用 1，2/3 使用 2。 */
+    /** 武器类型 1/5/6/7 使用 0，4 使用 1，2/3 使用 2。 */
     private bulletType = 0;
+    protected explodeRange: number | undefined;
     /**当前弹匣内的剩余子弹数量。 */
     private currentAmmo = 0;
     /**当前是否正在换弹。 */
@@ -83,7 +84,18 @@ export class gunController extends weaponsController {
         super.applyStats(stats);
         this.spreadAngle = stats.type === 0 || stats.type === 5 || !Number.isFinite(stats.spreadAngle)
             ? 0 : Math.max(0, stats.spreadAngle);
-        this.bulletType = stats.type === 4 ? 1 : (stats.type === 2 || stats.type === 3 ? 2 : 0);
+        switch (stats.type) {
+            case 4:
+                this.bulletType = 1;
+                break;
+            case 2:
+            case 3:
+                this.bulletType = 2;
+                break;
+            default:
+                this.bulletType = 0;
+                break;
+        }
         this.isReloading = false;
         this.currentAmmo = this.capacity;
         this.emitAmmoChange();
@@ -167,7 +179,7 @@ export class gunController extends weaponsController {
             return false;
         }
         bulletComp.initStraight(this.tempBulletLocalDirection, this.attack, this.attackRange,
-            this.flightSpeed, this.targetPlayer, this.bulletType);
+            this.flightSpeed, this.targetPlayer, this.bulletType, this.explodeRange);
         return true;
     }
 

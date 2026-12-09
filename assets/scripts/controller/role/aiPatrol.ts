@@ -39,9 +39,9 @@ export class AIPatrol {
         const collider = role.node.getChildByName('colliderBox')?.getComponent(UITransform);
         if (!collider) return;
 
-        // The current three roles can cast their active skills without a target or HP condition.
+        // 各角色自行判断主动技能当前是否可用。
         if (role.useSkill2()) role.interruptDrugUse();
-        if (role.roleId === 0 && role.useSkill1()) {
+        if ((role.roleId === 0 || role.roleId === 3) && role.useSkill1()) {
             role.interruptDrugUse();
             this.stopAttack(role);
             if (this.moveDirection.lengthSqr() === 0) {

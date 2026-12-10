@@ -1,7 +1,7 @@
 [
   {
     "__type__": "cc.Prefab",
-    "_name": "skillRangeCircle",
+    "_name": "skillRangeRect",
     "_objFlags": 0,
     "__editorExtras__": {},
     "_native": "",
@@ -13,7 +13,7 @@
   },
   {
     "__type__": "cc.Node",
-    "_name": "skillRangeCircle",
+    "_name": "skillRangeRect",
     "_objFlags": 0,
     "__editorExtras__": {},
     "_parent": null,
@@ -162,24 +162,24 @@
     "_color": {
       "__type__": "cc.Color",
       "r": 255,
-      "g": 255,
-      "b": 255,
+      "g": 0,
+      "b": 0,
       "a": 255
     },
     "_spriteFrame": {
-      "__uuid__": "4f987d2f-1b92-4364-9a92-65a386e66229@f9941",
+      "__uuid__": "1eac1896-b278-49bd-a611-70b5ed10d17d@f9941",
       "__expectedType__": "cc.SpriteFrame"
     },
-    "_type": 0,
+    "_type": 1,
     "_fillType": 0,
     "_sizeMode": 0,
     "_fillCenter": {
       "__type__": "cc.Vec2",
-      "x": 0,
-      "y": 0
+      "x": 0.5,
+      "y": 0.5
     },
     "_fillStart": 0,
-    "_fillRange": 0,
+    "_fillRange": 0.2,
     "_isTrimmedMode": true,
     "_useGrayscale": false,
     "_atlas": null,
@@ -368,7 +368,7 @@
     "fileId": "b98arAX7pCl65z2wQs4AHZ"
   },
   {
-    "__type__": "47a6fNUE7JML62buSy0ort3",
+    "__type__": "f84cb/YW45LKIc2mqkXpamA",
     "_name": "",
     "_objFlags": 0,
     "__editorExtras__": {},

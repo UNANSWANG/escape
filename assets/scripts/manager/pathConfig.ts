@@ -101,11 +101,15 @@ export enum ItemPath {
     /**角色1无人机 */
     drone = "prefabs/game/drone",
     /**圆形技能范围指示器 */
-    skillRangeCircle = "prefabs/game/skillRangeCircle",
+    skillRangeCircle = "prefabs/game/skillRange/skillRangeCircle",
     /**矩形技能范围指示器 */
-    skillRangeRect = "prefabs/game/skillRangeRect",
+    skillRangeRect = "prefabs/game/skillRange/skillRangeRect",
     /**矩形技能范围指示器-左 */
-    skillRangeRectLeft = "prefabs/game/skillRangeRectLeft",
+    skillRangeRectLeft = "prefabs/game/skillRange/skillRangeRectLeft",
+    /**角色圆形范围指示器 */
+    roleSkillRangeCircle = "prefabs/game/skillRange/roleSkillRangeCircle",
+    /**角色底部范围指示器 */
+    roleSkillRangeBottom = "prefabs/game/skillRange/roleSkillRangeBottom",
     /**注射器 */
     syringe = "prefabs/game/syringe",
     /**直升机 */
@@ -276,6 +280,8 @@ export enum imgPath {
     iceSubtitles = "texture/bossSkill/ice",
     /**剑弹幕 */
     swordSubtitles = "texture/bossSkill/sword",
+    /**手雷 */
+    handMine = "texture/roleSkill/handMine",
 }
 
 /**spine路径 */

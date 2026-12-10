@@ -2,7 +2,7 @@
   "ver": "1.0.27",
   "importer": "image",
   "imported": true,
-  "uuid": "9b56fba6-846a-4c77-8cf3-243746779cd3",
+  "uuid": "1eac1896-b278-49bd-a611-70b5ed10d17d",
   "files": [
     ".json",
     ".png"
@@ -10,14 +10,14 @@
   "subMetas": {
     "6c48a": {
       "importer": "texture",
-      "uuid": "9b56fba6-846a-4c77-8cf3-243746779cd3@6c48a",
+      "uuid": "1eac1896-b278-49bd-a611-70b5ed10d17d@6c48a",
       "displayName": "skillBg2",
       "id": "6c48a",
       "name": "texture",
       "userData": {
         "wrapModeS": "clamp-to-edge",
         "wrapModeT": "clamp-to-edge",
-        "imageUuidOrDatabaseUri": "9b56fba6-846a-4c77-8cf3-243746779cd3",
+        "imageUuidOrDatabaseUri": "1eac1896-b278-49bd-a611-70b5ed10d17d",
         "isUuid": true,
         "visible": false,
         "minfilter": "linear",
@@ -34,7 +34,7 @@
     },
     "f9941": {
       "importer": "sprite-frame",
-      "uuid": "9b56fba6-846a-4c77-8cf3-243746779cd3@f9941",
+      "uuid": "1eac1896-b278-49bd-a611-70b5ed10d17d@f9941",
       "displayName": "skillBg2",
       "id": "f9941",
       "name": "spriteFrame",
@@ -113,7 +113,7 @@
           ]
         },
         "isUuid": true,
-        "imageUuidOrDatabaseUri": "9b56fba6-846a-4c77-8cf3-243746779cd3@6c48a",
+        "imageUuidOrDatabaseUri": "1eac1896-b278-49bd-a611-70b5ed10d17d@6c48a",
         "atlasUuid": "",
         "trimType": "auto"
       },
@@ -129,6 +129,6 @@
     "type": "sprite-frame",
     "fixAlphaTransparencyArtifacts": false,
     "hasAlpha": true,
-    "redirect": "9b56fba6-846a-4c77-8cf3-243746779cd3@6c48a"
+    "redirect": "1eac1896-b278-49bd-a611-70b5ed10d17d@6c48a"
   }
 }

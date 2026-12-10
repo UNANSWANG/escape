@@ -147,6 +147,9 @@ export class UIGame extends UIBase {
     @property(Node)
     guideBox: Node;
 
+    @property(Node)
+    skillRocker: Node;
+
     ///
     ///需要获取的节点
     ///
@@ -312,6 +315,8 @@ export class UIGame extends UIBase {
     private isMapKeyPressed = false;
 
     protected onLoad(): void {
+        // 技能摇杆默认隐藏，后续按技能需求开启。
+        if (this.skillRocker) this.skillRocker.active = false;
         this.bossNameLab = this.bossHpBar?.getChildByName('nameLab')?.getComponent(Label);
         this.bossAvatarImg = this.bossHpBar?.getChildByName('avatarImg')?.getComponent(Sprite);
         this.bossBar = this.bossHpBar?.getChildByName('bossBar')?.getComponent(Sprite);

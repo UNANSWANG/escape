@@ -248,9 +248,9 @@
     "_dstBlendFactor": 4,
     "_color": {
       "__type__": "cc.Color",
-      "r": 0,
-      "g": 173,
-      "b": 255,
+      "r": 87,
+      "g": 191,
+      "b": 244,
       "a": 255
     },
     "_spriteFrame": {
@@ -303,7 +303,6 @@
       "__id__": 0
     },
     "fileId": "b6EP7g4MxCibCCAPONhiDx",
-    "instance": null,
-    "targetOverrides": null
+    "instance": null
   }
 ]

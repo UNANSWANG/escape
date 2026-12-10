@@ -6872,7 +6872,7 @@
       "z": 1
     },
     "_mobility": 0,
-    "_layer": 524288,
+    "_layer": 33554432,
     "_euler": {
       "__type__": "cc.Vec3",
       "x": 0,
@@ -7538,9 +7538,9 @@
     "_dstBlendFactor": 4,
     "_color": {
       "__type__": "cc.Color",
-      "r": 0,
-      "g": 173,
-      "b": 255,
+      "r": 87,
+      "g": 191,
+      "b": 244,
       "a": 255
     },
     "_spriteFrame": {
@@ -7593,8 +7593,6 @@
       "__id__": 0
     },
     "fileId": "afFzeqbKdNcKYtSKeIY1wP",
-    "instance": null,
-    "targetOverrides": null,
     "nestedPrefabInstanceRoots": null
   },
   {

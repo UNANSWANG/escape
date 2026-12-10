@@ -1,10 +1,18 @@
-import { _decorator, Color, Component, Graphics, UITransform } from 'cc';
+import { _decorator, Color, Component, Graphics, Sprite, UITransform } from 'cc';
 const { ccclass } = _decorator;
 
 @ccclass('skillRangeLineController')
 export class skillRangeLineController extends Component {
     /** 圆形描边宽度。 */
     lineWidth = 2;
+
+    /** 同步范围背景和描边颜色，仅在颜色变化时重绘。 */
+    setColor(color: Color): void {
+        const sprite = this.getComponent(Sprite);
+        const graphics = this.node.getChildByName('line')?.getComponent(Graphics);
+        if (sprite && !sprite.color.equals(color)) sprite.color = color.clone();
+        if (graphics && !graphics.strokeColor.equals(color)) this.init(color);
+    }
 
     /** 设置节点尺寸后调用一次，按节点大小绘制圆形描边，默认线宽为 2。 */
     init(color: Color): void {

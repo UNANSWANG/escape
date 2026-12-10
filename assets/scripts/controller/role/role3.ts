@@ -10,6 +10,7 @@ import { poolMgr } from '../../manager/poolManager';
 import { bulletExplosionController } from '../bulletExplosionController';
 import { skillRangeLineController } from '../indicator/skillRangeLineController';
 import { skillRangeRoleController } from '../indicator/skillRangeRoleController';
+import { configData } from '../../manager/configData';
 const { ccclass } = _decorator;
 
 export const grenadeStateEvent = 'role3-grenade-state';
@@ -106,7 +107,9 @@ export class role3 extends roleController {
             const sprite = node.getComponent(Sprite);
             if (sprite) sprite.sizeMode = Sprite.SizeMode.CUSTOM;
             node.getComponent(UITransform)?.setContentSize(radius * 2, radius * 2);
-            node.getComponent(skillRangeLineController)?.init(sprite?.color ?? Color.WHITE);
+            const rangeColor = new Color(configData.roleRangeColor[0]);
+            if (sprite) sprite.color = rangeColor;
+            node.getComponent(skillRangeLineController)?.init(rangeColor);
             node.getComponent(skillRangeRoleController)?.init(radius);
         }
         this.initGrenadeAimPosition();
@@ -143,6 +146,8 @@ export class role3 extends roleController {
 
     /** 同步投掷落点的默认 / 取消样式。 */
     setGrenadeAimCancelled(isCancelled: boolean): void {
+        this.rangeBottom?.getComponent(skillRangeLineController)?.setColor(
+            new Color(configData.roleRangeColor[isCancelled ? 1 : 0]));
         this.rangeCircle?.getComponent(skillRangeRoleController)?.setForbidden(isCancelled);
     }
 

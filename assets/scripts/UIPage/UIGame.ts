@@ -14,6 +14,7 @@ import { enemyMgr } from '../manager/enemyManager';
 import { audioMgr } from '../manager/audioManager';
 import { roleAnimName, roleController, skill2RemainEvent } from '../controller/role/roleController';
 import { grenadeStateEvent, role3 } from '../controller/role/role3';
+import { skillRangeLineController } from '../controller/indicator/skillRangeLineController';
 import { addAIRoleScript, addRoleScript } from '../controller/role/roleScriptFactory';
 import { poolMgr } from '../manager/poolManager';
 import { containerController } from '../controller/containerController';
@@ -327,6 +328,10 @@ export class UIGame extends UIBase {
         const cancelNode = this.skillRocker?.getChildByName('cancelNode');
         this.skillCancelDistance = Math.abs(cancelNode?.children[0]?.position.y ?? 0);
         if (cancelNode) ccTools.showChildByIdx(cancelNode, 0);
+        const rockerColor = new Color(configData.roleRangeColor[0]);
+        const rockerSprite = this.skillRocker?.getComponent(Sprite);
+        if (rockerSprite) rockerSprite.color = rockerColor;
+        this.skillRocker?.getComponent(skillRangeLineController)?.init(rockerColor);
         if (cancelNode) {
             this.skillCancelOpacity = cancelNode.getComponent(UIOpacity) ?? cancelNode.addComponent(UIOpacity);
             this.skillCancelOpacity.opacity = 0;
@@ -2802,7 +2807,10 @@ export class UIGame extends UIBase {
 
     /** 根据未限位的手指距离切换取消提示和落点样式。 */
     private setSkillCastCancelled(isCancelled: boolean): void {
+        if (this.isSkillCastCancelled === isCancelled) return;
         this.isSkillCastCancelled = isCancelled;
+        this.skillRocker?.getComponent(skillRangeLineController)?.setColor(
+            new Color(configData.roleRangeColor[isCancelled ? 1 : 0]));
         const cancelNode = this.skillRocker?.getChildByName('cancelNode');
         if (cancelNode) ccTools.showChildByIdx(cancelNode, isCancelled ? 1 : 0);
         this.grenadeTouchRole?.setGrenadeAimCancelled(isCancelled);

@@ -20,7 +20,7 @@ export const configData = {
     collectionBookGold: [1, 2, 3, 5, 10],
     /**小兵动画数量 */
     soldierAnimCount: 5,
-    /**技能指示器边缘颜色 */
+    /**boss技能指示器边缘颜色 */
     skillRangeColor: "#ac3b3b",
     /**角色范围圈与技能摇杆颜色：0 默认，1 取消施法。 */
     roleRangeColor: ["#57bff4","#FF2929"],

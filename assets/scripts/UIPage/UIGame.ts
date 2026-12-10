@@ -13,6 +13,7 @@ import { CameraController } from '../controller/CameraController';
 import { enemyMgr } from '../manager/enemyManager';
 import { audioMgr } from '../manager/audioManager';
 import { roleAnimName, roleController, skill2RemainEvent } from '../controller/role/roleController';
+import { grenadeStateEvent, role3 } from '../controller/role/role3';
 import { addAIRoleScript, addRoleScript } from '../controller/role/roleScriptFactory';
 import { poolMgr } from '../manager/poolManager';
 import { containerController } from '../controller/containerController';
@@ -149,6 +150,9 @@ export class UIGame extends UIBase {
 
     @property(Node)
     skillRocker: Node;
+    private grenadeTouchId: number = null;
+    private grenadeTouchRole: role3 = null;
+    private grenadeTouchDetonates = false;
 
     ///
     ///需要获取的节点
@@ -539,7 +543,13 @@ export class UIGame extends UIBase {
         aimingRocker?.on(NodeEventType.TOUCH_CANCEL, this.onManualAimRockerEnd, this);
         this.reloadBtn.addComponent(zoomButton).onClick = this.clickReloadBtn.bind(this);
         this.skillBtn1.addComponent(zoomButton).onClick = this.clickSkillBtn1.bind(this);
-        this.skillBtn2.addComponent(zoomButton).onClick = this.clickSkillBtn2.bind(this);
+        this.skillBtn2.addComponent(zoomButton).onClick = () => {
+            if (!(playerMgr.playerComp instanceof role3)) this.clickSkillBtn2();
+        };
+        this.skillBtn2.on(NodeEventType.TOUCH_START, this.onGrenadeTouchStart, this);
+        this.skillBtn2.on(NodeEventType.TOUCH_MOVE, this.onGrenadeTouchMove, this);
+        this.skillBtn2.on(NodeEventType.TOUCH_END, this.onGrenadeTouchEnd, this);
+        this.skillBtn2.on(NodeEventType.TOUCH_CANCEL, this.onGrenadeTouchCancel, this);
         this.knifeBtn.addComponent(zoomButton).onClick = this.clickKnifeBtn.bind(this);
         this.bagBtn.addComponent(zoomButton).onClick = this.clickBagBtn.bind(this);
         this.openBtn.addComponent(zoomButton).onClick = this.clickOpenContainerBtn.bind(this);
@@ -779,6 +789,8 @@ export class UIGame extends UIBase {
     }
 
     clearData() {
+        this.resetGrenadeTouch();
+        this.updateGrenadeButton('idle');
         if (this.guideBox?.isValid) this.guideBox.active = false;
         this.guideLab = null;
         if (this.leaveGuide?.isValid) this.leaveGuide.active = false;
@@ -1613,6 +1625,7 @@ export class UIGame extends UIBase {
         playerMgr.setPlayerComp(roleComp);
         roleComp.node.on('skill-cooldown-start', this.playSkillMaskCooldown, this);
         roleComp.node.on(skill2RemainEvent, this.updateSkill2Progress, this);
+        roleComp.node.on(grenadeStateEvent, this.updateGrenadeButton, this);
         roleComp.init(this, pData.roleId, 0);
         this.refreshWeaponNames();
         this.refreshWeaponNums();
@@ -1908,6 +1921,10 @@ export class UIGame extends UIBase {
     }
 
     protected update(dt: number): void {
+        if (this.grenadeTouchRole && (gm.isGamePause || this.isOpening
+            || this.grenadeTouchRole.hp <= 0 || !this.grenadeTouchRole.node.activeInHierarchy)) {
+            this.resetGrenadeTouch();
+        }
         if (this.isGamePause || this.isOpening) {
             return;
         }
@@ -2702,7 +2719,96 @@ export class UIGame extends UIBase {
         if (roleComp?.useSkill1()) roleComp.interruptDrugUse();
     }
 
-    /**点击技能按钮2 */
+    /** 按下主动技能时在触点展开投掷轮盘，触摸始终由原按钮接收。 */
+    private onGrenadeTouchStart(event: EventTouch): void {
+        const role = playerMgr.playerComp;
+        if (!(role instanceof role3) || this.grenadeTouchId !== null
+            || this.isOpening || gm.isGamePause || role.hp <= 0) return;
+        if (role.isGrenadeArmed) {
+            this.grenadeTouchRole = role;
+            this.grenadeTouchId = event.getID();
+            this.grenadeTouchDetonates = true;
+            return;
+        }
+        if (!this.skillRocker?.parent?.getComponent(UITransform) || !role.beginGrenadeAim()) return;
+        this.grenadeTouchRole = role;
+        this.grenadeTouchId = event.getID();
+        this.grenadeTouchDetonates = false;
+        const touch = event.getUILocation();
+        this.skillRocker.setPosition(this.skillRocker.parent.getComponent(UITransform)
+            .convertToNodeSpaceAR(new Vec3(touch.x, touch.y, 0)));
+        this.skillRocker.getChildByName('rockerPoint')?.setPosition(0, 0, 0);
+        this.skillRocker.active = true;
+    }
+
+    private onGrenadeTouchMove(event: EventTouch): void {
+        if (event.getID() !== this.grenadeTouchId || this.grenadeTouchDetonates) return;
+        const role = this.grenadeTouchRole;
+        if (!role?.isGrenadeAiming || gm.isGamePause) { this.resetGrenadeTouch(); return; }
+        const touch = event.getUILocation();
+        const pos = this.skillRocker.getComponent(UITransform).convertToNodeSpaceAR(new Vec3(touch.x, touch.y, 0));
+        const length = Math.sqrt(pos.x * pos.x + pos.y * pos.y);
+        // 手柄按触摸实际位移跟随，仅在超过轮盘半径时限位。
+        const scale = length > 0 ? Math.min(1, 34 / length) : 0;
+        const x = pos.x * scale;
+        const y = pos.y * scale;
+        this.skillRocker.getChildByName('rockerPoint')?.setPosition(x, y, 0);
+        role.updateGrenadeAim(x / 34, y / 34);
+    }
+
+    private onGrenadeTouchEnd(event: EventTouch): void {
+        if (event.getID() !== this.grenadeTouchId) return;
+        const role = this.grenadeTouchRole;
+        if (!gm.isGamePause && !this.isOpening && role?.hp > 0) {
+            if (this.grenadeTouchDetonates) {
+                if (role.isGrenadeArmed) role.useSkill2();
+            }
+            else {
+                this.onGrenadeTouchMove(event);
+                role.confirmGrenadeThrow();
+            }
+        }
+        this.resetGrenadeTouch();
+    }
+
+    private onGrenadeTouchCancel(event: EventTouch): void {
+        if (event.getID() !== this.grenadeTouchId) return;
+        // Cocos 将按钮范围外的松手派发为 TOUCH_CANCEL，投掷摇杆仍需确认落点。
+        if (this.grenadeTouchDetonates) this.resetGrenadeTouch();
+        else this.onGrenadeTouchEnd(event);
+    }
+
+    private resetGrenadeTouch(): void {
+        this.grenadeTouchRole?.cancelGrenadeAim();
+        this.grenadeTouchRole = null;
+        this.grenadeTouchId = null;
+        this.grenadeTouchDetonates = false;
+        if (this.skillRocker?.isValid) {
+            this.skillRocker.active = false;
+            this.skillRocker.getChildByName('rockerPoint')?.setPosition(0, 0, 0);
+        }
+    }
+
+    /** 飞行满遮罩；落地显示二次释放圆环；引爆后由通用冷却事件接管。 */
+    private updateGrenadeButton(state: string, remaining = 0, duration = 0): void {
+        if (this.skill2Mask) {
+            Tween.stopAllByTarget(this.skill2Mask);
+            this.skill2Mask.fillRange = state === 'flying' ? 1 : 0;
+        }
+        const cd = this.skillBtn2?.getChildByName('cd');
+        if (!cd) return;
+        cd.active = state === 'armed';
+        const sprite = cd.getComponent(Sprite);
+        if (sprite) {
+            sprite.type = Sprite.Type.FILLED;
+            sprite.fillType = Sprite.FillType.RADIAL;
+            sprite.fillCenter = new Vec2(0.5, 0.5);
+            sprite.fillStart = 0.25;
+            sprite.fillRange = state === 'armed' && duration > 0 ? Math.max(0, Math.min(1, remaining / duration)) : 0;
+        }
+    }
+
+    /**点击技能按钮2（键盘 K 也调用此入口）。 */
     clickSkillBtn2() {
         if (this.isOpening) return;
         const roleComp = playerMgr.playerComp;

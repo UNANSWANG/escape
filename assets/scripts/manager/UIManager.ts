@@ -66,6 +66,9 @@ export class UIManager {
     bossBoxPrefab: Prefab = null;
     /**role1 主动技能使用的无人机预制体。 */
     dronePrefab: Prefab = null;
+    /**role3 投掷范围和落点伤害范围指示器。 */
+    roleSkillRangeBottomPrefab: Prefab = null;
+    roleSkillRangeCirclePrefab: Prefab = null;
     /** 圆形技能范围指示器预制体。 */
     skillRangeCirclePrefab: Prefab = null;
     /**矩形技能范围指示器预制体 */
@@ -422,6 +425,12 @@ export class UIManager {
         }
         if (roles.has(1)) {
             tasks.push(() => this.preLoadPrefab(ItemPath.drone).then(prefab => this.dronePrefab = prefab));
+        }
+        if (roles.has(3)) {
+            tasks.push(() => this.preLoadPrefab(ItemPath.roleSkillRangeBottom).then(prefab => this.roleSkillRangeBottomPrefab = prefab));
+            tasks.push(() => this.preLoadPrefab(ItemPath.roleSkillRangeCircle).then(prefab => this.roleSkillRangeCirclePrefab = prefab));
+            pictures.add(imgPath.handMine);
+            enqueueAppearance();
         }
         const mapAssetsReady = (async () => {
             const map = await this.preLoadMap(mapIndex);

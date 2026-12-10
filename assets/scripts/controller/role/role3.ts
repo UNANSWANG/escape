@@ -1,7 +1,16 @@
-import { _decorator } from 'cc';
+import { _decorator, instantiate, Node, Rect, Sprite, UITransform, Vec3 } from 'cc';
 import { roleAnimName, roleController, roleType } from './roleController';
 import { uiMgr } from '../../manager/UIManager';
+import { ccTools } from '../../extention/generalTools';
+import { imgPath } from '../../manager/pathConfig';
+import { gm } from '../../manager/gm';
+import { enemyMgr, EnemyTarget } from '../../manager/enemyManager';
+import { playerMgr } from '../../manager/playerManager';
+import { poolMgr } from '../../manager/poolManager';
+import { bulletExplosionController } from '../bulletExplosionController';
 const { ccclass } = _decorator;
+
+export const grenadeStateEvent = 'role3-grenade-state';
 
 @ccclass('role3')
 export class role3 extends roleController {
@@ -12,6 +21,26 @@ export class role3 extends roleController {
     skill1SpeedScale = 4;
     skill1Cooldown = 15;
     private isRolling = false;
+    private grenadeState: 'idle' | 'aiming' | 'flying' | 'armed' = 'idle';
+    private rangeBottom: Node = null;
+    private rangeCircle: Node = null;
+    private grenade: Node = null;
+    private aimOffset = new Vec3();
+    private flightStart = new Vec3();
+    private flightTarget = new Vec3();
+    private flightPosition = new Vec3();
+    private flightElapsed = 0;
+    private flightDuration = 0.65;
+    private flightHeight = 100;
+    private throwRange = 0;
+    private damageRange = 0;
+    private grenadeDamage = 0;
+    private detonateDuration = 0;
+    private detonateRemaining = 0;
+    private explosionCandidates: EnemyTarget[] = [];
+
+    get isGrenadeAiming() { return this.grenadeState === 'aiming'; }
+    get isGrenadeArmed() { return this.grenadeState === 'armed'; }
 
     initData(): void {
         this.skill1Cooldown = this.roleLevelData?.passiveCd ?? 15;
@@ -42,18 +71,204 @@ export class role3 extends roleController {
         return true;
     }
 
-    /** 主动技能暂未实现，不触发效果或冷却。 */
+    /** 键盘与 AI 直接向最近敌人投掷；落地后再次释放引爆。触摸使用独立瞄准流程。 */
     useSkill2() {
-        return false;
+        if (gm.isGamePause || this.hp <= 0) return false;
+        if (this.isGrenadeArmed) {
+            this.detonateGrenade();
+            return true;
+        }
+        if (!this.beginGrenadeAim()) return false;
+        const targets = this.isAI ? [playerMgr.playerComp] : enemyMgr.allEnemies;
+        let closest: EnemyTarget = null;
+        let distance = Infinity;
+        const origin = this.node.worldPosition;
+        for (const target of targets) {
+            if (!target?.node?.activeInHierarchy || target.hp <= 0 || target === this) continue;
+            const pos = target.node.worldPosition;
+            const d = (pos.x - origin.x) ** 2 + (pos.y - origin.y) ** 2;
+            if (d < distance) { closest = target; distance = d; }
+        }
+        if (closest) {
+            const parent = this.node.parent.getComponent(UITransform);
+            const targetPos = parent.convertToNodeSpaceAR(closest.node.worldPosition);
+            const dx = targetPos.x - this.node.position.x;
+            const dy = targetPos.y - this.node.position.y;
+            const scale = this.throwRange / Math.max(this.throwRange, Math.sqrt(dx * dx + dy * dy));
+            this.updateGrenadeAim(dx * scale / this.throwRange, dy * scale / this.throwRange);
+        }
+        return this.confirmGrenadeThrow();
+    }
+
+    /** 数值依次为投掷半径、伤害半径、固定伤害、落地后的二次释放秒数。 */
+    beginGrenadeAim(): boolean {
+        if (gm.isGamePause || this.hp <= 0 || this.grenadeState !== 'idle' || this.isSkillCooling(2)
+            || !this.bottomEffectNode?.activeInHierarchy || !this.node.parent?.getComponent(UITransform)
+            || !uiMgr.roleSkillRangeBottomPrefab || !uiMgr.roleSkillRangeCirclePrefab
+            || !uiMgr.gameSpriteItemPrefab) return false;
+        let values: number[];
+        try { values = JSON.parse(this.roleLevelData?.initiativeValue ?? '[]'); } catch { return false; }
+        if (!Array.isArray(values) || values.length < 4 || !values.every(value => Number.isFinite(Number(value)))) return false;
+        [this.throwRange, this.damageRange, this.grenadeDamage, this.detonateDuration] = values.map(Number);
+        if (this.throwRange <= 0 || this.damageRange <= 0 || this.grenadeDamage < 0 || this.detonateDuration < 0) return false;
+        this.grenadeState = 'aiming';
+        this.rangeBottom = instantiate(uiMgr.roleSkillRangeBottomPrefab);
+        this.rangeCircle = instantiate(uiMgr.roleSkillRangeCirclePrefab);
+        this.bottomEffectNode.addChild(this.rangeBottom);
+        this.bottomEffectNode.addChild(this.rangeCircle);
+        for (const [node, radius] of [[this.rangeBottom, this.throwRange], [this.rangeCircle, this.damageRange]] as [Node, number][]) {
+            node.layer = this.bottomEffectNode.layer;
+            node.setPosition(0, 0, 0);
+            const sprite = node.getComponent(Sprite);
+            if (sprite) sprite.sizeMode = Sprite.SizeMode.CUSTOM;
+            node.getComponent(UITransform)?.setContentSize(radius * 2, radius * 2);
+        }
+        this.updateGrenadeAim(0, 0);
+        return true;
+    }
+
+    updateGrenadeAim(x: number, y: number): void {
+        if (!this.isGrenadeAiming) return;
+        const scale = this.throwRange / Math.max(1, Math.sqrt(x * x + y * y));
+        this.aimOffset.set(x * scale, y * scale, 0);
+        this.refreshAimCircle();
+    }
+
+    /** 以地图坐标计算落点，再转换到挂点，避免角色朝向镜像反转瞄准方向。 */
+    private refreshAimCircle(): void {
+        if (!this.rangeCircle?.isValid || !this.node.parent?.isValid) return;
+        const parent = this.node.parent.getComponent(UITransform);
+        const target = new Vec3(this.node.position.x + this.aimOffset.x, this.node.position.y + this.aimOffset.y, this.node.position.z);
+        this.rangeCircle.setWorldPosition(parent.convertToWorldSpaceAR(target));
+    }
+
+    confirmGrenadeThrow(): boolean {
+        if (!this.isGrenadeAiming) return false;
+        if (gm.isGamePause || this.hp <= 0 || !this.node.parent?.activeInHierarchy) {
+            this.cancelGrenadeAim();
+            return false;
+        }
+        this.flightStart.set(this.node.position);
+        this.flightTarget.set(this.flightStart.x + this.aimOffset.x, this.flightStart.y + this.aimOffset.y, this.flightStart.z);
+        this.clearAimNodes();
+        this.grenade = instantiate(uiMgr.gameSpriteItemPrefab);
+        this.node.parent.addChild(this.grenade);
+        this.grenade.layer = this.node.layer;
+        this.grenade.setPosition(this.flightStart);
+        const sprite = this.grenade.getComponent(Sprite);
+        if (sprite) {
+            sprite.sizeMode = Sprite.SizeMode.RAW;
+            void ccTools.loadImg(sprite, imgPath.handMine);
+        }
+        this.flightElapsed = 0;
+        this.flightHeight = Math.max(60, Vec3.distance(this.flightStart, this.flightTarget) * 0.4);
+        this.grenadeState = 'flying';
+        this.emitGrenadeState();
+        this.interruptDrugUse();
+        return true;
+    }
+
+    cancelGrenadeAim(): void {
+        if (!this.isGrenadeAiming) return;
+        this.clearAimNodes();
+        this.grenadeState = 'idle';
+        this.emitGrenadeState();
+    }
+
+    protected update(dt: number): void {
+        super.update(dt);
+        if (this.hp <= 0) { this.clearGrenade(); return; }
+        if (gm.isGamePause || dt <= 0) return;
+        if (this.grenadeState === 'flying' && this.grenade?.isValid) {
+            this.flightElapsed += dt;
+            const t = Math.min(1, this.flightElapsed / this.flightDuration);
+            Vec3.lerp(this.flightPosition, this.flightStart, this.flightTarget, t);
+            this.flightPosition.y += 4 * this.flightHeight * t * (1 - t);
+            this.grenade.setPosition(this.flightPosition);
+            // 到飞行中点转过一周，到达落点共转两周。
+            this.grenade.angle = -720 * t;
+            if (t >= 1) {
+                this.grenadeState = 'armed';
+                this.detonateRemaining = this.detonateDuration;
+                this.emitGrenadeState();
+                if (this.detonateRemaining <= 0) this.detonateGrenade();
+            }
+        } else if (this.isGrenadeArmed) {
+            this.detonateRemaining = Math.max(0, this.detonateRemaining - dt);
+            if (this.detonateRemaining <= 1e-6) this.detonateGrenade();
+            else this.emitGrenadeState();
+        }
+    }
+
+    protected lateUpdate(dt: number): void {
+        super.lateUpdate(dt);
+        if (this.isGrenadeAiming) this.refreshAimCircle();
+    }
+
+    private detonateGrenade(): void {
+        if (!this.isGrenadeArmed || !this.grenade?.isValid) return;
+        const center = this.grenade.worldPosition.clone();
+        const parent = this.grenade.parent;
+        // 配置使用地图单位，伤害检测转换为与 hitArea 一致的世界单位。
+        const radius = this.damageRange * Math.abs(parent.worldScale.x);
+        if (this.isAI) this.damageGrenadeTarget(playerMgr.playerComp, center, radius);
+        else {
+            enemyMgr.queryEnemies(new Rect(center.x - radius, center.y - radius, radius * 2, radius * 2), this.explosionCandidates);
+            for (const target of this.explosionCandidates) this.damageGrenadeTarget(target, center, radius);
+            this.explosionCandidates.length = 0;
+        }
+        if (uiMgr.bulletExplosionPrefab) {
+            const effect = poolMgr.getBulletExplosionNode(uiMgr.bulletExplosionPrefab);
+            parent.addChild(effect);
+            effect.setWorldPosition(center);
+            effect.getComponent(bulletExplosionController)?.play();
+        }
+        this.clearGrenade();
+        this.startSkillCooldown(2);
+    }
+
+    private damageGrenadeTarget(target: EnemyTarget, center: Vec3, radius: number): void {
+        if (!target || target === this || !target.node?.activeInHierarchy || target.hp <= 0 || !target.hitArea?.isValid) return;
+        const bounds = target.hitArea.getBoundingBoxToWorld();
+        const dx = center.x - Math.max(bounds.xMin, Math.min(center.x, bounds.xMax));
+        const dy = center.y - Math.max(bounds.yMin, Math.min(center.y, bounds.yMax));
+        if (dx * dx + dy * dy <= radius * radius) target.takeDamage(this.grenadeDamage);
+    }
+
+    private emitGrenadeState(): void {
+        this.node.emit(grenadeStateEvent, this.grenadeState, this.detonateRemaining, this.detonateDuration);
+    }
+
+    private clearAimNodes(): void {
+        if (this.rangeBottom?.isValid) this.rangeBottom.destroy();
+        if (this.rangeCircle?.isValid) this.rangeCircle.destroy();
+        this.rangeBottom = null;
+        this.rangeCircle = null;
+    }
+
+    private clearGrenade(): void {
+        const wasActive = this.grenadeState !== 'idle';
+        this.clearAimNodes();
+        if (this.grenade?.isValid) {
+            const sprite = this.grenade.getComponent(Sprite);
+            if (sprite) ccTools.cancelAssetLoad(sprite);
+            this.grenade.destroy();
+        }
+        this.grenade = null;
+        this.grenadeState = 'idle';
+        this.detonateRemaining = 0;
+        if (wasActive) this.emitGrenadeState();
     }
 
     protected onDisable(): void {
         super.onDisable();
         this.finishRoll();
+        this.clearGrenade();
     }
 
     playDeath(onComplete?: () => void) {
         this.finishRoll();
+        this.clearGrenade();
         super.playDeath(onComplete);
     }
 

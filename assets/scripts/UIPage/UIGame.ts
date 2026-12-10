@@ -2757,18 +2757,32 @@ export class UIGame extends UIBase {
         if (event.getID() !== this.grenadeTouchId || this.grenadeTouchDetonates) return;
         const role = this.grenadeTouchRole;
         if (!role?.isGrenadeAiming || gm.isGamePause) { this.resetGrenadeTouch(); return; }
+        const rockerTransform = this.skillRocker.getComponent(UITransform);
+        const rockerPoint = this.skillRocker.getChildByName('rockerPoint');
+        const pointTransform = rockerPoint?.getComponent(UITransform);
+        if (!rockerTransform || !pointTransform) return;
         const touch = event.getUILocation();
-        const pos = this.skillRocker.getComponent(UITransform).convertToNodeSpaceAR(new Vec3(touch.x, touch.y, 0));
+        const pos = rockerTransform.convertToNodeSpaceAR(new Vec3(touch.x, touch.y, 0));
         const length = Math.sqrt(pos.x * pos.x + pos.y * pos.y);
         // 轻点时保留自动选择的默认落点，避免松手时的微小抖动覆盖目标。
         if (!this.grenadeTouchMoved && length < 3) return;
         this.grenadeTouchMoved = true;
-        // 手柄按触摸实际位移跟随，仅在超过轮盘半径时限位。
-        const scale = length > 0 ? Math.min(1, 34 / length) : 0;
+        // 点的中心最远到达轮盘边缘，点本身可露出一半；宽高不同时按椭圆限位。
+        const radiusX = Math.abs(rockerTransform.width) / 2;
+        const radiusY = Math.abs(rockerTransform.height) / 2;
+        if (radiusX <= 0 || radiusY <= 0) return;
+        const normalizedLength = Math.sqrt((pos.x / radiusX) ** 2 + (pos.y / radiusY) ** 2);
+        const scale = normalizedLength > 1 ? 1 / normalizedLength : 1;
         const x = pos.x * scale;
         const y = pos.y * scale;
-        this.skillRocker.getChildByName('rockerPoint')?.setPosition(x, y, 0);
-        role.updateGrenadeAim(x / 34, y / 34);
+        // 使用点的实际宽高和缩放补偿锚点，确保限位的是图片中心。
+        const pointOffsetX = (0.5 - pointTransform.anchorX) * pointTransform.width * rockerPoint.scale.x;
+        const pointOffsetY = (0.5 - pointTransform.anchorY) * pointTransform.height * rockerPoint.scale.y;
+        rockerPoint.setPosition(x - pointOffsetX, y - pointOffsetY, 0);
+        // 保留触摸方向，以椭圆边界上的位置对应最大投掷距离。
+        const aimRatio = Math.min(1, normalizedLength);
+        role.updateGrenadeAim(length > 0 ? pos.x / length * aimRatio : 0,
+            length > 0 ? pos.y / length * aimRatio : 0);
     }
 
     private onGrenadeTouchEnd(event: EventTouch): void {

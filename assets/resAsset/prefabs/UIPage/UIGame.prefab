@@ -5540,9 +5540,9 @@
     "_dstBlendFactor": 4,
     "_color": {
       "__type__": "cc.Color",
-      "r": 255,
+      "r": 170,
       "g": 255,
-      "b": 255,
+      "b": 92,
       "a": 255
     },
     "_spriteFrame": {
@@ -6095,7 +6095,7 @@
         "__id__": 255
       }
     ],
-    "_active": true,
+    "_active": false,
     "_components": [
       {
         "__id__": 261

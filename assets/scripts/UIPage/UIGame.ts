@@ -153,6 +153,7 @@ export class UIGame extends UIBase {
     private grenadeTouchId: number = null;
     private grenadeTouchRole: role3 = null;
     private grenadeTouchDetonates = false;
+    private grenadeTouchMoved = false;
 
     ///
     ///需要获取的节点
@@ -2565,6 +2566,16 @@ export class UIGame extends UIBase {
         return this.isMoving && (this.currentMoveDirection.x !== 0 || this.currentMoveDirection.y !== 0);
     }
 
+    /** 获取当前实际采用的移动方向，供技能默认落点使用，包含翻滚期间锁定的方向。 */
+    getMoveDirection(out: Vec3): boolean {
+        if (!this.hasMoveDirectionInput()) {
+            out.set(0, 0, 0);
+            return false;
+        }
+        out.set(this.currentMoveDirection);
+        return true;
+    }
+
     /**技能方向锁定结束后，立即按当前仍按住的输入恢复可控移动。 */
     private restoreMoveInputAfterDirectionUnlock() {
         if (this.isRockerControlling) {
@@ -2734,6 +2745,7 @@ export class UIGame extends UIBase {
         this.grenadeTouchRole = role;
         this.grenadeTouchId = event.getID();
         this.grenadeTouchDetonates = false;
+        this.grenadeTouchMoved = false;
         const touch = event.getUILocation();
         this.skillRocker.setPosition(this.skillRocker.parent.getComponent(UITransform)
             .convertToNodeSpaceAR(new Vec3(touch.x, touch.y, 0)));
@@ -2748,6 +2760,9 @@ export class UIGame extends UIBase {
         const touch = event.getUILocation();
         const pos = this.skillRocker.getComponent(UITransform).convertToNodeSpaceAR(new Vec3(touch.x, touch.y, 0));
         const length = Math.sqrt(pos.x * pos.x + pos.y * pos.y);
+        // 轻点时保留自动选择的默认落点，避免松手时的微小抖动覆盖目标。
+        if (!this.grenadeTouchMoved && length < 3) return;
+        this.grenadeTouchMoved = true;
         // 手柄按触摸实际位移跟随，仅在超过轮盘半径时限位。
         const scale = length > 0 ? Math.min(1, 34 / length) : 0;
         const x = pos.x * scale;
@@ -2783,6 +2798,7 @@ export class UIGame extends UIBase {
         this.grenadeTouchRole = null;
         this.grenadeTouchId = null;
         this.grenadeTouchDetonates = false;
+        this.grenadeTouchMoved = false;
         if (this.skillRocker?.isValid) {
             this.skillRocker.active = false;
             this.skillRocker.getChildByName('rockerPoint')?.setPosition(0, 0, 0);

@@ -71,7 +71,7 @@ export class role3 extends roleController {
         return true;
     }
 
-    /** 键盘与 AI 直接向最近敌人投掷；落地后再次释放引爆。触摸使用独立瞄准流程。 */
+    /** 键盘与 AI 使用默认落点投掷；落地后再次释放引爆。触摸使用独立瞄准流程。 */
     useSkill2() {
         if (gm.isGamePause || this.hp <= 0) return false;
         if (this.isGrenadeArmed) {
@@ -79,24 +79,6 @@ export class role3 extends roleController {
             return true;
         }
         if (!this.beginGrenadeAim()) return false;
-        const targets = this.isAI ? [playerMgr.playerComp] : enemyMgr.allEnemies;
-        let closest: EnemyTarget = null;
-        let distance = Infinity;
-        const origin = this.node.worldPosition;
-        for (const target of targets) {
-            if (!target?.node?.activeInHierarchy || target.hp <= 0 || target === this) continue;
-            const pos = target.node.worldPosition;
-            const d = (pos.x - origin.x) ** 2 + (pos.y - origin.y) ** 2;
-            if (d < distance) { closest = target; distance = d; }
-        }
-        if (closest) {
-            const parent = this.node.parent.getComponent(UITransform);
-            const targetPos = parent.convertToNodeSpaceAR(closest.node.worldPosition);
-            const dx = targetPos.x - this.node.position.x;
-            const dy = targetPos.y - this.node.position.y;
-            const scale = this.throwRange / Math.max(this.throwRange, Math.sqrt(dx * dx + dy * dy));
-            this.updateGrenadeAim(dx * scale / this.throwRange, dy * scale / this.throwRange);
-        }
         return this.confirmGrenadeThrow();
     }
 
@@ -123,8 +105,36 @@ export class role3 extends roleController {
             if (sprite) sprite.sizeMode = Sprite.SizeMode.CUSTOM;
             node.getComponent(UITransform)?.setContentSize(radius * 2, radius * 2);
         }
-        this.updateGrenadeAim(0, 0);
+        this.initGrenadeAimPosition();
         return true;
+    }
+
+    /** 每次展开重新选择范围内最近的敌人，否则沿当前移动方向投至最远处，静止时选脚底。 */
+    private initGrenadeAimPosition(): void {
+        this.aimOffset.set(0, 0, 0);
+        const parent = this.node.parent.getComponent(UITransform);
+        const origin = this.node.position;
+        const targets = this.isAI ? [playerMgr.playerComp] : enemyMgr.allEnemies;
+        let closestDistance = this.throwRange * this.throwRange;
+        let foundTarget = false;
+        for (const target of targets) {
+            if (!target?.node?.isValid || !target.node.activeInHierarchy || target.hp <= 0
+                || target === this || target.node === this.node) continue;
+            const pos = parent.convertToNodeSpaceAR(target.node.worldPosition);
+            const dx = pos.x - origin.x;
+            const dy = pos.y - origin.y;
+            const distance = dx * dx + dy * dy;
+            if (distance > closestDistance) continue;
+            closestDistance = distance;
+            this.aimOffset.set(dx, dy, 0);
+            foundTarget = true;
+        }
+        if (!foundTarget && !this.isAI && this.gameComp?.getMoveDirection(this.aimOffset)) {
+            const length = Math.sqrt(this.aimOffset.x ** 2 + this.aimOffset.y ** 2);
+            this.aimOffset.set(this.aimOffset.x / length * this.throwRange,
+                this.aimOffset.y / length * this.throwRange, 0);
+        }
+        this.refreshAimCircle();
     }
 
     updateGrenadeAim(x: number, y: number): void {

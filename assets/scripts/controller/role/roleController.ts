@@ -125,10 +125,12 @@ export class roleController extends Component {
     /** 打药倒计时容器及其子节点的环形进度。 */
     private remainCircle: Node = null;
     private remainCircleFill: Sprite = null;
-    /**武器层下方的特效挂点。 */
+    /**角色最底层的特效挂点。 */
     bottomEffectNode: Node = null;
+    /**武器层下方的中层特效挂点。 */
+    centerEffectNode: Node = null;
     /**角色身上的上层特效挂点。 */
-    effectNode: Node = null;
+    topEffectNode: Node = null;
     /**首次打药时创建，后续只重播和隐藏。 */
     private syringeComp: syringeController = null;
     /** 枪节点上的枪械控制器。 */
@@ -212,7 +214,8 @@ export class roleController extends Component {
     protected onLoad(): void {
         this.setAppearanceVisible(false);
         this.bottomEffectNode = this.node.getChildByName('bottomEffectNode');
-        this.effectNode = this.node.getChildByName('effectNode');
+        this.centerEffectNode = this.node.getChildByName('centerEffectNode');
+        this.topEffectNode = this.node.getChildByName('topEffectNode');
         this.moveCollider = this.node.getChildByName('colliderBox')?.getComponent(UITransform);
         if (!this.moveCollider) console.warn('角色预制体缺少 colliderBox 或 UITransform，无法进行移动碰撞检测');
         this.roleAnim = this.node.getChildByName('roleAnim')?.getComponent(sp.Skeleton);
@@ -790,10 +793,10 @@ export class roleController extends Component {
 
     /**注射器仅实例化一次，播放时传入本次完整打药时长。 */
     private playDrugEffect(duration: number) {
-        if (!this.effectNode?.isValid || !uiMgr.syringePrefab) return;
+        if (!this.topEffectNode?.isValid || !uiMgr.syringePrefab) return;
         if (!this.syringeComp?.isValid) {
             const effect = instantiate(uiMgr.syringePrefab);
-            this.effectNode.addChild(effect);
+            this.topEffectNode.addChild(effect);
             this.syringeComp = effect.getComponent(syringeController) ?? effect.addComponent(syringeController);
         }
         this.syncEffectFacing();
@@ -804,7 +807,7 @@ export class roleController extends Component {
     private syncEffectFacing(): void {
         if (!this.roleAnim?.node?.isValid) return;
         const direction = this.roleAnim.node.scale.x < 0 ? -1 : 1;
-        for (const effectNode of [this.effectNode, this.bottomEffectNode]) {
+        for (const effectNode of [this.topEffectNode, this.centerEffectNode, this.bottomEffectNode]) {
             if (!effectNode?.isValid) continue;
             const scale = effectNode.scale;
             const scaleX = Math.abs(scale.x) * direction;

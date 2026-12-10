@@ -51,7 +51,7 @@ export class role2 extends roleController {
 
     private createShieldEffect() {
         this.clearShieldEffect();
-        if (!this.effectNode?.isValid || !uiMgr.gameSpineItemPrefab) return;
+        if (!this.topEffectNode?.isValid || !uiMgr.gameSpineItemPrefab) return;
         const effect = instantiate(uiMgr.gameSpineItemPrefab);
         const skeleton = effect.getComponent(sp.Skeleton);
         if (!skeleton) {
@@ -60,8 +60,8 @@ export class role2 extends roleController {
         }
         this.shieldNode = effect;
         this.shieldSkeleton = skeleton;
-        this.effectNode.addChild(effect);
-        effect.layer = this.effectNode.layer;
+        this.topEffectNode.addChild(effect);
+        effect.layer = this.topEffectNode.layer;
         effect.setPosition(0, 0, 0);
         void this.playShieldAnimation(effect, skeleton);
     }

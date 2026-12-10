@@ -115,14 +115,14 @@ export class role0 extends roleController {
         return true;
     }
 
-    /** 滑铲烟雾使用 bottomEffectNode 的本地坐标，显示在武器层下方。 */
+    /** 滑铲烟雾使用 centerEffectNode 的本地坐标，显示在武器层下方。 */
     private playShovelSmoke(): void {
         this.clearShovelSmoke();
-        if (!this.bottomEffectNode?.activeInHierarchy || !uiMgr.shovelSmokePrefab) return;
+        if (!this.centerEffectNode?.activeInHierarchy || !uiMgr.shovelSmokePrefab) return;
         const smoke = instantiate(uiMgr.shovelSmokePrefab);
         this.shovelSmokeNode = smoke;
-        this.bottomEffectNode.addChild(smoke);
-        // 朝向由 bottomEffectNode 统一镜像，子特效保留默认朝左的位置。
+        this.centerEffectNode.addChild(smoke);
+        // 朝向由 centerEffectNode 统一镜像，子特效保留默认朝左的位置。
         smoke.setPosition(40, 4, 0);
         this.shovelSmokeAnim = smoke.getComponent(Animation);
         this.shovelSmokeAnim?.play();
@@ -149,7 +149,7 @@ export class role0 extends roleController {
     /**释放时进入冷却，宝石动画结束后才开始技能效果及持续时间。 */
     useSkill2() {
         if (this.hp <= 0 || this.isUsingSkill2 || this.skill2EffectNode || this.isSkillCooling(2)
-            || !this.effectNode?.activeInHierarchy || !uiMgr.gameSpineItemPrefab) return false;
+            || !this.topEffectNode?.activeInHierarchy || !uiMgr.gameSpineItemPrefab) return false;
 
         this.skill2Duration = Math.max(0, this.roleLevelData?.initiativeTime ?? 0);
         if (this.skill2Duration <= 0) return false;
@@ -162,7 +162,7 @@ export class role0 extends roleController {
         }
         this.skill2EffectNode = effect;
         this.skill2EffectSpine = skeleton;
-        this.effectNode.addChild(effect);
+        this.topEffectNode.addChild(effect);
         effect.setPosition(0, 140, 0);
         this.startSkillCooldown(2);
         if (this.isPlayer) audioMgr.playSceneEffect(audioPath.role0Skill);

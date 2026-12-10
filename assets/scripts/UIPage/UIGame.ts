@@ -154,6 +154,10 @@ export class UIGame extends UIBase {
     private grenadeTouchRole: role3 = null;
     private grenadeTouchDetonates = false;
     private grenadeTouchMoved = false;
+    /** 从预制体 cancelNode 第一个子节点的 Y 坐标读取，仅初始化一次。 */
+    private skillCancelDistance = 0;
+    private skillCancelOpacity: UIOpacity = null;
+    private isSkillCastCancelled = false;
 
     ///
     ///需要获取的节点
@@ -320,6 +324,13 @@ export class UIGame extends UIBase {
     private isMapKeyPressed = false;
 
     protected onLoad(): void {
+        const cancelNode = this.skillRocker?.getChildByName('cancelNode');
+        this.skillCancelDistance = Math.abs(cancelNode?.children[0]?.position.y ?? 0);
+        if (cancelNode) ccTools.showChildByIdx(cancelNode, 0);
+        if (cancelNode) {
+            this.skillCancelOpacity = cancelNode.getComponent(UIOpacity) ?? cancelNode.addComponent(UIOpacity);
+            this.skillCancelOpacity.opacity = 0;
+        }
         // 技能摇杆默认隐藏，后续按技能需求开启。
         if (this.skillRocker) this.skillRocker.active = false;
         this.bossNameLab = this.bossHpBar?.getChildByName('nameLab')?.getComponent(Label);
@@ -2747,9 +2758,11 @@ export class UIGame extends UIBase {
         this.grenadeTouchDetonates = false;
         this.grenadeTouchMoved = false;
         const touch = event.getUILocation();
+        this.setSkillCastCancelled(false);
         this.skillRocker.setPosition(this.skillRocker.parent.getComponent(UITransform)
             .convertToNodeSpaceAR(new Vec3(touch.x, touch.y, 0)));
         this.skillRocker.getChildByName('rockerPoint')?.setPosition(0, 0, 0);
+        this.updateSkillCancelDirection(0, 0);
         this.skillRocker.active = true;
     }
 
@@ -2763,7 +2776,9 @@ export class UIGame extends UIBase {
         if (!rockerTransform || !pointTransform) return;
         const touch = event.getUILocation();
         const pos = rockerTransform.convertToNodeSpaceAR(new Vec3(touch.x, touch.y, 0));
+        this.updateSkillCancelDirection(pos.x, pos.y);
         const length = Math.sqrt(pos.x * pos.x + pos.y * pos.y);
+        this.setSkillCastCancelled(length > this.skillCancelDistance);
         // 轻点时保留自动选择的默认落点，避免松手时的微小抖动覆盖目标。
         if (!this.grenadeTouchMoved && length < 3) return;
         this.grenadeTouchMoved = true;
@@ -2785,6 +2800,28 @@ export class UIGame extends UIBase {
             length > 0 ? pos.y / length * aimRatio : 0);
     }
 
+    /** 根据未限位的手指距离切换取消提示和落点样式。 */
+    private setSkillCastCancelled(isCancelled: boolean): void {
+        this.isSkillCastCancelled = isCancelled;
+        const cancelNode = this.skillRocker?.getChildByName('cancelNode');
+        if (cancelNode) ccTools.showChildByIdx(cancelNode, isCancelled ? 1 : 0);
+        this.grenadeTouchRole?.setGrenadeAimCancelled(isCancelled);
+    }
+
+    /** cancelNode 的初始朝向为上方，围绕轮盘中心旋转以跟随手指方向。 */
+    private updateSkillCancelDirection(x: number, y: number): void {
+        const cancelNode = this.skillRocker?.getChildByName('cancelNode');
+        if (!cancelNode) return;
+        const angle = x === 0 && y === 0 ? 0 : Math.atan2(y, x) * 180 / Math.PI - 90;
+        cancelNode.angle = angle;
+        if (this.skillCancelOpacity?.isValid) {
+            const distance = Math.sqrt(x * x + y * y);
+            const fullOpacityDistance = Math.max(0, this.skillCancelDistance);
+            this.skillCancelOpacity.opacity = distance === 0 ? 0
+                : fullOpacityDistance > 0 ? Math.min(1, distance / fullOpacityDistance) * 255 : 255;
+        }
+    }
+
     private onGrenadeTouchEnd(event: EventTouch): void {
         if (event.getID() !== this.grenadeTouchId) return;
         const role = this.grenadeTouchRole;
@@ -2794,7 +2831,7 @@ export class UIGame extends UIBase {
             }
             else {
                 this.onGrenadeTouchMove(event);
-                role.confirmGrenadeThrow();
+                if (!this.isSkillCastCancelled) role.confirmGrenadeThrow();
             }
         }
         this.resetGrenadeTouch();
@@ -2808,6 +2845,7 @@ export class UIGame extends UIBase {
     }
 
     private resetGrenadeTouch(): void {
+        this.setSkillCastCancelled(false);
         this.grenadeTouchRole?.cancelGrenadeAim();
         this.grenadeTouchRole = null;
         this.grenadeTouchId = null;

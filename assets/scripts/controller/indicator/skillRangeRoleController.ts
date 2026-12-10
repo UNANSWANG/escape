@@ -1,4 +1,5 @@
-import { _decorator, Component, Sprite, UITransform } from 'cc';
+import { _decorator, Component, UITransform } from 'cc';
+import { ccTools } from '../../extention/generalTools';
 const { ccclass } = _decorator;
 
 @ccclass('skillRangeRoleController')
@@ -13,11 +14,8 @@ export class skillRangeRoleController extends Component {
         if (transform) {
             const diameter = Number.isFinite(radius) ? Math.max(0, radius) * 2 : 0;
             transform.setContentSize(diameter, diameter);
-            for (const name of ['skillRange_0', 'skillRange_1']) {
-                const node = this.node.getChildByName(name);
-                const sprite = node?.getComponent(Sprite);
-                if (sprite) sprite.sizeMode = Sprite.SizeMode.CUSTOM;
-                node?.getComponent(UITransform)?.setContentSize(transform.width, transform.height);
+            for (const child of this.node.children) {
+                child.getComponent(UITransform)?.setContentSize(diameter, diameter);
             }
         }
         this.setForbidden(false);
@@ -25,9 +23,6 @@ export class skillRangeRoleController extends Component {
 
     /** true 显示禁止样式，false 显示默认样式。 */
     setForbidden(isForbidden: boolean): void {
-        const normal = this.node.getChildByName('skillRange_0');
-        const forbidden = this.node.getChildByName('skillRange_1');
-        if (normal) normal.active = !isForbidden;
-        if (forbidden) forbidden.active = isForbidden;
+        ccTools.showChildByIdx(this.node, isForbidden ? 1 : 0);
     }
 }

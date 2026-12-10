@@ -141,6 +141,11 @@ export class role3 extends roleController {
         this.refreshAimCircle();
     }
 
+    /** 同步投掷落点的默认 / 取消样式。 */
+    setGrenadeAimCancelled(isCancelled: boolean): void {
+        this.rangeCircle?.getComponent(skillRangeRoleController)?.setForbidden(isCancelled);
+    }
+
     updateGrenadeAim(x: number, y: number): void {
         if (!this.isGrenadeAiming) return;
         const scale = this.throwRange / Math.max(1, Math.sqrt(x * x + y * y));

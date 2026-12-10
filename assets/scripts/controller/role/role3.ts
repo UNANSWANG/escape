@@ -1,4 +1,4 @@
-import { _decorator, instantiate, Node, Rect, Sprite, UITransform, Vec3 } from 'cc';
+import { _decorator, Color, instantiate, Node, Rect, Sprite, UITransform, Vec3 } from 'cc';
 import { roleAnimName, roleController, roleType } from './roleController';
 import { uiMgr } from '../../manager/UIManager';
 import { ccTools } from '../../extention/generalTools';
@@ -8,6 +8,8 @@ import { enemyMgr, EnemyTarget } from '../../manager/enemyManager';
 import { playerMgr } from '../../manager/playerManager';
 import { poolMgr } from '../../manager/poolManager';
 import { bulletExplosionController } from '../bulletExplosionController';
+import { skillRangeLineController } from '../indicator/skillRangeLineController';
+import { skillRangeRoleController } from '../indicator/skillRangeRoleController';
 const { ccclass } = _decorator;
 
 export const grenadeStateEvent = 'role3-grenade-state';
@@ -104,6 +106,8 @@ export class role3 extends roleController {
             const sprite = node.getComponent(Sprite);
             if (sprite) sprite.sizeMode = Sprite.SizeMode.CUSTOM;
             node.getComponent(UITransform)?.setContentSize(radius * 2, radius * 2);
+            node.getComponent(skillRangeLineController)?.init(sprite?.color ?? Color.WHITE);
+            node.getComponent(skillRangeRoleController)?.init(radius);
         }
         this.initGrenadeAimPosition();
         return true;

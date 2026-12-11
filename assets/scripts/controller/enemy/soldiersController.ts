@@ -312,6 +312,14 @@ export class soldiersController extends Component {
         this.playPatrolAnimation(enemyAnim.move);
     }
 
+    /** 烟雾只清除当前追击；返回巡逻区域后仍可正常发现玩家。 */
+    clearPlayerLock(): void {
+        if (this.soldierState !== SoldierState.Chase) return;
+        this.finishChase();
+        this.weaponNode?.getComponent(sniperController)?.cancelCharge();
+        this.weaponComp?.clearAimTarget();
+    }
+
     private updateReturn(dt: number) {
         if (!this.moveToward(this.returnTarget, dt)) return;
         this.soldierState = SoldierState.Patrol;

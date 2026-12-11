@@ -15,6 +15,11 @@ export class aiRole1 extends role1 {
         this.patrol.reset();
     }
 
+    /** Clear the current player lock and resume patrol. */
+    clearPlayerLock(): void {
+        this.patrol.clearPlayerLock(this);
+    }
+
     protected update(dt: number): void {
         super.update(dt);
         this.patrol.update(this, dt);

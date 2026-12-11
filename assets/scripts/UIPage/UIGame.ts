@@ -14,6 +14,7 @@ import { enemyMgr } from '../manager/enemyManager';
 import { audioMgr } from '../manager/audioManager';
 import { roleAnimName, roleController, skill2RemainEvent } from '../controller/role/roleController';
 import { grenadeStateEvent, role3 } from '../controller/role/role3';
+import { role4 } from '../controller/role/role4';
 import { skillRangeLineController } from '../controller/indicator/skillRangeLineController';
 import { addAIRoleScript, addRoleScript } from '../controller/role/roleScriptFactory';
 import { poolMgr } from '../manager/poolManager';
@@ -152,7 +153,7 @@ export class UIGame extends UIBase {
     @property(Node)
     skillRocker: Node;
     private grenadeTouchId: number = null;
-    private grenadeTouchRole: role3 = null;
+    private grenadeTouchRole: role3 | role4 = null;
     private grenadeTouchDetonates = false;
     private grenadeTouchMoved = false;
     /** 从预制体 cancelNode 第一个子节点的 Y 坐标读取，仅初始化一次。 */
@@ -561,7 +562,7 @@ export class UIGame extends UIBase {
         this.reloadBtn.addComponent(zoomButton).onClick = this.clickReloadBtn.bind(this);
         this.skillBtn1.addComponent(zoomButton).onClick = this.clickSkillBtn1.bind(this);
         this.skillBtn2.addComponent(zoomButton).onClick = () => {
-            if (!(playerMgr.playerComp instanceof role3)) this.clickSkillBtn2();
+            if (!(playerMgr.playerComp instanceof role3) && !(playerMgr.playerComp instanceof role4)) this.clickSkillBtn2();
         };
         this.skillBtn2.on(NodeEventType.TOUCH_START, this.onGrenadeTouchStart, this);
         this.skillBtn2.on(NodeEventType.TOUCH_MOVE, this.onGrenadeTouchMove, this);
@@ -2749,7 +2750,7 @@ export class UIGame extends UIBase {
     /** 按下主动技能时在触点展开投掷轮盘，触摸始终由原按钮接收。 */
     private onGrenadeTouchStart(event: EventTouch): void {
         const role = playerMgr.playerComp;
-        if (!(role instanceof role3) || this.grenadeTouchId !== null
+        if ((!(role instanceof role3) && !(role instanceof role4)) || this.grenadeTouchId !== null
             || this.isOpening || gm.isGamePause || role.hp <= 0) return;
         if (role.isGrenadeArmed) {
             this.grenadeTouchRole = role;

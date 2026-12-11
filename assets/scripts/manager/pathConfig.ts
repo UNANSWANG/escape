@@ -101,7 +101,7 @@ export enum ItemPath {
     /**角色1无人机 */
     drone = "prefabs/game/roleSkill/drone",
     /**角色4烟雾技能 */
-    smoke = "prefabs/game/roleSkill/smoke",
+    fog = "prefabs/game/roleSkill/fog",
     /**圆形技能范围指示器 */
     skillRangeCircle = "prefabs/game/skillRange/skillRangeCircle",
     /**矩形技能范围指示器 */

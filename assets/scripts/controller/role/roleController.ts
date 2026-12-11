@@ -1163,6 +1163,9 @@ export class roleController extends Component {
         this.currentWeaponComp?.clearAimTarget();
     }
 
+    /** AI 专属脚本重写：解除对玩家的追击和武器锁定。 */
+    clearPlayerLock(): void {}
+
     /** 由当前枪械从游戏 UI 节点中生成子弹。 */
     fireBullet(deltaTime = 0, fireSniperOnChargeComplete = true) {
         const isFired = this.gunComp?.fireBullet(

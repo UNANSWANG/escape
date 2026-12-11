@@ -3,10 +3,12 @@ import { role0 } from './role0';
 import { role1 } from './role1';
 import { role2 } from './role2';
 import { role3 } from './role3';
+import { role4 } from './role4';
 import { aiRole0 } from './aiRole0';
 import { aiRole1 } from './aiRole1';
 import { aiRole2 } from './aiRole2';
 import { aiRole3 } from './aiRole3';
+import { aiRole4 } from './aiRole4';
 import { roleController } from './roleController';
 
 /** 角色 id 与专属控制脚本的对应关系。新增角色时在此注册即可。 */
@@ -15,6 +17,7 @@ const roleScriptMap: Record<number, typeof roleController> = {
     1: role1,
     2: role2,
     3: role3,
+    4: role4,
 };
 
 const aiRoleScriptMap: Record<number, typeof roleController> = {
@@ -22,6 +25,7 @@ const aiRoleScriptMap: Record<number, typeof roleController> = {
     1: aiRole1,
     2: aiRole2,
     3: aiRole3,
+    4: aiRole4,
 };
 
 export function addAIRoleScript(roleNode: Node, roleId: number): roleController {

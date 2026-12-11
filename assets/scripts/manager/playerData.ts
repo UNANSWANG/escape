@@ -13,6 +13,7 @@ import { weaponsConfig } from '../json/jsonWeapons';
 import { rankConfig } from '../json/jsonRank';
 import { mapConfig } from '../json/jsonMap';
 import { roleConfig } from '../json/jsonRole';
+import { roleLevelConfig } from '../json/jsonRoleLevel';
 const { ccclass, property } = _decorator;
 
 /**角色购买结果。 */
@@ -62,6 +63,13 @@ export class playerData {
     adNum = 0;
     /**当前出战角色 id，保存到云端 */
     roleId = 0;
+
+    /**幸运比例：角色 4 的 passiveValue 为 10 时返回 1.1，无加成时返回 1。 */
+    get luckRatio(): number {
+        if (this.roleId !== 4) return 1;
+        const passiveValue = Number(roleLevelConfig.getRoleLevelData(4, this.getRoleLevel(4))?.passiveValue);
+        return Number.isFinite(passiveValue) && passiveValue > 0 ? 1 + passiveValue / 100 : 1;
+    }
     /**永久角色解锁记录，保存到云端。 */
     private unlockedRoles = new Set<number>();
     /**角色等级，按角色 id 保存；未记录的角色默认为 1 级 */

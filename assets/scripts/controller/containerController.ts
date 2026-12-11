@@ -121,6 +121,7 @@ export class containerController extends Component {
         }
 
         const probabilityWeight = this.parseWeights(containerData.probabilityWeight);
+        this.applyContainerLuck(probabilityWeight);
         for (let i = 0; i < itemCountIndex + 1; i++) {
             const quality = ccTools.getWeightedRandomIndex(probabilityWeight);
             if (quality < 0) continue;
@@ -137,6 +138,15 @@ export class containerController extends Component {
             }
         }
         this.isItemDataInitialized = true;
+    }
+
+    /** 将幸运比例应用到最高品质权重。 */
+    private applyContainerLuck(probabilityWeight: number[]): void {
+        if (!probabilityWeight.length) return;
+        const luckRatio = pData.luckRatio;
+        if (!Number.isFinite(luckRatio) || luckRatio <= 1) return;
+        const lastIndex = probabilityWeight.length - 1;
+        probabilityWeight[lastIndex] *= luckRatio;
     }
 
     /** 将配置中的 JSON 权重数组转换为数值数组 */

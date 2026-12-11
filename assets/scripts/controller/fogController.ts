@@ -18,8 +18,9 @@ export class fogController extends Component {
         this.used = false;
         this.area = this.node.getChildByName('area')?.getComponent(UITransform) ?? null;
         smokeMgr.areas.add(this.checkPlayer);
+        smokeMgr.invalidate();
         // 烟雾生成时玩家已在范围内，也视为首次进入。
-        this.checkPlayerInside();
+        void smokeMgr.isPlayerHidden;
     }
 
     protected update(dt: number): void {
@@ -27,14 +28,16 @@ export class fogController extends Component {
         this.remaining = Math.max(0, this.remaining - dt);
         if (this.remaining <= 0) {
             smokeMgr.areas.delete(this.checkPlayer);
+            smokeMgr.invalidate();
             this.node.destroy();
             return;
         }
-        this.checkPlayerInside();
+        void smokeMgr.isPlayerHidden;
     }
 
     protected onDisable(): void {
         smokeMgr.areas.delete(this.checkPlayer);
+        smokeMgr.invalidate();
     }
 
     private checkPlayerInside(): boolean {

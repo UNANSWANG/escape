@@ -65,6 +65,8 @@ export class bossController2 extends bossBaseController {
     private pausedRoleSpeed: number = null;
     private readonly beadPosition = new Vec3();
     private readonly playerLocal = new Vec3();
+    /** 吐息 SAT 检测复用角点，避免每次伤害结算创建向量和投影数组。 */
+    private readonly breathCorners = [new Vec3(), new Vec3(), new Vec3(), new Vec3()];
 
     get isUsingSkill(): boolean { return this.skillStage !== SkillStage.None; }
 
@@ -395,24 +397,36 @@ export class bossController2 extends bossBaseController {
         const player = playerMgr.playerComp;
         if (!player?.node?.isValid || !player.node.activeInHierarchy || player.hp <= 0 || !player.hitArea) return;
         const area = this.damageArea;
+        if (!area?.isValid || !player.hitArea.isValid) return;
         const bounds = player.hitArea.getBoundingBoxToWorld();
-        const corners = [new Vec3(bounds.xMin, bounds.yMin), new Vec3(bounds.xMax, bounds.yMin),
-            new Vec3(bounds.xMax, bounds.yMax), new Vec3(bounds.xMin, bounds.yMax)]
-            .map(point => area.convertToNodeSpaceAR(point));
+        const corners = this.breathCorners;
+        corners[0].set(bounds.xMin, bounds.yMin, 0);
+        corners[1].set(bounds.xMax, bounds.yMin, 0);
+        corners[2].set(bounds.xMax, bounds.yMax, 0);
+        corners[3].set(bounds.xMin, bounds.yMax, 0);
+        for (const point of corners) area.convertToNodeSpaceAR(point, point);
         const minX = -area.anchorX * area.width;
         const maxX = minX + area.width;
         const minY = -area.anchorY * area.height;
         const maxY = minY + area.height;
-        const areaCorners = [new Vec3(minX, minY), new Vec3(maxX, minY),
-            new Vec3(maxX, maxY), new Vec3(minX, maxY)];
-        const edge = corners[1].clone().subtract(corners[0]);
-        const side = corners[3].clone().subtract(corners[0]);
-        const axes = [new Vec3(1, 0), new Vec3(0, 1), new Vec3(-edge.y, edge.x), new Vec3(-side.y, side.x)];
-        for (const axis of axes) {
-            const playerProjection = corners.map(point => point.x * axis.x + point.y * axis.y);
-            const areaProjection = areaCorners.map(point => point.x * axis.x + point.y * axis.y);
-            if (Math.max(...playerProjection) < Math.min(...areaProjection)
-                || Math.max(...areaProjection) < Math.min(...playerProjection)) return;
+        for (let index = 0; index < 4; index++) {
+            let axisX = index === 0 ? 1 : 0;
+            let axisY = index === 1 ? 1 : 0;
+            if (index >= 2) {
+                const corner = corners[index === 2 ? 1 : 3];
+                axisX = -(corner.y - corners[0].y);
+                axisY = corner.x - corners[0].x;
+            }
+            let playerMin = Infinity;
+            let playerMax = -Infinity;
+            for (const point of corners) {
+                const projection = point.x * axisX + point.y * axisY;
+                playerMin = Math.min(playerMin, projection);
+                playerMax = Math.max(playerMax, projection);
+            }
+            const areaMin = (axisX >= 0 ? minX : maxX) * axisX + (axisY >= 0 ? minY : maxY) * axisY;
+            const areaMax = (axisX >= 0 ? maxX : minX) * axisX + (axisY >= 0 ? maxY : minY) * axisY;
+            if (playerMax < areaMin || areaMax < playerMin) return;
         }
         player.takeDamage(1 + this.attackDamage * 0.1);
     }

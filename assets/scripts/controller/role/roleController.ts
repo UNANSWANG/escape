@@ -718,6 +718,7 @@ export class roleController extends Component {
 
     protected update(dt: number): void {
         if (gm.isGamePause || this.hp <= 0) return;
+        this.skillProgressElapsed += Math.max(0, dt);
         this.updateBattleState(dt);
         this.updateCommonSkill1(dt);
         this.updateSkillCooldown(dt);
@@ -904,7 +905,26 @@ export class roleController extends Component {
         } else {
             this.skill2CooldownRemaining = cooldown;
         }
-        this.node.emit('skill-cooldown-start', skillIndex, cooldown);
+        if (this.isPlayer) this.node.emit('skill-cooldown-start', skillIndex, cooldown);
+    }
+
+    private skillProgressElapsed = 0;
+    private lastSkillProgressState: boolean | string = null;
+    private lastSkillProgressRemaining = -1;
+    private lastSkillProgressDuration = -1;
+
+    /** UI 进度最多每秒 30 次；开始、结束、阶段切换及延时立即通知。 */
+    protected emitSkillProgress(event: string, remaining: number, state: boolean | string, duration: number): void {
+        if (!this.isPlayer) return;
+        const changed = state !== this.lastSkillProgressState || duration !== this.lastSkillProgressDuration
+            || remaining > this.lastSkillProgressRemaining || remaining === 0 && this.lastSkillProgressRemaining !== 0;
+        if (!changed && (this.skillProgressElapsed < 1 / 30
+            || remaining === this.lastSkillProgressRemaining)) return;
+        this.skillProgressElapsed = 0;
+        this.lastSkillProgressState = state;
+        this.lastSkillProgressRemaining = remaining;
+        this.lastSkillProgressDuration = duration;
+        this.node.emit(event, remaining, state, duration);
     }
 
     /**结束通用技能1并恢复释放前的移速。 */

@@ -32,6 +32,7 @@ export class role3 extends roleController {
     private flightStart = new Vec3();
     private flightTarget = new Vec3();
     private flightPosition = new Vec3();
+    private readonly aimTarget = new Vec3();
     private flightElapsed = 0;
     private flightDuration = 0.65;
     private flightHeight = 100;
@@ -40,6 +41,7 @@ export class role3 extends roleController {
     private grenadeDamage = 0;
     private detonateDuration = 0;
     private detonateRemaining = 0;
+    private grenadeProgressElapsed = 0;
     private explosionCandidates: EnemyTarget[] = [];
 
     get isGrenadeAiming() { return this.grenadeState === 'aiming'; }
@@ -162,7 +164,7 @@ export class role3 extends roleController {
     private refreshAimCircle(): void {
         if (!this.rangeCircle?.isValid || !this.node.parent?.isValid) return;
         const parent = this.node.parent.getComponent(UITransform);
-        const target = new Vec3(this.node.position.x + this.aimOffset.x, this.node.position.y + this.aimOffset.y, this.node.position.z);
+        const target = this.aimTarget.set(this.node.position.x + this.aimOffset.x, this.node.position.y + this.aimOffset.y, this.node.position.z);
         this.rangeCircle.setWorldPosition(parent.convertToWorldSpaceAR(target));
     }
 
@@ -215,12 +217,16 @@ export class role3 extends roleController {
                 this.grenadeState = 'armed';
                 this.detonateRemaining = this.detonateDuration;
                 this.emitGrenadeState();
-                if (this.detonateRemaining <= 0) this.detonateGrenade();
+                // AI 落地立即引爆；玩家仍可在二段释放时间内手动引爆。
+                if (this.isAI || this.detonateRemaining <= 0) this.detonateGrenade();
             }
         } else if (this.isGrenadeArmed) {
             this.detonateRemaining = Math.max(0, this.detonateRemaining - dt);
             if (this.detonateRemaining <= 1e-6) this.detonateGrenade();
-            else this.emitGrenadeState();
+            else {
+                this.grenadeProgressElapsed += dt;
+                if (this.grenadeProgressElapsed >= 1 / 30) this.emitGrenadeState();
+            }
         }
     }
 
@@ -260,6 +266,8 @@ export class role3 extends roleController {
     }
 
     private emitGrenadeState(): void {
+        this.grenadeProgressElapsed = 0;
+        if (!this.isPlayer) return;
         this.node.emit(grenadeStateEvent, this.grenadeState, this.detonateRemaining, this.detonateDuration);
     }
 

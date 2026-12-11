@@ -44,7 +44,7 @@ export class role2 extends roleController {
         this.invincibleDuration = duration;
         this.createShieldEffect();
         this.startSkillCooldown(2);
-        this.node.emit(skill2RemainEvent, this.invincibleRemainTime, true, this.invincibleDuration);
+        this.emitSkillProgress(skill2RemainEvent, this.invincibleRemainTime, true, this.invincibleDuration);
         if (this.isPlayer) audioMgr.playSceneEffect(audioPath.role2Skill);
         return true;
     }
@@ -108,7 +108,7 @@ export class role2 extends roleController {
         super.update(dt);
         if (this.invincibleRemainTime > 0) {
             this.invincibleRemainTime = Math.max(0, this.invincibleRemainTime - dt);
-            this.node.emit(skill2RemainEvent, this.invincibleRemainTime,
+            this.emitSkillProgress(skill2RemainEvent, this.invincibleRemainTime,
                 this.invincibleRemainTime > 0, this.invincibleDuration);
         }
         if (this.invincibleRemainTime <= 0 && this.shieldNode) this.clearShieldEffect();
@@ -118,7 +118,7 @@ export class role2 extends roleController {
         const wasActive = this.invincibleRemainTime > 0;
         this.invincibleRemainTime = 0;
         this.clearShieldEffect();
-        if (wasActive) this.node.emit(skill2RemainEvent, 0, false, this.invincibleDuration);
+        if (wasActive) this.emitSkillProgress(skill2RemainEvent, 0, false, this.invincibleDuration);
     }
 
     playDeath(onComplete?: () => void) {

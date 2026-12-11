@@ -62,6 +62,7 @@ export class role0 extends roleController {
     private ghostPreviousSpawnWorldPos = new Vec3();
     private ghostHistoryTime = 0;
     private ghostPositionHistory: { time: number; position: Vec3 }[] = [];
+    private readonly ghostHistoryPool: { time: number; position: Vec3 }[] = [];
     private ghostWorldPos = new Vec3();
     private ghostWorldScale = new Vec3();
     private ghostParentWorldScale = new Vec3();
@@ -209,7 +210,11 @@ export class role0 extends roleController {
         this.node.getWorldPosition(this.ghostLastWorldPos);
         this.roleAnim.node.getWorldPosition(this.ghostPreviousSpawnWorldPos);
         this.ghostHistoryTime = 0;
-        this.ghostPositionHistory = [{ time: 0, position: this.ghostPreviousSpawnWorldPos.clone() }];
+        while (this.ghostPositionHistory.length) this.ghostHistoryPool.push(this.ghostPositionHistory.pop());
+        const initialSample = this.ghostHistoryPool.pop() ?? { time: 0, position: new Vec3() };
+        initialSample.time = 0;
+        initialSample.position.set(this.ghostPreviousSpawnWorldPos);
+        this.ghostPositionHistory.push(initialSample);
         void ccResTools.loadPic(uiMgr.resBundle, imgPath.ghost).then((frame) => {
             if (this.isValid) this.ghostSpriteFrame = frame;
         });
@@ -289,14 +294,14 @@ export class role0 extends roleController {
         }
         if (gm.isGamePause || !this.isUsingSkill2) return;
         this.ghostHistoryTime += dt;
-        this.ghostPositionHistory.push({
-            time: this.ghostHistoryTime,
-            position: this.roleAnim.node.worldPosition.clone(),
-        });
+        const sample = this.ghostHistoryPool.pop() ?? { time: 0, position: new Vec3() };
+        sample.time = this.ghostHistoryTime;
+        this.roleAnim.node.getWorldPosition(sample.position);
+        this.ghostPositionHistory.push(sample);
         const sampleTime = this.ghostHistoryTime - 0.02;
         // 保留目标时刻前后各一个采样点，兼容不同帧率。
         while (this.ghostPositionHistory.length > 2 && this.ghostPositionHistory[1].time <= sampleTime) {
-            this.ghostPositionHistory.shift();
+            this.ghostHistoryPool.push(this.ghostPositionHistory.shift());
         }
         const first = this.ghostPositionHistory[0];
         const second = this.ghostPositionHistory[1];
@@ -385,14 +390,26 @@ export class role0 extends roleController {
 
     /**记录当前已死亡的敌人，或结算技能期间首次死亡的敌人。 */
     private rememberDefeatedEnemies() {
-        for (const enemy of enemyMgr.allEnemies) {
+        this.rememberDefeatedGroup(enemyMgr.soldiersArr);
+        this.rememberDefeatedGroup(enemyMgr.bossesArr);
+        this.rememberDefeatedGroup(enemyMgr.aiRoles);
+    }
+
+    private rememberDefeatedGroup(enemies: readonly EnemyTarget[]): void {
+        for (const enemy of enemies) {
             if (enemy?.hp <= 0) this.defeatedEnemies.add(enemy);
         }
     }
 
     /**检查技能2生效期间的新击杀。 */
     private checkSkill2EnemyDefeats() {
-        for (const enemy of enemyMgr.allEnemies) {
+        this.checkSkill2DefeatedGroup(enemyMgr.soldiersArr);
+        this.checkSkill2DefeatedGroup(enemyMgr.bossesArr);
+        this.checkSkill2DefeatedGroup(enemyMgr.aiRoles);
+    }
+
+    private checkSkill2DefeatedGroup(enemies: readonly EnemyTarget[]): void {
+        for (const enemy of enemies) {
             if (!enemy || enemy.hp > 0 || this.defeatedEnemies.has(enemy)) continue;
 
             this.defeatedEnemies.add(enemy);
@@ -426,12 +443,12 @@ export class role0 extends roleController {
 
     /**派发技能2的实时剩余时间及最大时长，由游戏界面刷新进度条。 */
     private emitSkill2Remain() {
-        // 按实际时间刷新，避免整秒事件导致进度条跳动。
+        // 基类限制 UI 通知频率，技能本身仍逐帧计时。
         if (this.skill2RemainTime === this.displayedSkill2RemainTime
             && this.isUsingSkill2 === this.displayedSkill2Visible) return;
         this.displayedSkill2RemainTime = this.skill2RemainTime;
         this.displayedSkill2Visible = this.isUsingSkill2;
-        this.node.emit(skill2RemainEvent, this.skill2RemainTime, this.isUsingSkill2, this.skill2Duration);
+        this.emitSkillProgress(skill2RemainEvent, this.skill2RemainTime, this.isUsingSkill2, this.skill2Duration);
     }
 
     /**技能1动画结束，恢复普通动画控制权。 */

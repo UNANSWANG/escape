@@ -69,7 +69,7 @@ export class role1 extends roleController {
         if (this.isPlayer) audioMgr.playSceneEffect(audioPath.role1Skill);
         skeleton.timeScale = gm.isGamePause ? 0 : 1;
         skeleton.setAnimation(0, 'animation', true);
-        this.node.emit(skill2RemainEvent, this.droneRemainTime, true, this.droneDuration);
+        this.emitSkillProgress(skill2RemainEvent, this.droneRemainTime, true, this.droneDuration);
         return true;
     }
 
@@ -103,7 +103,7 @@ export class role1 extends roleController {
             this.applyDroneEffect();
         }
         if (this.droneRemainTime <= 1e-6) this.finishDrone();
-        else this.node.emit(skill2RemainEvent, this.droneRemainTime, true, this.droneDuration);
+        else this.emitSkillProgress(skill2RemainEvent, this.droneRemainTime, true, this.droneDuration);
     }
 
     protected onDisable(): void {
@@ -170,6 +170,6 @@ export class role1 extends roleController {
         this.droneArea = null;
         this.droneRemainTime = 0;
         this.droneTickTime = 0;
-        if (wasActive) this.node.emit(skill2RemainEvent, 0, false, this.droneDuration);
+        if (wasActive) this.emitSkillProgress(skill2RemainEvent, 0, false, this.droneDuration);
     }
 }

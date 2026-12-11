@@ -20,6 +20,7 @@ export class role4 extends roleController {
     private flightStart = new Vec3();
     private flightTarget = new Vec3();
     private flightPosition = new Vec3();
+    private readonly aimTarget = new Vec3();
     private flightElapsed = 0;
     private flightDuration = 0.65;
     private flightHeight = 100;
@@ -97,7 +98,7 @@ export class role4 extends roleController {
     private refreshAimCircle(): void {
         if (!this.rangeCircle?.isValid || !this.node.parent?.isValid) return;
         const parent = this.node.parent.getComponent(UITransform);
-        const target = new Vec3(this.node.position.x + this.aimOffset.x, this.node.position.y + this.aimOffset.y, this.node.position.z);
+        const target = this.aimTarget.set(this.node.position.x + this.aimOffset.x, this.node.position.y + this.aimOffset.y, this.node.position.z);
         this.rangeCircle.setWorldPosition(parent.convertToWorldSpaceAR(target));
     }
 

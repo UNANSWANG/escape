@@ -23,6 +23,7 @@ import { syringeController } from '../syringeController';
 import { audioPath, getRoleResourceId, imgPath, spinePath } from '../../manager/pathConfig';
 import { audioMgr } from '../../manager/audioManager';
 import { playerMgr } from '../../manager/playerManager';
+import { smokeMgr } from '../../manager/smokeManager';
 import type { EnemyTarget } from '../../manager/enemyManager';
 const { ccclass } = _decorator;
 
@@ -1166,6 +1167,9 @@ export class roleController extends Component {
     /** AI 专属脚本重写：解除对玩家的追击和武器锁定。 */
     clearPlayerLock(): void {}
 
+    /** AI 专属脚本重写：受击时直接建立玩家追击。 */
+    lockPlayer(): void {}
+
     /** 由当前枪械从游戏 UI 节点中生成子弹。 */
     fireBullet(deltaTime = 0, fireSniperOnChargeComplete = true) {
         const isFired = this.gunComp?.fireBullet(
@@ -1193,6 +1197,7 @@ export class roleController extends Component {
     /** 受到伤害时先扣护甲再扣生命，并在角色头顶显示实际伤害数值。 */
     takeDamage(damage: number) {
         if (!Number.isFinite(damage) || damage <= 0 || this.hp <= 0) return false;
+        const playerHidden = this.isAI && smokeMgr.isPlayerHidden;
         const damageAfterImmunity = damage * this.damageTakenScale * (1 - this.damageImmunity / 100);
         const defenseDamage = Math.min(this.defenseValue, damageAfterImmunity);
         this.defenseValue -= defenseDamage;
@@ -1209,6 +1214,7 @@ export class roleController extends Component {
         if (defenseDamage > 0) this.refreshDefense();
         if (hpDamage > 0) this.refreshHp();
         const actualDamage = defenseDamage + hpDamage;
+        if (this.hp > 0 && actualDamage > 0 && playerHidden) this.lockPlayer();
         if (actualDamage > 0) this.interruptDrugUse();
         this.gameComp?.showDamageFloat(this.node, actualDamage);
         if (this.hp <= 0) {

@@ -2,6 +2,7 @@ import { UITransform, Vec3 } from 'cc';
 import { aiCommonConfig } from '../../manager/configData';
 import { gm } from '../../manager/gm';
 import { playerMgr } from '../../manager/playerManager';
+import { smokeMgr } from '../../manager/smokeManager';
 import { sniperController } from '../sniperController';
 import { StaticCollisionMover } from '../staticCollisionMover';
 import { roleAnimName } from './roleController';
@@ -21,8 +22,6 @@ export class AIPatrol {
     private isAttacking = false;
     private attackCooldown = 0;
     private replanRemaining = 0;
-    /** 解除追击后先完成一段巡逻，避免下一帧立刻锁回玩家。 */
-    private returningToPatrol = false;
 
     reset() {
         this.path.length = 0;
@@ -34,16 +33,24 @@ export class AIPatrol {
         this.isAttacking = false;
         this.attackCooldown = 0;
         this.replanRemaining = 0;
-        this.returningToPatrol = false;
     }
 
     clearPlayerLock(role: roleController): void {
         if (!this.isChasing && !this.isAttacking) return;
         this.stopAttack(role);
         this.reset();
-        this.returningToPatrol = true;
         role.weaponsController?.node.getComponent(sniperController)?.cancelCharge();
         role.clearGunAimTarget();
+    }
+
+    /** 烟雾中受击直接建立追击，已有追击不受遮蔽影响。 */
+    lockPlayer(): void {
+        this.isChasing = true;
+        this.path.length = 0;
+        this.pathIndex = 0;
+        this.retryRemaining = 0;
+        this.stayRemaining = 0;
+        this.replanRemaining = 0;
     }
 
     update(role: roleController, dt: number) {
@@ -71,7 +78,8 @@ export class AIPatrol {
         this.attackCooldown = Math.max(0, this.attackCooldown - dt);
         const player = playerMgr.playerComp;
         const hasPlayer = player?.node?.isValid && player.node.activeInHierarchy && player.hp > 0;
-        if (hasPlayer && !this.isChasing && !this.returningToPatrol && role.aiDetectRange > 0) {
+        const playerHidden = smokeMgr.isPlayerHidden;
+        if (hasPlayer && !this.isChasing && !playerHidden && role.aiDetectRange > 0) {
             const current = role.node.worldPosition;
             const target = player.node.worldPosition;
             if ((target.x - current.x) ** 2 + (target.y - current.y) ** 2 <= role.aiDetectRange ** 2) {
@@ -84,7 +92,7 @@ export class AIPatrol {
         }
         if (this.isChasing) {
             if (!hasPlayer) {
-                this.stopAttack(role);
+                this.clearPlayerLock(role);
                 role.playRoleAnim(roleAnimName.idle, true);
                 return;
             }
@@ -116,7 +124,6 @@ export class AIPatrol {
         if (!this.path.length) {
             if (this.retryRemaining > 0) return;
             if (!this.pickTarget(role, collider)) {
-                this.returningToPatrol = false;
                 this.retryRemaining = 1;
                 role.playRoleAnim(roleAnimName.idle, true);
                 return;
@@ -131,7 +138,6 @@ export class AIPatrol {
         while (distance < 0.5) {
             this.pathIndex++;
             if (this.pathIndex >= this.path.length) {
-                this.returningToPatrol = false;
                 this.path.length = 0;
                 this.pathIndex = 0;
                 this.stayRemaining = this.isChasing ? 0 : this.getStayTime();

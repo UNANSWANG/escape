@@ -20,6 +20,10 @@ export class aiRole0 extends role0 {
         this.patrol.clearPlayerLock(this);
     }
 
+    lockPlayer(): void {
+        this.patrol.lockPlayer();
+    }
+
     protected update(dt: number): void {
         super.update(dt);
         this.patrol.update(this, dt);

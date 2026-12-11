@@ -9,6 +9,7 @@ import { armsConfig } from '../../json/jsonArms';
 import { weaponsConfig } from '../../json/jsonWeapons';
 import { gm } from '../../manager/gm';
 import { playerMgr } from '../../manager/playerManager';
+import { smokeMgr } from '../../manager/smokeManager';
 import { weaponsController } from '../weaponsController';
 import { gunController } from '../gunController';
 import { knifeController } from '../knifeController';
@@ -184,6 +185,8 @@ export class soldiersController extends Component {
 
     protected update(dt: number): void {
         if (gm.isGamePause || this.hp <= 0) return;
+        // 在处理已有追击前同步新烟雾的首次进入清除。
+        const playerHidden = smokeMgr.isPlayerHidden;
         this.attackCooldown = Math.max(0, this.attackCooldown - dt);
         this.updateGunReset(dt);
         if (this.soldierState === SoldierState.Chase) {
@@ -194,7 +197,7 @@ export class soldiersController extends Component {
             this.updateReturn(dt);
             return;
         }
-        if (this.canDetectPlayer()) {
+        if (!playerHidden && this.canDetectPlayer()) {
             this.startChase();
             return;
         }
@@ -312,10 +315,14 @@ export class soldiersController extends Component {
         this.playPatrolAnimation(enemyAnim.move);
     }
 
-    /** 烟雾只清除当前追击；返回巡逻区域后仍可正常发现玩家。 */
+    /** 清除追击后立即恢复正常巡逻，不强制完成巡逻路段。 */
     clearPlayerLock(): void {
         if (this.soldierState !== SoldierState.Chase) return;
-        this.finishChase();
+        this.stopAttack();
+        this.clearNavigationPath();
+        this.chaseRemaining = 0;
+        this.soldierState = SoldierState.Patrol;
+        this.startNextPatrolLeg();
         this.weaponNode?.getComponent(sniperController)?.cancelCharge();
         this.weaponComp?.clearAimTarget();
     }
@@ -643,9 +650,12 @@ export class soldiersController extends Component {
     /**受到伤害并刷新血条；死亡状态由 hp 为 0 表示。 */
     takeDamage(damage: number) {
         if (!Number.isFinite(damage) || damage <= 0 || this.hp <= 0) return false;
+        const playerHidden = smokeMgr.isPlayerHidden;
         const actualDamage = Math.min(this.hp, damage);
         this.hp -= actualDamage;
         this.refreshHp();
+        // 敌方承受的伤害来自玩家；在烟雾中反击只唤起这个受击目标。
+        if (this.hp > 0 && playerHidden) this.startChase();
         if (this.hp <= 0) {
             audioMgr.playSceneEffect(audioPath.death);
             this.gameComp?.recordRankDefeat('soldier');

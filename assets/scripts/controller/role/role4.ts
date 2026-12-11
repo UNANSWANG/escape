@@ -4,10 +4,10 @@ import { uiMgr } from '../../manager/UIManager';
 import { ccTools } from '../../extention/generalTools';
 import { imgPath } from '../../manager/pathConfig';
 import { gm } from '../../manager/gm';
-import { fogController } from '../fogController';
 import { skillRangeLineController } from '../indicator/skillRangeLineController';
 import { skillRangeRoleController } from '../indicator/skillRangeRoleController';
 import { configData } from '../../manager/configData';
+import { fogController } from '../fogController';
 const { ccclass } = _decorator;
 
 @ccclass('role4')
@@ -157,7 +157,7 @@ export class role4 extends roleController {
         this.grenade.parent.addChild(fog);
         fog.setPosition(this.flightTarget);
         // 每团烟雾独立记录持续时间和一次性清除效果，显示范围不改变预制体的进入区域。
-        (fog.getComponent(fogController) ?? fog.addComponent(fogController)).init(this.fogDuration);
+        fog.getComponent(fogController).init(this.fogDuration);
         this.clearGrenade();
     }
 

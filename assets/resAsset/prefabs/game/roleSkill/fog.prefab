@@ -29,6 +29,9 @@
     "_components": [
       {
         "__id__": 12
+      },
+      {
+        "__id__": 15
       }
     ],
     "_prefab": {
@@ -326,5 +329,23 @@
     "fileId": "44gXyaUQxD3r8I2buRuxJk",
     "instance": null,
     "targetOverrides": null
+  },
+  {
+    "__type__": "6af35XWhlVFvas6Enw+9qyT",
+    "_name": "",
+    "_objFlags": 0,
+    "__editorExtras__": {},
+    "node": {
+      "__id__": 1
+    },
+    "_enabled": true,
+    "__prefab": {
+      "__id__": 16
+    },
+    "_id": ""
+  },
+  {
+    "__type__": "cc.CompPrefabInfo",
+    "fileId": "10bb8WtzFNJMpsg4M4f0Xde"
   }
 ]

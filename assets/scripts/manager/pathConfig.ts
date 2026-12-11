@@ -99,7 +99,9 @@ export enum ItemPath {
     /**Boss盒 */
     bossBox = "prefabs/game/box/bossBox",
     /**角色1无人机 */
-    drone = "prefabs/game/drone",
+    drone = "prefabs/game/roleSkill/drone",
+    /**角色4烟雾技能 */
+    smoke = "prefabs/game/roleSkill/smoke",
     /**圆形技能范围指示器 */
     skillRangeCircle = "prefabs/game/skillRange/skillRangeCircle",
     /**矩形技能范围指示器 */
@@ -282,6 +284,8 @@ export enum imgPath {
     swordSubtitles = "texture/bossSkill/sword",
     /**手雷 */
     handMine = "texture/roleSkill/handMine",
+    /**烟雾弹 */
+    smokeBomb = "texture/roleSkill/smokeBomb",
 }
 
 /**spine路径 */
@@ -302,8 +306,6 @@ export enum spinePath {
     swordRain = "spine/bossSkill/swordRain",
     /**光盾（文件夹） */
     shield = "spine/roleSkill/shield",
-    /**无人机回血（文件夹） */
-    droneHeal = "spine/roleSkill/droneHeal",
 }
 
 /** 获取角色资源 ID。 */

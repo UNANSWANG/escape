@@ -238,8 +238,6 @@ export enum SaveKey {
     isGetRevisit = "isGetRevisit",
     /**今日是否已分享领取银币补充奖励 */
     moneyAddShare = "moneyAddShare",
-    /**今日是否已分享领取金币补充奖励 */
-    moneyAddShare2 = "moneyAddShare2",
     /**用户头像 */
     avatarUrl = "avatarUrl",
     /**是否免广告（gm配置） */

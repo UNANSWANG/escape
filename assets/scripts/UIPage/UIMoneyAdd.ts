@@ -58,11 +58,11 @@ export class UIMoneyAdd extends UIBase {
 
     initData() {
         this.refreshButton(this.getBtn_0, SaveKey.moneyAddShare);
-        this.refreshButton(this.getBtn_1, SaveKey.moneyAddShare2);
+        this.refreshButton(this.getBtn_1);
     }
 
-    private refreshButton(button: Node, shareKey: SaveKey) {
-        const useShare = ccStorageTools.getLimitTimeData(shareKey) !== 1;
+    private refreshButton(button: Node, shareKey?: SaveKey) {
+        const useShare = shareKey !== undefined && ccStorageTools.getLimitTimeData(shareKey) !== 1;
         const icon = button.getChildByName('icon');
         const share = icon?.getChildByName('share');
         const ad = icon?.getChildByName('ad');
@@ -76,7 +76,7 @@ export class UIMoneyAdd extends UIBase {
         this.getBtn_1.addComponent(zoomButton).onClick = this.clickGetBtn.bind(this, true);
     }
 
-    /**银币和金币独立计算每日首次分享，后续通过广告领取。 */
+    /**银币每日首次分享后通过广告领取；金币始终通过广告领取。 */
     private clickGetBtn(isGold: boolean) {
         if (this.isWatchingAd) return;
         // 点击时重新检查日期，兼容界面保持打开时跨天。
@@ -85,8 +85,8 @@ export class UIMoneyAdd extends UIBase {
         const num = this.rewardNums[index];
         if (num <= 0) return;
 
-        const shareKey = isGold ? SaveKey.moneyAddShare2 : SaveKey.moneyAddShare;
-        const useShare = ccStorageTools.getLimitTimeData(shareKey) !== 1;
+        const shareKey = SaveKey.moneyAddShare;
+        const useShare = !isGold && ccStorageTools.getLimitTimeData(shareKey) !== 1;
         const button = isGold ? this.getBtn_1 : this.getBtn_0;
         const startPosition = button.worldPosition.clone();
         const version = ++this.requestVersion;

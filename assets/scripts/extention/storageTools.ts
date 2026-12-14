@@ -19,7 +19,7 @@ export class storageTools {
         SaveKey.equipmentIds, SaveKey.lostItems, SaveKey.roleId, SaveKey.roleLevels, SaveKey.unlockedRoles,
         SaveKey.unlockedMaps, SaveKey.showItems, SaveKey.unlockedCollections,
         SaveKey.claimedCollectionRewards, SaveKey.bossBookStates, SaveKey.signDays,
-        SaveKey.isGetSign, SaveKey.isGetRevisit, SaveKey.moneyAddShare, SaveKey.moneyAddShare2,
+        SaveKey.isGetSign, SaveKey.isGetRevisit, SaveKey.moneyAddShare,
         SaveKey.isShowEquipment, SaveKey.avatarUrl, SaveKey.marketStore,
     ]);
     private cloudData: { [key: string]: any } = {};
@@ -33,7 +33,7 @@ export class storageTools {
     private isCloudKey(key: string): boolean {
         const baseKey = key.endsWith("_time") ? key.slice(0, -5) : key;
         return this.cloudKeys.has(key)
-            || [SaveKey.isGetSign, SaveKey.isGetRevisit, SaveKey.moneyAddShare, SaveKey.moneyAddShare2].includes(baseKey as SaveKey)
+            || [SaveKey.isGetSign, SaveKey.isGetRevisit, SaveKey.moneyAddShare].includes(baseKey as SaveKey)
             || /^bossDropGold_\d+(_time)?$/.test(key);
     }
 

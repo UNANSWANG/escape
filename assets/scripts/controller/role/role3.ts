@@ -19,11 +19,12 @@ export const grenadeStateEvent = 'role3-grenade-state';
 export class role3 extends roleController {
     roleType: roleType = roleType.advance;
 
-    /** 翻滚与角色 0 的滑铲使用相同的动画和移速倍率。 */
-    skill1TimeScale = 4;
-    skill1SpeedScale = 4;
+    /** 翻滚移速倍率可调整，动画按原速播放。 */
+    skill1TimeScale = 1;
+    skill1SpeedScale = 2.5;
     skill1Cooldown = 15;
     private isRolling = false;
+    private rollMoveSpeed = 0;
     private grenadeState: 'idle' | 'aiming' | 'flying' | 'armed' = 'idle';
     private rangeBottom: Node = null;
     private rangeCircle: Node = null;
@@ -55,21 +56,23 @@ export class role3 extends roleController {
     get isMoveDirectionLocked() { return this.isRolling; }
 
     get moveSpeed() {
-        return this.baseMoveSpeed * (this.isRolling ? this.skill1SpeedScale : 1);
+        return this.isRolling ? this.rollMoveSpeed : this.baseMoveSpeed;
     }
 
-    /** 翻滚期间锁定移动方向，仅播放 skill1 动画。 */
+    /** 翻滚期间锁定移动方向，临时播放 skill2 动画，后续资源替换为 skill1。 */
     useSkill1() {
         if (this.isRolling || this.isSkillCooling(1) || !this.roleAnim?.skeletonData) return false;
         if (!this.isAI && !this.gameComp?.hasMoveDirectionInput()) {
             uiMgr.showTips('需要先移动');
             return false;
         }
-        const entry = this.roleAnim.setAnimation(0, roleAnimName.useSkill1, false);
+        const entry = this.roleAnim.setAnimation(0, 'skill2', false);
+        // const entry = this.roleAnim.setAnimation(0, roleAnimName.useSkill1, false);
         if (!entry) return false;
 
+        this.rollMoveSpeed = this.baseMoveSpeed * this.skill1SpeedScale;
         this.isRolling = true;
-        entry.timeScale = Math.max(0.01, this.skill1TimeScale);
+        entry.timeScale = 1;
         this.curRoleAnimName = roleAnimName.useSkill1;
         this.roleAnim.setTrackCompleteListener(entry, () => this.finishRoll());
         this.startSkillCooldown(1);
@@ -307,6 +310,10 @@ export class role3 extends roleController {
     private finishRoll(): void {
         if (!this.isRolling) return;
         this.isRolling = false;
+        this.rollMoveSpeed = 0;
         this.curRoleAnimName = '';
+        if (this.hp > 0 && this.node.activeInHierarchy) {
+            this.playRoleAnim(roleAnimName.idle, true);
+        }
     }
 }

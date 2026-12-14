@@ -1,83 +1,83 @@
 
 animation.png
-size: 1024,1024
+size: 512,512
 format: RGBA8888
 filter: Linear,Linear
 repeat: none
 B-pifeng
   rotate: false
-  xy: 2, 108
-  size: 531, 325
-  orig: 531, 325
+  xy: 2, 35
+  size: 266, 163
+  orig: 266, 163
   offset: 0, 0
   index: -1
 L-leg
   rotate: false
-  xy: 535, 202
-  size: 160, 227
-  orig: 162, 229
-  offset: 1, 1
+  xy: 270, 79
+  size: 81, 115
+  orig: 81, 115
+  offset: 0, 0
   index: -1
 L-meimao
   rotate: false
-  xy: 535, 164
-  size: 63, 36
-  orig: 66, 38
-  offset: 1, 1
+  xy: 353, 175
+  size: 32, 19
+  orig: 33, 19
+  offset: 0, 0
   index: -1
 R-leg
   rotate: true
-  xy: 697, 220
-  size: 153, 193
-  orig: 155, 195
-  offset: 1, 1
+  xy: 353, 88
+  size: 78, 98
+  orig: 78, 98
+  offset: 0, 0
   index: -1
 R-meimao
   rotate: false
-  xy: 2, 72
-  size: 72, 34
-  orig: 76, 36
-  offset: 3, 1
+  xy: 2, 16
+  size: 32, 17
+  orig: 38, 18
+  offset: 6, 1
   index: -1
 R-pifeng
-  rotate: true
-  xy: 900, 818
-  size: 124, 118
-  orig: 124, 118
+  rotate: false
+  xy: 270, 18
+  size: 62, 59
+  orig: 62, 59
   offset: 0, 0
   index: -1
 biaoqing1
   rotate: true
-  xy: 624, 431
-  size: 318, 141
-  orig: 320, 152
-  offset: 1, 1
+  xy: 315, 196
+  size: 160, 71
+  orig: 160, 76
+  offset: 0, 0
   index: -1
 biaoqing1_1
-  rotate: false
-  xy: 900, 944
-  size: 122, 78
-  orig: 124, 80
-  offset: 1, 1
+  rotate: true
+  xy: 455, 433
+  size: 62, 40
+  orig: 62, 40
+  offset: 0, 0
   index: -1
 body
   rotate: false
-  xy: 624, 751
-  size: 274, 271
-  orig: 276, 273
-  offset: 1, 1
+  xy: 315, 358
+  size: 138, 137
+  orig: 138, 137
+  offset: 0, 0
   index: -1
 head
   rotate: false
-  xy: 2, 435
-  size: 620, 587
-  orig: 622, 589
-  offset: 1, 1
+  xy: 2, 200
+  size: 311, 295
+  orig: 311, 295
+  offset: 0, 0
   index: -1
 yy
   rotate: true
-  xy: 767, 375
-  size: 374, 125
-  orig: 376, 127
-  offset: 1, 1
+  xy: 388, 168
+  size: 188, 64
+  orig: 188, 64
+  offset: 0, 0
   index: -1

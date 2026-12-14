@@ -66,8 +66,7 @@ export class role3 extends roleController {
             uiMgr.showTips('需要先移动');
             return false;
         }
-        const entry = this.roleAnim.setAnimation(0, 'skill2', false);
-        // const entry = this.roleAnim.setAnimation(0, roleAnimName.useSkill1, false);
+        const entry = this.roleAnim.setAnimation(0, roleAnimName.useSkill1, false);
         if (!entry) return false;
 
         this.rollMoveSpeed = this.baseMoveSpeed * this.skill1SpeedScale;

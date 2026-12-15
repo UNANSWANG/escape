@@ -179,7 +179,7 @@ export class gunController extends weaponsController {
             return false;
         }
         bulletComp.initStraight(this.tempBulletLocalDirection, this.attack, this.attackRange,
-            this.flightSpeed, this.targetPlayer, this.bulletType, this.explodeRange);
+            this.flightSpeed, this.targetPlayer, this.bulletType, this.explodeRange, this.damageSource);
         return true;
     }
 

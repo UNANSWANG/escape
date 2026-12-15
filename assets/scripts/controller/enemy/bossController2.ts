@@ -266,7 +266,7 @@ export class bossController2 extends bossBaseController {
         const bounds = player.hitArea.getBoundingBoxToWorld();
         const dx = target.x - Math.max(bounds.xMin, Math.min(target.x, bounds.xMax));
         const dy = target.y - Math.max(bounds.yMin, Math.min(target.y, bounds.yMax));
-        if (dx * dx + dy * dy <= this.iceConfig[1] ** 2) player.takeDamage(this.attackDamage * 1.5);
+        if (dx * dx + dy * dy <= this.iceConfig[1] ** 2) player.takeDamage(this.attackDamage * 1.5, this);
     }
 
     protected chaseDuringSkill(_target: Vec3, _dt: number): void {}
@@ -428,7 +428,7 @@ export class bossController2 extends bossBaseController {
             const areaMax = (axisX >= 0 ? maxX : minX) * axisX + (axisY >= 0 ? maxY : minY) * axisY;
             if (playerMax < areaMin || areaMax < playerMin) return;
         }
-        player.takeDamage(1 + this.attackDamage * 0.1);
+        player.takeDamage(1 + this.attackDamage * 0.1, this);
     }
 
     private finishBreath(): void {

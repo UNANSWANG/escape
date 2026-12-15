@@ -264,7 +264,7 @@ export class role3 extends roleController {
         const bounds = target.hitArea.getBoundingBoxToWorld();
         const dx = center.x - Math.max(bounds.xMin, Math.min(center.x, bounds.xMax));
         const dy = center.y - Math.max(bounds.yMin, Math.min(center.y, bounds.yMax));
-        if (dx * dx + dy * dy <= radius * radius) target.takeDamage(this.grenadeDamage);
+        if (dx * dx + dy * dy <= radius * radius) target.takeDamage(this.grenadeDamage, this);
     }
 
     private emitGrenadeState(): void {

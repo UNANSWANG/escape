@@ -107,7 +107,7 @@ export class knifeController extends weaponsController {
             const player = playerMgr.playerComp;
             if (player?.node?.isValid && player.node.activeInHierarchy && player.hp > 0) {
                 if (this.intersectsAttackArea(player.hitArea, facingX)) {
-                    player.takeDamage(this.attack);
+                    player.takeDamage(this.attack, this.damageSource);
                 }
             }
             return;
@@ -115,7 +115,7 @@ export class knifeController extends weaponsController {
         for (const enemy of enemyMgr.allEnemies) {
             if (!enemy?.node?.isValid || !enemy.node.activeInHierarchy || enemy.hp <= 0) continue;
             if (!this.intersectsAttackArea(enemy.hitArea, facingX)) continue;
-            enemy.takeDamage(this.attack);
+            enemy.takeDamage(this.attack, this.damageSource);
         }
         return;
     }

@@ -496,7 +496,7 @@ export class bossBaseController extends Component {
         const player = playerMgr.playerComp;
         if (!player?.node?.isValid || !player.node.activeInHierarchy || player.hp <= 0) return;
         if (this.intersectsPlayerHitArea(this.attackDistance, this.facingX)) {
-            player.takeDamage(this.attackDamage);
+            player.takeDamage(this.attackDamage, this);
         }
     }
 
@@ -624,7 +624,7 @@ export class bossBaseController extends Component {
     get hpPercent() { return this.hp / this.maxHp; }
 
     /** 受伤处理，返回是否成功受伤。 */
-    takeDamage(damage: number) {
+    takeDamage(damage: number, _source?: unknown, _isReflected = false) {
         if (gmConfig.isBossInvincible || !Number.isFinite(damage) || damage <= 0 || this.hp <= 0) return false;
         const actualDamage = Math.min(this.hp, damage);
         this.hp -= actualDamage;

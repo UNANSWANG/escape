@@ -1028,6 +1028,7 @@ export class roleController extends Component {
                 if (!(weapon instanceof knifeController)) weapon.attackInterval *= this.aiAttackIntervalRatio;
             }
             weapon.targetPlayer = this.isAI;
+            weapon.damageSource = this;
         });
 
         // 配置表可能在角色创建后才加载；重新缓存以保证切换武器时拿到新挂载的组件。
@@ -1214,11 +1215,12 @@ export class roleController extends Component {
         return isAttacked;
     }
 
-    /** 受到伤害时先扣护甲再扣生命，并在角色头顶显示实际伤害数值。 */
-    takeDamage(damage: number) {
+    /**受到伤害时先扣护甲再扣生命；source 为攻击者，isReflected 用于阻止反伤循环。 */
+    takeDamage(damage: number, source?: EnemyTarget, isReflected = false) {
         if (!Number.isFinite(damage) || damage <= 0 || this.hp <= 0) return false;
         const playerHidden = this.isAI && smokeMgr.isPlayerHidden;
-        const damageAfterImmunity = damage * this.damageTakenScale * (1 - this.damageImmunity / 100);
+        const damageAfterImmunity = Math.max(0, this.reduceIncomingDamage(
+            damage * this.damageTakenScale * (1 - this.damageImmunity / 100)));
         const defenseDamage = Math.min(this.defenseValue, damageAfterImmunity);
         this.defenseValue -= defenseDamage;
 
@@ -1244,6 +1246,9 @@ export class roleController extends Component {
         }
         return true;
     }
+
+    /**百分比减伤结算后、扣除护甲和生命前，由专属角色处理固定减伤。 */
+    protected reduceIncomingDamage(damage: number): number { return damage; }
 
     protected restoreDefense(amount: number): boolean {
         if (!Number.isFinite(amount) || amount <= 0 || this.hp <= 0

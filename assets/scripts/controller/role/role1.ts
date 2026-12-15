@@ -147,7 +147,7 @@ export class role1 extends roleController {
             || target.node === this.node || !target.node.activeInHierarchy || target.hp <= 0) return;
         const hitArea = target.hitArea;
         if (!hitArea?.isValid || !bounds.intersects(hitArea.getBoundingBoxToWorld())) return;
-        target.takeDamage(target.maxHp * this.droneDamagePercent);
+        target.takeDamage(target.maxHp * this.droneDamagePercent, this);
     }
 
     /**解析角色主动技能数值。 */

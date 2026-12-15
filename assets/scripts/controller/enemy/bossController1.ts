@@ -301,7 +301,7 @@ export class bossController1 extends bossBaseController {
                 bounds.width = playerBounds.width + sword.halfWidth * 2;
                 bounds.height = playerBounds.height + sword.halfHeight * 2;
                 hit = this.swordPathHitsRect(start, end, bounds);
-                if (hit) player.takeDamage(this.attackDamage);
+                if (hit) player.takeDamage(this.attackDamage, this);
             }
             if (!blocked && !hit && sword.remainingDistance > 1e-9) {
                 this.swords[activeCount++] = sword;
@@ -374,7 +374,7 @@ export class bossController1 extends bossBaseController {
     }
 
     /** 减伤只覆盖剑雨释放阶段，蓄力与收招不减伤。 */
-    takeDamage(damage: number) {
+    takeDamage(damage: number, _source?: unknown, _isReflected = false) {
         return super.takeDamage(!this.swordsActive && this.skillStage === SkillStage.Active ? damage * (1 - this.skillReduce) : damage);
     }
 
@@ -446,7 +446,7 @@ export class bossController1 extends bossBaseController {
         const player = playerMgr.playerComp;
         if (!player?.node?.isValid || !player.node.activeInHierarchy || player.hp <= 0 || !player.hitArea) return;
         if (this.skillArea.getBoundingBoxToWorld().intersects(player.hitArea.getBoundingBoxToWorld())) {
-            player.takeDamage(1 + this.attackDamage * 0.1);
+            player.takeDamage(1 + this.attackDamage * 0.1, this);
         }
     }
 

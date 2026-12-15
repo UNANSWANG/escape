@@ -201,7 +201,7 @@ export class bossController0 extends bossBaseController {
         const player = playerMgr.playerComp;
         if (!player?.node?.isValid || !player.node.activeInHierarchy || player.hp <= 0) return;
         if (this.intersectsPlayerHitArea(this.skillRadius)) {
-            player.takeDamage(1 + 0.1 * this.attackDamage);
+            player.takeDamage(1 + 0.1 * this.attackDamage, this);
         }
     }
 }

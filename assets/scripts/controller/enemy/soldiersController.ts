@@ -261,6 +261,7 @@ export class soldiersController extends Component {
         // 射速与攻击间隔成反比：80% 射速对应基础攻击间隔除以 0.8。
         this.weaponComp.attackInterval /= fireRatePercent;
         this.weaponComp.targetPlayer = true;
+        this.weaponComp.damageSource = this;
         this.weaponComp.bindToRole(this.roleAnim);
         this.weaponComp.resetRotation(true);
         this.weaponComp.playIdleAnim();
@@ -648,7 +649,7 @@ export class soldiersController extends Component {
     }
 
     /**受到伤害并刷新血条；死亡状态由 hp 为 0 表示。 */
-    takeDamage(damage: number) {
+    takeDamage(damage: number, _source?: unknown, _isReflected = false) {
         if (!Number.isFinite(damage) || damage <= 0 || this.hp <= 0) return false;
         const playerHidden = smokeMgr.isPlayerHidden;
         const actualDamage = Math.min(this.hp, damage);

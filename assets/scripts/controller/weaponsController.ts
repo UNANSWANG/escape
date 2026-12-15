@@ -2,6 +2,7 @@ import { _decorator, Component, Mat4, Node, sp, Tween, tween, UITransform, Vec3 
 import { ccTools } from '../extention/generalTools';
 import { audioPath, spinePath } from '../manager/pathConfig';
 import { audioMgr } from '../manager/audioManager';
+import type { EnemyTarget } from '../manager/enemyManager';
 const { ccclass } = _decorator;
 
 /** 所有手持武器共用的动画名称。 */
@@ -44,6 +45,8 @@ export interface WeaponStats {
 export class weaponsController extends Component {
     /** 武器所属敌方时，攻击目标为玩家。 */
     targetPlayer = false;
+    /**武器所属角色，作为子弹和近战攻击的反伤目标。 */
+    damageSource: EnemyTarget = null;
     /** 攻击间隔（秒），由 weapons 表 attackInterval 配置。 */
     attackInterval = 0.2;
     /** 子弹飞行速度；远程武器会逐发传给子弹控制器。 */

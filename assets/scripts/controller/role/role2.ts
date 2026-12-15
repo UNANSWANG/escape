@@ -5,6 +5,7 @@ import { gm } from '../../manager/gm';
 import { uiMgr } from '../../manager/UIManager';
 import { ccTools } from '../../extention/generalTools';
 import { audioPath, spinePath } from '../../manager/pathConfig';
+import type { EnemyTarget } from '../../manager/enemyManager';
 const { ccclass } = _decorator;
 
 @ccclass('role2')
@@ -93,9 +94,9 @@ export class role2 extends roleController {
     }
 
     /**无敌时直接拦截伤害，护甲和生命值均不会减少。 */
-    takeDamage(damage: number) {
+    takeDamage(damage: number, source?: EnemyTarget, isReflected = false) {
         if (this.isInvincible) return false;
-        return super.takeDamage(damage);
+        return super.takeDamage(damage, source, isReflected);
     }
 
     protected update(dt: number): void {

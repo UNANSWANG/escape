@@ -43,6 +43,7 @@ export class role3 extends roleController {
     private detonateDuration = 0;
     private detonateRemaining = 0;
     private grenadeProgressElapsed = 0;
+    private isGrenadeBlinkRed = false;
     private explosionCandidates: EnemyTarget[] = [];
 
     get isGrenadeAiming() { return this.grenadeState === 'aiming'; }
@@ -186,6 +187,7 @@ export class role3 extends roleController {
         const sprite = this.grenade.getComponent(Sprite);
         if (sprite) {
             sprite.sizeMode = Sprite.SizeMode.RAW;
+            sprite.color = new Color('#FFFFFF');
             void ccTools.loadImg(sprite, imgPath.handMine);
         }
         this.flightElapsed = 0;
@@ -221,6 +223,7 @@ export class role3 extends roleController {
                 this.emitGrenadeState();
                 // AI 落地立即引爆；玩家仍可在二段释放时间内手动引爆。
                 if (this.isAI || this.detonateRemaining <= 0) this.detonateGrenade();
+                else this.schedule(this.blinkGrenade, 0.3);
             }
         } else if (this.isGrenadeArmed) {
             this.detonateRemaining = Math.max(0, this.detonateRemaining - dt);
@@ -235,6 +238,18 @@ export class role3 extends roleController {
     protected lateUpdate(dt: number): void {
         super.lateUpdate(dt);
         if (this.isGrenadeAiming) this.refreshAimCircle();
+    }
+
+    private blinkGrenade(): void {
+        if (!this.isGrenadeArmed || !this.grenade?.isValid) {
+            this.unschedule(this.blinkGrenade);
+            return;
+        }
+        if (gm.isGamePause) return;
+        const sprite = this.grenade.getComponent(Sprite);
+        if (!sprite) return;
+        this.isGrenadeBlinkRed = !this.isGrenadeBlinkRed;
+        sprite.color = new Color(this.isGrenadeBlinkRed ? '#F15454' : '#FFFFFF');
     }
 
     private detonateGrenade(): void {
@@ -281,6 +296,8 @@ export class role3 extends roleController {
     }
 
     private clearGrenade(): void {
+        this.unschedule(this.blinkGrenade);
+        this.isGrenadeBlinkRed = false;
         const wasActive = this.grenadeState !== 'idle';
         this.clearAimNodes();
         if (this.grenade?.isValid) {

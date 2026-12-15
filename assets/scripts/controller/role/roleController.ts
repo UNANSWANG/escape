@@ -1245,6 +1245,14 @@ export class roleController extends Component {
         return true;
     }
 
+    protected restoreDefense(amount: number): boolean {
+        if (!Number.isFinite(amount) || amount <= 0 || this.hp <= 0
+            || this.maxDefenseValue <= 0 || this.defenseValue >= this.maxDefenseValue) return false;
+        this.defenseValue = Math.min(this.maxDefenseValue, this.defenseValue + amount);
+        this.refreshDefense();
+        return true;
+    }
+
     /**刷新护甲条；扣除护甲时护甲虚影会延迟追赶。 */
     private refreshDefense(isImmediate = false) {
         if (!this.defenseBar || !this.baseDefense) return;

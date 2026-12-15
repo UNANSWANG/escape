@@ -4,6 +4,7 @@ import { role1 } from './role1';
 import { role2 } from './role2';
 import { role3 } from './role3';
 import { role4 } from './role4';
+import { role5 } from './role5';
 import { aiRole0 } from './aiRole0';
 import { aiRole1 } from './aiRole1';
 import { aiRole2 } from './aiRole2';
@@ -18,6 +19,7 @@ const roleScriptMap: Record<number, typeof roleController> = {
     2: role2,
     3: role3,
     4: role4,
+    5: role5,
 };
 
 const aiRoleScriptMap: Record<number, typeof roleController> = {

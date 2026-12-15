@@ -66,6 +66,7 @@ export class UIManager {
     bossBoxPrefab: Prefab = null;
     /**role1 主动技能使用的无人机预制体。 */
     dronePrefab: Prefab = null;
+    butterflyPrefab: Prefab = null;
     /**role4 烟雾弹落地后生成的烟雾。 */
     fogPrefab: Prefab = null;
     /**角色 3、4 共用的投掷范围和落点范围指示器。 */
@@ -427,6 +428,9 @@ export class UIManager {
         }
         if (roles.has(1)) {
             tasks.push(() => this.preLoadPrefab(ItemPath.drone).then(prefab => this.dronePrefab = prefab));
+        }
+        if (roles.has(5)) {
+            tasks.push(() => this.preLoadPrefab(ItemPath.butterfly).then(prefab => this.butterflyPrefab = prefab));
         }
         if (roles.has(3) || roles.has(4)) {
             tasks.push(() => this.preLoadPrefab(ItemPath.roleSkillRangeBottom).then(prefab => this.roleSkillRangeBottomPrefab = prefab));

@@ -285,9 +285,9 @@ export enum imgPath {
     /**剑弹幕 */
     swordSubtitles = "texture/bossSkill/sword",
     /**手雷 */
-    handMine = "texture/roleSkill/handMine",
+    handMine = "texture/role/skill/handMine",
     /**烟雾弹 */
-    smokeBomb = "texture/roleSkill/smokeBomb",
+    smokeBomb = "texture/role/skill/smokeBomb",
 }
 
 /**spine路径 */

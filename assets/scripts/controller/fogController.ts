@@ -1,4 +1,4 @@
-import { _decorator, Component, UITransform } from 'cc';
+import { _decorator, Animation, Component, UITransform } from 'cc';
 import { gm } from '../manager/gm';
 import { playerMgr } from '../manager/playerManager';
 import { enemyMgr } from '../manager/enemyManager';
@@ -8,40 +8,77 @@ const { ccclass } = _decorator;
 /** 每团烟雾仅在玩家首次进入时清除一次小兵和 AI 的锁定。 */
 @ccclass('fogController')
 export class fogController extends Component {
+    private phase: 'idle' | 'starting' | 'active' | 'ending' = 'idle';
+    private animation: Animation = null;
     private remaining = 0;
     private used = false;
     private area: UITransform = null;
     private readonly checkPlayer = () => this.checkPlayerInside();
 
     init(duration: number): void {
+        this.removeEffect();
         this.remaining = duration;
         this.used = false;
         this.area = this.node.getChildByName('area')?.getComponent(UITransform) ?? null;
-        smokeMgr.areas.add(this.checkPlayer);
-        smokeMgr.invalidate();
-        // 烟雾生成时玩家已在范围内，也视为首次进入。
-        void smokeMgr.isPlayerHidden;
+        this.animation = this.node.getChildByName('anim')?.getComponent(Animation) ?? null;
+        if (!this.animation || this.animation.clips.length < 3
+            || this.animation.clips.slice(0, 3).some(clip => !clip)) {
+            this.node.destroy();
+            return;
+        }
+        this.animation.stop();
+        this.animation.off(Animation.EventType.FINISHED, this.onAnimationFinished, this);
+        this.animation.on(Animation.EventType.FINISHED, this.onAnimationFinished, this);
+        this.phase = 'starting';
+        this.playClip(0);
+    }
+
+    /** 按 Clips 顺序播放，播放模式使用动画资源配置。 */
+    private playClip(index: number): void {
+        const clip = this.animation.clips[index];
+        this.animation.play(clip.name);
+    }
+
+    private onAnimationFinished(): void {
+        if (this.phase === 'starting') {
+            this.phase = 'active';
+            this.playClip(1);
+            smokeMgr.areas.add(this.checkPlayer);
+            smokeMgr.invalidate();
+            // 开始生效时玩家已在范围内，也视为首次进入。
+            void smokeMgr.isPlayerHidden;
+        } else if (this.phase === 'ending') {
+            this.phase = 'idle';
+            this.node.destroy();
+        }
     }
 
     protected update(dt: number): void {
-        if (gm.isGamePause || dt <= 0) return;
+        if (gm.isGamePause || dt <= 0 || this.phase !== 'active') return;
         this.remaining = Math.max(0, this.remaining - dt);
         if (this.remaining <= 0) {
-            smokeMgr.areas.delete(this.checkPlayer);
-            smokeMgr.invalidate();
-            this.node.destroy();
+            this.phase = 'ending';
+            this.removeEffect();
+            this.playClip(2);
             return;
         }
         void smokeMgr.isPlayerHidden;
     }
 
-    protected onDisable(): void {
+    private removeEffect(): void {
         smokeMgr.areas.delete(this.checkPlayer);
         smokeMgr.invalidate();
     }
 
+    protected onDisable(): void {
+        this.phase = 'idle';
+        this.removeEffect();
+        this.animation?.off(Animation.EventType.FINISHED, this.onAnimationFinished, this);
+        this.animation?.stop();
+    }
+
     private checkPlayerInside(): boolean {
-        if (this.remaining <= 0 || !this.node?.activeInHierarchy || !this.area?.isValid) return false;
+        if (this.phase !== 'active' || this.remaining <= 0 || !this.node?.activeInHierarchy || !this.area?.isValid) return false;
         const player = playerMgr.playerComp;
         if (!player?.node?.activeInHierarchy || player.hp <= 0 || !player.hitArea?.isValid) return false;
         if (!this.area.getBoundingBoxToWorld().intersects(player.hitArea.getBoundingBoxToWorld())) return false;

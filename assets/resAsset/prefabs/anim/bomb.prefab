@@ -155,6 +155,10 @@
       {
         "__uuid__": "2d685a43-8fc4-4ef8-a467-8b2dd31b774f",
         "__expectedType__": "cc.AnimationClip"
+      },
+      {
+        "__uuid__": "05b82793-12aa-4a54-a441-bb9710925760",
+        "__expectedType__": "cc.AnimationClip"
       }
     ],
     "_defaultClip": {

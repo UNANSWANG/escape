@@ -1,0 +1,76 @@
+
+animation.png
+size: 512,512
+format: RGBA8888
+filter: Linear,Linear
+repeat: none
+B-pifeng
+  rotate: true
+  xy: 262, 122
+  size: 179, 127
+  orig: 179, 127
+  offset: 0, 0
+  index: -1
+L-leg
+  rotate: false
+  xy: 96, 2
+  size: 72, 92
+  orig: 72, 92
+  offset: 0, 0
+  index: -1
+L-meimao
+  rotate: false
+  xy: 225, 203
+  size: 27, 37
+  orig: 27, 37
+  offset: 0, 0
+  index: -1
+R-leg
+  rotate: false
+  xy: 2, 8
+  size: 57, 83
+  orig: 57, 83
+  offset: 0, 0
+  index: -1
+R-meimao
+  rotate: false
+  xy: 225, 168
+  size: 24, 33
+  orig: 24, 33
+  offset: 0, 0
+  index: -1
+R-pifeng
+  rotate: true
+  xy: 262, 303
+  size: 169, 160
+  orig: 169, 160
+  offset: 0, 0
+  index: -1
+biaoqing1
+  rotate: true
+  xy: 2, 93
+  size: 147, 92
+  orig: 147, 92
+  offset: 0, 0
+  index: -1
+biaoqing1_1
+  rotate: false
+  xy: 225, 23
+  size: 124, 97
+  orig: 124, 97
+  offset: 0, 0
+  index: -1
+body
+  rotate: true
+  xy: 96, 96
+  size: 144, 127
+  orig: 152, 127
+  offset: 8, 0
+  index: -1
+head
+  rotate: false
+  xy: 2, 242
+  size: 258, 230
+  orig: 258, 230
+  offset: 0, 0
+  index: -1

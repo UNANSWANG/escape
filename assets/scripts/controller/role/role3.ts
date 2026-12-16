@@ -35,7 +35,7 @@ export class role3 extends roleController {
     private flightPosition = new Vec3();
     private readonly aimTarget = new Vec3();
     private flightElapsed = 0;
-    private flightDuration = 0.65;
+    private flightDuration = 0;
     private flightHeight = 100;
     private throwRange = 0;
     private damageRange = 0;
@@ -191,7 +191,9 @@ export class role3 extends roleController {
             void ccTools.loadImg(sprite, imgPath.handMine);
         }
         this.flightElapsed = 0;
-        this.flightHeight = Math.max(60, Vec3.distance(this.flightStart, this.flightTarget) * 0.4);
+        const distance = Vec3.distance(this.flightStart, this.flightTarget);
+        this.flightDuration = distance / configData.throwFlightSpeed;
+        this.flightHeight = Math.max(60, distance * 0.4);
         this.grenadeState = 'flying';
         this.emitGrenadeState();
         this.interruptDrugUse();
@@ -210,13 +212,12 @@ export class role3 extends roleController {
         if (this.hp <= 0) { this.clearGrenade(); return; }
         if (gm.isGamePause || dt <= 0) return;
         if (this.grenadeState === 'flying' && this.grenade?.isValid) {
-            this.flightElapsed += dt;
-            const t = Math.min(1, this.flightElapsed / this.flightDuration);
+            this.flightElapsed = Math.min(this.flightDuration, this.flightElapsed + dt);
+            const t = this.flightDuration > 0 ? this.flightElapsed / this.flightDuration : 1;
             Vec3.lerp(this.flightPosition, this.flightStart, this.flightTarget, t);
             this.flightPosition.y += 4 * this.flightHeight * t * (1 - t);
             this.grenade.setPosition(this.flightPosition);
-            // 到飞行中点转过一周，到达落点共转两周。
-            this.grenade.angle = -720 * t;
+            this.grenade.angle = -360 * configData.throwRotationsPerSecond * this.flightElapsed;
             if (t >= 1) {
                 this.grenadeState = 'armed';
                 this.detonateRemaining = this.detonateDuration;

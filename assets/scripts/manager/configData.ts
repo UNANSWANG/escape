@@ -2,6 +2,10 @@
 export const configData = {
     /**人物移动速度 */
     moveSpeed: 300,
+    /**投掷物飞行速度（地图单位/秒，需大于 0，按起点到落点的直线距离计算） */
+    throwFlightSpeed: 600,
+    /**投掷物每秒顺时针旋转圈数，0 表示不旋转 */
+    throwRotationsPerSecond: 3,
     /**人机匹配显示时间区间（秒）不做读表 */
     roleMatchTime: [0.5, 2],
     /**上报排名值的模式系数（rank = 模式ID * 系数 + 该模式关卡数）不做读表 */

@@ -6,50 +6,43 @@ filter: Linear,Linear
 repeat: none
 L-leg
   rotate: false
-  xy: 418, 336
+  xy: 418, 396
   size: 76, 100
   orig: 77, 103
   offset: 0, 2
   index: -1
 R-leg
   rotate: true
-  xy: 402, 266
+  xy: 402, 326
   size: 68, 94
   orig: 88, 108
   offset: 19, 13
   index: -1
 biaoqing1
   rotate: false
-  xy: 269, 363
+  xy: 269, 423
   size: 147, 73
   orig: 147, 73
   offset: 0, 0
   index: -1
 body
   rotate: true
-  xy: 269, 241
+  xy: 269, 301
   size: 120, 131
   orig: 333, 175
   offset: 117, 0
   index: -1
 head
   rotate: false
-  xy: 2, 248
+  xy: 2, 242
   size: 265, 254
   orig: 310, 272
   offset: 20, 12
   index: -1
 mouth
-  rotate: true
-  xy: 459, 450
+  rotate: false
+  xy: 402, 281
   size: 52, 43
   orig: 52, 44
   offset: 0, 1
-  index: -1
-yy
-  rotate: false
-  xy: 269, 438
-  size: 188, 64
-  orig: 188, 64
-  offset: 0, 0
   index: -1

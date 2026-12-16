@@ -5,79 +5,72 @@ format: RGBA8888
 filter: Linear,Linear
 repeat: none
 B-pifeng
-  rotate: false
-  xy: 2, 35
+  rotate: true
+  xy: 315, 228
   size: 266, 163
   orig: 266, 163
   offset: 0, 0
   index: -1
 L-leg
-  rotate: false
-  xy: 270, 79
+  rotate: true
+  xy: 2, 116
   size: 81, 115
   orig: 81, 115
   offset: 0, 0
   index: -1
 L-meimao
-  rotate: false
-  xy: 353, 175
+  rotate: true
+  xy: 454, 130
   size: 32, 19
   orig: 33, 19
   offset: 0, 0
   index: -1
 R-leg
-  rotate: true
-  xy: 353, 88
+  rotate: false
+  xy: 2, 16
   size: 78, 98
   orig: 78, 98
   offset: 0, 0
   index: -1
 R-meimao
-  rotate: false
-  xy: 2, 16
+  rotate: true
+  xy: 454, 96
   size: 32, 17
   orig: 38, 18
   offset: 6, 1
   index: -1
 R-pifeng
-  rotate: false
-  xy: 270, 18
+  rotate: true
+  xy: 192, 135
   size: 62, 59
   orig: 62, 59
   offset: 0, 0
   index: -1
 biaoqing1
   rotate: true
-  xy: 315, 196
+  xy: 119, 37
   size: 160, 71
   orig: 160, 76
   offset: 0, 0
   index: -1
 biaoqing1_1
   rotate: true
-  xy: 455, 433
+  xy: 454, 164
   size: 62, 40
   orig: 62, 40
   offset: 0, 0
   index: -1
 body
-  rotate: false
-  xy: 315, 358
+  rotate: true
+  xy: 315, 88
   size: 138, 137
   orig: 138, 137
   offset: 0, 0
   index: -1
 head
   rotate: false
-  xy: 2, 200
+  xy: 2, 199
   size: 311, 295
   orig: 311, 295
-  offset: 0, 0
-  index: -1
-yy
-  rotate: true
-  xy: 388, 168
-  size: 188, 64
-  orig: 188, 64
   offset: 0, 0
   index: -1

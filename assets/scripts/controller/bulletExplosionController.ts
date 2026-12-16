@@ -12,9 +12,11 @@ export class bulletExplosionController extends Component {
         this.animation = this.getComponent(Animation);
     }
 
-    play(): void {
+    /** 默认播放第一个动画，特殊爆炸效果通过 idx 选择。 */
+    play(idx = 0): void {
         this.animation ??= this.getComponent(Animation);
-        if (!this.animation?.defaultClip) {
+        const clip = this.animation?.clips[idx];
+        if (!clip) {
             poolMgr.putBulletExplosionNode(this.node);
             return;
         }
@@ -22,7 +24,7 @@ export class bulletExplosionController extends Component {
         this.animation.off(Animation.EventType.FINISHED, this.finish, this);
         this.animation.on(Animation.EventType.FINISHED, this.finish, this);
         this.isPlaying = true;
-        this.animation.play();
+        this.animation.play(clip.name);
     }
 
     private finish(): void {

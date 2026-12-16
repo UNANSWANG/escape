@@ -268,7 +268,7 @@ export class role3 extends roleController {
             const effect = poolMgr.getBulletExplosionNode(uiMgr.bulletExplosionPrefab);
             parent.addChild(effect);
             effect.setWorldPosition(center);
-            effect.getComponent(bulletExplosionController)?.play();
+            effect.getComponent(bulletExplosionController)?.play(1);
         }
         this.clearGrenade();
         this.startSkillCooldown(2);

@@ -313,8 +313,8 @@ export enum spinePath {
 /** 获取角色资源 ID。 */
 export function getRoleResourceId(roleId: number): number {
     // TODO: 资源补齐后，移除临时复用资源的映射。
-    return roleId === 5 || roleId === 6 ? 1 : roleId;
-    // return roleId;
+    // return roleId === 5 || roleId === 6 ? 1 : roleId;
+    return roleId;
 }
 
 /**地图数组 */

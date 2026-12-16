@@ -25,6 +25,7 @@ export class role1 extends roleController {
     private droneDamagePercent = 0;
     private droneTargetPos = new Vec3();
     private droneNextPos = new Vec3();
+    private droneCandidates: EnemyTarget[] = [];
 
     /**被动：将当前等级配置的治疗加成百分比转换为治疗倍率。 */
     get healingEffectScale(): number {
@@ -39,7 +40,7 @@ export class role1 extends roleController {
 
     /**主动技能：在头顶召唤无人机，每秒结算一次范围治疗和伤害。 */
     useSkill2() {
-        if (this.hp <= 0 || this.droneNode?.isValid || this.isSkillCooling(2)
+        if (gm.isGamePause || this.hp <= 0 || this.droneNode?.isValid || this.isSkillCooling(2)
             || !uiMgr.dronePrefab || !this.gameComp?.gameUINode?.activeInHierarchy) return false;
         const uiTransform = this.gameComp.gameUINode.getComponent(UITransform);
         const duration = Number(this.roleLevelData?.initiativeTime);
@@ -136,9 +137,12 @@ export class role1 extends roleController {
             this.damageDroneTarget(playerMgr.playerComp, bounds);
             return;
         }
-        for (const enemy of enemyMgr.allEnemies) {
+        enemyMgr.queryEnemies(bounds, this.droneCandidates);
+        for (const enemy of this.droneCandidates) {
+            if (this.hp <= 0 || !this.droneNode) break;
             this.damageDroneTarget(enemy, bounds);
         }
+        this.droneCandidates.length = 0;
     }
 
     /** 对范围内所有存活的敌对目标结算，施放者自身不受伤。 */

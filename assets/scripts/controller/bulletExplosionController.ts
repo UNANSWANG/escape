@@ -37,4 +37,8 @@ export class bulletExplosionController extends Component {
         this.animation?.off(Animation.EventType.FINISHED, this.finish, this);
         this.animation?.stop();
     }
+
+    protected onDisable(): void {
+        this.onPoolPut();
+    }
 }

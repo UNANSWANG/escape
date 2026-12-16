@@ -34,6 +34,8 @@ export class role3 extends roleController {
     private flightTarget = new Vec3();
     private flightPosition = new Vec3();
     private readonly aimTarget = new Vec3();
+    private readonly aimWorldPosition = new Vec3();
+    private readonly explosionBounds = new Rect();
     private flightElapsed = 0;
     private flightDuration = 0;
     private flightHeight = 100;
@@ -62,7 +64,7 @@ export class role3 extends roleController {
 
     /** 翻滚期间锁定移动方向，临时播放 skill2 动画，后续资源替换为 skill1。 */
     useSkill1() {
-        if (this.isRolling || this.isSkillCooling(1) || !this.roleAnim?.skeletonData) return false;
+        if (gm.isGamePause || this.hp <= 0 || this.isRolling || this.isSkillCooling(1) || !this.roleAnim?.skeletonData) return false;
         if (!this.isAI && !this.gameComp?.hasMoveDirectionInput()) {
             uiMgr.showTips('需要先移动');
             return false;
@@ -86,15 +88,15 @@ export class role3 extends roleController {
             this.detonateGrenade();
             return true;
         }
-        if (!this.beginGrenadeAim()) return false;
+        if (!this.beginGrenadeAim(false)) return false;
         return this.confirmGrenadeThrow();
     }
 
     /** 数值依次为投掷半径、伤害半径、固定伤害、落地后的二次释放秒数。 */
-    beginGrenadeAim(): boolean {
+    beginGrenadeAim(showRange = true): boolean {
         if (gm.isGamePause || this.hp <= 0 || this.grenadeState !== 'idle' || this.isSkillCooling(2)
             || !this.bottomEffectNode?.activeInHierarchy || !this.node.parent?.getComponent(UITransform)
-            || !uiMgr.roleSkillRangeBottomPrefab || !uiMgr.roleSkillRangeCirclePrefab
+            || showRange && (!uiMgr.roleSkillRangeBottomPrefab || !uiMgr.roleSkillRangeCirclePrefab)
             || !uiMgr.gameSpriteItemPrefab) return false;
         let values: number[];
         try { values = JSON.parse(this.roleLevelData?.initiativeValue ?? '[]'); } catch { return false; }
@@ -102,6 +104,12 @@ export class role3 extends roleController {
         [this.throwRange, this.damageRange, this.grenadeDamage, this.detonateDuration] = values.map(Number);
         if (this.throwRange <= 0 || this.damageRange <= 0 || this.grenadeDamage < 0 || this.detonateDuration < 0) return false;
         this.grenadeState = 'aiming';
+        if (showRange) this.createAimNodes();
+        this.initGrenadeAimPosition();
+        return true;
+    }
+
+    private createAimNodes(): void {
         this.rangeBottom = instantiate(uiMgr.roleSkillRangeBottomPrefab);
         this.rangeCircle = instantiate(uiMgr.roleSkillRangeCirclePrefab);
         this.bottomEffectNode.addChild(this.rangeBottom);
@@ -117,8 +125,6 @@ export class role3 extends roleController {
             node.getComponent(skillRangeLineController)?.init(rangeColor);
             node.getComponent(skillRangeRoleController)?.init(radius);
         }
-        this.initGrenadeAimPosition();
-        return true;
     }
 
     /** 每次展开重新选择范围内最近的敌人，否则沿当前移动方向投至最远处，静止时选脚底。 */
@@ -168,7 +174,8 @@ export class role3 extends roleController {
         if (!this.rangeCircle?.isValid || !this.node.parent?.isValid) return;
         const parent = this.node.parent.getComponent(UITransform);
         const target = this.aimTarget.set(this.node.position.x + this.aimOffset.x, this.node.position.y + this.aimOffset.y, this.node.position.z);
-        this.rangeCircle.setWorldPosition(parent.convertToWorldSpaceAR(target));
+        parent.convertToWorldSpaceAR(target, this.aimWorldPosition);
+        this.rangeCircle.setWorldPosition(this.aimWorldPosition);
     }
 
     confirmGrenadeThrow(): boolean {
@@ -180,7 +187,7 @@ export class role3 extends roleController {
         this.flightStart.set(this.node.position);
         this.flightTarget.set(this.flightStart.x + this.aimOffset.x, this.flightStart.y + this.aimOffset.y, this.flightStart.z);
         this.clearAimNodes();
-        this.grenade = instantiate(uiMgr.gameSpriteItemPrefab);
+        this.grenade = poolMgr.getGameSpriteNode(uiMgr.gameSpriteItemPrefab);
         this.node.parent.addChild(this.grenade);
         this.grenade.layer = this.node.layer;
         this.grenade.setPosition(this.flightStart);
@@ -261,10 +268,15 @@ export class role3 extends roleController {
         const radius = this.damageRange * Math.abs(parent.worldScale.x);
         if (this.isAI) this.damageGrenadeTarget(playerMgr.playerComp, center, radius);
         else {
-            enemyMgr.queryEnemies(new Rect(center.x - radius, center.y - radius, radius * 2, radius * 2), this.explosionCandidates);
-            for (const target of this.explosionCandidates) this.damageGrenadeTarget(target, center, radius);
+            this.explosionBounds.set(center.x - radius, center.y - radius, radius * 2, radius * 2);
+            enemyMgr.queryEnemies(this.explosionBounds, this.explosionCandidates);
+            for (const target of this.explosionCandidates) {
+                if (this.hp <= 0 || !this.isGrenadeArmed) break;
+                this.damageGrenadeTarget(target, center, radius);
+            }
             this.explosionCandidates.length = 0;
         }
+        if (this.hp <= 0 || !this.isGrenadeArmed || !parent?.isValid) return;
         if (uiMgr.bulletExplosionPrefab) {
             const effect = poolMgr.getBulletExplosionNode(uiMgr.bulletExplosionPrefab);
             parent.addChild(effect);
@@ -304,7 +316,7 @@ export class role3 extends roleController {
         if (this.grenade?.isValid) {
             const sprite = this.grenade.getComponent(Sprite);
             if (sprite) ccTools.cancelAssetLoad(sprite);
-            this.grenade.destroy();
+            poolMgr.putGameSpriteNode(this.grenade);
         }
         this.grenade = null;
         this.grenadeState = 'idle';

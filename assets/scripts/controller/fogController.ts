@@ -3,6 +3,7 @@ import { gm } from '../manager/gm';
 import { playerMgr } from '../manager/playerManager';
 import { enemyMgr } from '../manager/enemyManager';
 import { smokeMgr } from '../manager/smokeManager';
+import { GameEvent } from '../manager/configData';
 const { ccclass } = _decorator;
 
 /** 每团烟雾仅在玩家首次进入时清除一次小兵和 AI 的锁定。 */
@@ -14,6 +15,19 @@ export class fogController extends Component {
     private used = false;
     private area: UITransform = null;
     private readonly checkPlayer = () => this.checkPlayerInside();
+
+    protected onEnable(): void {
+        gm.Event.on(GameEvent.gamePause, this.pauseAnimation, this);
+        gm.Event.on(GameEvent.gameResume, this.resumeAnimation, this);
+    }
+
+    private pauseAnimation(): void {
+        this.animation?.pause();
+    }
+
+    private resumeAnimation(): void {
+        if (!gm.isGamePause && this.phase !== 'idle') this.animation?.resume();
+    }
 
     init(duration: number): void {
         this.removeEffect();
@@ -37,6 +51,7 @@ export class fogController extends Component {
     private playClip(index: number): void {
         const clip = this.animation.clips[index];
         this.animation.play(clip.name);
+        if (gm.isGamePause) this.animation.pause();
     }
 
     private onAnimationFinished(): void {
@@ -66,15 +81,18 @@ export class fogController extends Component {
     }
 
     private removeEffect(): void {
-        smokeMgr.areas.delete(this.checkPlayer);
-        smokeMgr.invalidate();
+        if (smokeMgr.areas.delete(this.checkPlayer)) smokeMgr.invalidate();
     }
 
     protected onDisable(): void {
+        gm.Event.off(GameEvent.gamePause, this.pauseAnimation, this);
+        gm.Event.off(GameEvent.gameResume, this.resumeAnimation, this);
         this.phase = 'idle';
         this.removeEffect();
         this.animation?.off(Animation.EventType.FINISHED, this.onAnimationFinished, this);
         this.animation?.stop();
+        this.animation = null;
+        this.area = null;
     }
 
     private checkPlayerInside(): boolean {

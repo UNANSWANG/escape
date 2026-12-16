@@ -193,6 +193,7 @@ export class UIGame extends UIBase {
     private reloadMask: Sprite = null;
     /** 当前绑定 reload-start 事件的枪械节点。 */
     private reloadEventGunNode: Node = null;
+    private skillEventRoleNode: Node = null;
     /**技能1按钮遮罩。 */
     private skill1Mask: Sprite = null;
     /**技能2按钮遮罩。 */
@@ -483,6 +484,7 @@ export class UIGame extends UIBase {
 
     /**删除监听 */
     removeListener() {
+        this.clearRoleSkillEvents();
         gm.Event.off(GameEvent.bossChaseChanged, this.onBossChaseChanged, this);
         gm.Event.off(GameEvent.bossHpChanged, this.onBossHpChanged, this);
         gm.Event.off(GameEvent.refreshGameLevel, this.restartGame, this);
@@ -808,6 +810,7 @@ export class UIGame extends UIBase {
 
     clearData() {
         this.resetGrenadeTouch();
+        this.clearRoleSkillEvents();
         this.updateGrenadeButton('idle');
         if (this.guideBox?.isValid) this.guideBox.active = false;
         this.guideLab = null;
@@ -1621,6 +1624,7 @@ export class UIGame extends UIBase {
 
     /**初始化玩家 */
     initPlayer() {
+        this.clearRoleSkillEvents();
         this.isGuideLevel = ccStorageTools.getNumberData(SaveKey.gameGuide) !== 1;
         this.guideLab = this.guideBox?.getChildByName('guideLab')?.getComponent(Label) ?? null;
         if (this.guideBox) this.guideBox.active = false;
@@ -1641,6 +1645,7 @@ export class UIGame extends UIBase {
         this.keepNodeInsideMap(playerMgr.player);
         const roleComp = addRoleScript(playerMgr.player, pData.roleId);
         playerMgr.setPlayerComp(roleComp);
+        this.skillEventRoleNode = roleComp.node;
         roleComp.node.on('skill-cooldown-start', this.playSkillMaskCooldown, this);
         roleComp.node.on(skill2RemainEvent, this.updateSkill2Progress, this);
         roleComp.node.on(grenadeStateEvent, this.updateGrenadeButton, this);
@@ -1650,6 +1655,15 @@ export class UIGame extends UIBase {
         this.bindCurrentGunReloadEvent();
         roleComp.onCurrentWeaponEquipped();
         this.updateRolePerspectives();
+    }
+
+    private clearRoleSkillEvents(): void {
+        if (this.skillEventRoleNode?.isValid) {
+            this.skillEventRoleNode.off('skill-cooldown-start', this.playSkillMaskCooldown, this);
+            this.skillEventRoleNode.off(skill2RemainEvent, this.updateSkill2Progress, this);
+            this.skillEventRoleNode.off(grenadeStateEvent, this.updateGrenadeButton, this);
+        }
+        this.skillEventRoleNode = null;
     }
 
     private initAI() {

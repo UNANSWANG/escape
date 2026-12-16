@@ -8,6 +8,7 @@ import { skillRangeLineController } from '../indicator/skillRangeLineController'
 import { skillRangeRoleController } from '../indicator/skillRangeRoleController';
 import { configData } from '../../manager/configData';
 import { fogController } from '../fogController';
+import { poolMgr } from '../../manager/poolManager';
 const { ccclass } = _decorator;
 
 @ccclass('role4')
@@ -21,6 +22,7 @@ export class role4 extends roleController {
     private flightTarget = new Vec3();
     private flightPosition = new Vec3();
     private readonly aimTarget = new Vec3();
+    private readonly aimWorldPosition = new Vec3();
     private flightElapsed = 0;
     private flightDuration = 0;
     private flightHeight = 100;
@@ -39,15 +41,15 @@ export class role4 extends roleController {
 
     /** 单次投掷，投出即开始冷却，不等待落地。 */
     useSkill2(): boolean {
-        if (!this.beginGrenadeAim()) return false;
+        if (!this.beginGrenadeAim(false)) return false;
         return this.confirmGrenadeThrow();
     }
 
     /** 主动数值：[投掷范围，落点轮盘显示范围，烟雾持续时间]。 */
-    beginGrenadeAim(): boolean {
+    beginGrenadeAim(showRange = true): boolean {
         if (gm.isGamePause || this.hp <= 0 || this.grenadeState !== 'idle' || this.isSkillCooling(2)
             || !this.bottomEffectNode?.activeInHierarchy || !this.node.parent?.getComponent(UITransform)
-            || !uiMgr.roleSkillRangeBottomPrefab || !uiMgr.roleSkillRangeCirclePrefab
+            || showRange && (!uiMgr.roleSkillRangeBottomPrefab || !uiMgr.roleSkillRangeCirclePrefab)
             || !uiMgr.gameSpriteItemPrefab || !uiMgr.fogPrefab) return false;
         let values: number[];
         try { values = JSON.parse(this.roleLevelData?.initiativeValue ?? '[]'); } catch { return false; }
@@ -55,6 +57,12 @@ export class role4 extends roleController {
         [this.throwRange, this.displayRange, this.fogDuration] = values.map(Number);
         if (this.throwRange <= 0 || this.displayRange <= 0 || this.fogDuration <= 0) return false;
         this.grenadeState = 'aiming';
+        if (showRange) this.createAimNodes();
+        this.initGrenadeAimPosition();
+        return true;
+    }
+
+    private createAimNodes(): void {
         this.rangeBottom = instantiate(uiMgr.roleSkillRangeBottomPrefab);
         this.rangeCircle = instantiate(uiMgr.roleSkillRangeCirclePrefab);
         this.bottomEffectNode.addChild(this.rangeBottom);
@@ -70,8 +78,6 @@ export class role4 extends roleController {
             node.getComponent(skillRangeLineController)?.init(rangeColor);
             node.getComponent(skillRangeRoleController)?.init(radius);
         }
-        this.initGrenadeAimPosition();
-        return true;
     }
 
     /** 每次展开默认选择脚底，拖动轮盘时再调整落点。 */
@@ -99,7 +105,8 @@ export class role4 extends roleController {
         if (!this.rangeCircle?.isValid || !this.node.parent?.isValid) return;
         const parent = this.node.parent.getComponent(UITransform);
         const target = this.aimTarget.set(this.node.position.x + this.aimOffset.x, this.node.position.y + this.aimOffset.y, this.node.position.z);
-        this.rangeCircle.setWorldPosition(parent.convertToWorldSpaceAR(target));
+        parent.convertToWorldSpaceAR(target, this.aimWorldPosition);
+        this.rangeCircle.setWorldPosition(this.aimWorldPosition);
     }
 
     confirmGrenadeThrow(): boolean {
@@ -111,13 +118,14 @@ export class role4 extends roleController {
         this.flightStart.set(this.node.position);
         this.flightTarget.set(this.flightStart.x + this.aimOffset.x, this.flightStart.y + this.aimOffset.y, this.flightStart.z);
         this.clearAimNodes();
-        this.grenade = instantiate(uiMgr.gameSpriteItemPrefab);
+        this.grenade = poolMgr.getGameSpriteNode(uiMgr.gameSpriteItemPrefab);
         this.node.parent.addChild(this.grenade);
         this.grenade.layer = this.node.layer;
         this.grenade.setPosition(this.flightStart);
         const sprite = this.grenade.getComponent(Sprite);
         if (sprite) {
             sprite.sizeMode = Sprite.SizeMode.RAW;
+            sprite.color = new Color('#FFFFFF');
             void ccTools.loadImg(sprite, imgPath.smokeBomb);
         }
         this.flightElapsed = 0;
@@ -176,7 +184,7 @@ export class role4 extends roleController {
         if (this.grenade?.isValid) {
             const sprite = this.grenade.getComponent(Sprite);
             if (sprite) ccTools.cancelAssetLoad(sprite);
-            this.grenade.destroy();
+            poolMgr.putGameSpriteNode(this.grenade);
         }
         this.grenade = null;
         this.grenadeState = 'idle';

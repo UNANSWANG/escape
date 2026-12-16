@@ -37,7 +37,7 @@ export class role2 extends roleController {
 
     /**主动技能：在配置的持续时间内免疫所有伤害。 */
     useSkill2() {
-        if (this.hp <= 0 || this.isInvincible || this.isSkillCooling(2)) return false;
+        if (gm.isGamePause || this.hp <= 0 || this.isInvincible || this.isSkillCooling(2)) return false;
         const duration = Number(this.roleLevelData?.initiativeTime);
         if (!Number.isFinite(duration) || duration <= 0) return false;
 

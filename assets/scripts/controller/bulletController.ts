@@ -299,7 +299,9 @@ export class bulletController extends Component {
             const effect = poolMgr.getBulletExplosionNode(uiMgr.bulletExplosionPrefab);
             parent.addChild(effect);
             effect.setWorldPosition(this.node.worldPosition);
-            effect.getComponent(bulletExplosionController).play();
+            const effectScale = this.explodeRange !== undefined ? 0.9 : 1;
+            effect.setScale(effectScale, effectScale, effectScale);
+            effect.getComponent(bulletExplosionController).play(this.explodeRange !== undefined ? 1 : 0);
             audioMgr.playSceneEffect(hitCharacter ? audioPath.hitEnemyFeedback : audioPath.hitBuildingFeedback);
         }
         poolMgr.putBulletNode(this.node);

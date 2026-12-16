@@ -8,10 +8,10 @@
     },
     "_native": "",
     "sample": 60,
-    "speed": 0.15,
+    "speed": 0.2,
     "wrapMode": 2,
     "enableTrsBlending": false,
-    "_duration": 0.05,
+    "_duration": 0.13333333333333333,
     "_hash": 500763545,
     "_tracks": [
       {
@@ -62,7 +62,13 @@
     "__type__": "cc.ObjectCurve",
     "_times": [
       0,
-      0.03333333333333333
+      0.016666666666666666,
+      0.03333333333333333,
+      0.05,
+      0.06666666666666667,
+      0.08333333333333333,
+      0.1,
+      0.11666666666666667
     ],
     "_values": [
       {
@@ -71,6 +77,30 @@
       },
       {
         "__uuid__": "70303ce0-e57f-474d-ad9e-7a14736d59aa@f9941",
+        "__expectedType__": "cc.SpriteFrame"
+      },
+      {
+        "__uuid__": "35556ba3-ae84-49c0-9ce0-6aae0ca21fce@f9941",
+        "__expectedType__": "cc.SpriteFrame"
+      },
+      {
+        "__uuid__": "90e5c5dc-faea-4be6-8de3-855a414be312@f9941",
+        "__expectedType__": "cc.SpriteFrame"
+      },
+      {
+        "__uuid__": "98552d2e-b77d-4f29-8ebd-069ae03ecca5@f9941",
+        "__expectedType__": "cc.SpriteFrame"
+      },
+      {
+        "__uuid__": "b85255c7-1020-4b89-9473-f4a25890c99f@f9941",
+        "__expectedType__": "cc.SpriteFrame"
+      },
+      {
+        "__uuid__": "c96140d9-8377-4546-8764-fb6e83897590@f9941",
+        "__expectedType__": "cc.SpriteFrame"
+      },
+      {
+        "__uuid__": "d45aa6b9-b9c9-41f1-91ab-6833245d95f2@f9941",
         "__expectedType__": "cc.SpriteFrame"
       }
     ]

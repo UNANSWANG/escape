@@ -19,9 +19,9 @@ export const grenadeStateEvent = 'role3-grenade-state';
 export class role3 extends roleController {
     roleType: roleType = roleType.advance;
 
-    /** 翻滚移速倍率可调整，动画按原速播放。 */
-    skill1TimeScale = 1;
-    skill1SpeedScale = 2.5;
+    /** 翻滚移速倍率和动画播放倍率可调整。 */
+    skill1TimeScale = 1.5;
+    skill1SpeedScale = 3;
     skill1Cooldown = 15;
     private isRolling = false;
     private rollMoveSpeed = 0;
@@ -72,7 +72,7 @@ export class role3 extends roleController {
 
         this.rollMoveSpeed = this.baseMoveSpeed * this.skill1SpeedScale;
         this.isRolling = true;
-        entry.timeScale = 1;
+        entry.timeScale = this.skill1TimeScale;
         this.curRoleAnimName = roleAnimName.useSkill1;
         this.roleAnim.setTrackCompleteListener(entry, () => this.finishRoll());
         this.startSkillCooldown(1);

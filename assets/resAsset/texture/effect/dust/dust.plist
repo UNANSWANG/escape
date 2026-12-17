@@ -103,7 +103,7 @@
     <key>tangentialAcceleration</key>
     <integer>-92</integer>
     <key>positionType</key>
-    <integer>0</integer>
+    <integer>1</integer>
     <key>rotationIsDir</key>
     <false/>
     <key>minRadiusVariance</key>

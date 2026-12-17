@@ -4,6 +4,11 @@ import { uiMgr } from '../../manager/UIManager';
 import { gm } from '../../manager/gm';
 const { ccclass } = _decorator;
 
+interface ButterflyEffect {
+    healPercent: number;
+    shieldPercent: number;
+}
+
 @ccclass('role5')
 export class role5 extends roleController {
     roleType: roleType = roleType.heal;
@@ -14,14 +19,19 @@ export class role5 extends roleController {
     /**蝴蝶跟随的响应时间（秒），越大延迟越明显，设为 0 则立即跟随。 */
     butterflyFollowDelay = 0.2;
 
+    /**dust 在 topEffectNode 局部坐标系中的飞行速度，单位为坐标单位/秒。 */
+    dustMoveSpeed = 100;
+
     private butterflyNode: Node = null;
     private butterflyRemainTime = 0;
     private butterflyDuration = 0;
     private butterflyTickTime = 0;
-    private butterflyHealPercent = 0;
-    private butterflyShieldPercent = 0;
+    private butterflyEffect: ButterflyEffect = null;
     private butterflyTargetPos = new Vec3();
     private butterflyNextPos = new Vec3();
+    private dustFlights: { node: Node; effect: ButterflyEffect }[] = [];
+    private dustTargetPos = new Vec3();
+    private dustNextPos = new Vec3();
 
     initData(): void {
         super.initData();
@@ -37,10 +47,12 @@ export class role5 extends roleController {
 
     useSkill2(): boolean {
         if (gm.isGamePause || this.hp <= 0 || this.butterflyNode || this.isSkillCooling(2)
-            || !uiMgr.butterflyPrefab || !this.gameComp?.gameUINode?.activeInHierarchy) return false;
+            || !uiMgr.butterflyPrefab || !uiMgr.dustPrefab || !this.gameComp?.gameUINode?.activeInHierarchy
+            || !this.topEffectNode?.activeInHierarchy) return false;
         const uiTransform = this.gameComp.gameUINode.getComponent(UITransform);
         const duration = Number(this.roleLevelData?.initiativeTime);
-        if (!uiTransform || !Number.isFinite(duration) || duration <= 0) return false;
+        if (!uiTransform || !this.topEffectNode.getComponent(UITransform)
+            || !Number.isFinite(duration) || duration <= 0) return false;
         let values: unknown;
         try {
             values = JSON.parse(this.roleLevelData?.initiativeValue ?? '[]');
@@ -50,8 +62,10 @@ export class role5 extends roleController {
         if (!Array.isArray(values) || values.length !== 2
             || !values.every(value => Number.isFinite(Number(value)))) return false;
 
-        this.butterflyHealPercent = Math.max(0, Number(values[0])) / 100;
-        this.butterflyShieldPercent = Math.max(0, Number(values[1])) / 100;
+        this.butterflyEffect = {
+            healPercent: Math.max(0, Number(values[0])) / 100,
+            shieldPercent: Math.max(0, Number(values[1])) / 100,
+        };
         this.butterflyRemainTime = duration;
         this.butterflyDuration = duration;
         this.butterflyTickTime = 0;
@@ -67,15 +81,19 @@ export class role5 extends roleController {
 
     protected lateUpdate(dt: number): void {
         super.lateUpdate(dt);
-        if (!this.butterflyNode) return;
+        if (!this.butterflyNode && !this.dustFlights.length) return;
         const uiNode = this.gameComp?.gameUINode;
-        if (this.hp <= 0 || !this.butterflyNode.isValid || !uiNode?.activeInHierarchy) {
-            this.finishButterfly();
+        const uiTransform = uiNode?.getComponent(UITransform);
+        const topEffectTransform = this.topEffectNode?.getComponent(UITransform);
+        if (this.hp <= 0 || !uiNode?.activeInHierarchy || !uiTransform
+            || !this.topEffectNode?.activeInHierarchy || !topEffectTransform) {
+            this.clearSkillEffects();
             return;
         }
         if (gm.isGamePause || dt <= 0) return;
-        const uiTransform = uiNode.getComponent(UITransform);
-        if (!uiTransform) {
+        this.updateDustFlights(dt, topEffectTransform);
+        if (!this.butterflyNode) return;
+        if (!this.butterflyNode.isValid) {
             this.finishButterfly();
             return;
         }
@@ -89,7 +107,7 @@ export class role5 extends roleController {
         this.butterflyRemainTime = Math.max(0, this.butterflyRemainTime - elapsed);
         while (this.butterflyTickTime >= 1 - 1e-6) {
             this.butterflyTickTime = Math.max(0, this.butterflyTickTime - 1);
-            this.applyButterflyEffect();
+            this.launchDust();
         }
         if (this.butterflyRemainTime <= 1e-6) this.finishButterfly();
         else this.emitSkillProgress(skill2RemainEvent, this.butterflyRemainTime, true, this.butterflyDuration);
@@ -103,21 +121,62 @@ export class role5 extends roleController {
         this.butterflyTargetPos.z += this.butterflyFollowOffset.z;
     }
 
-    private applyButterflyEffect(): void {
-        const healAmount = this.maxHp * this.butterflyHealPercent;
+    private launchDust(): void {
+        const dust = instantiate(uiMgr.dustPrefab);
+        dust.layer = this.topEffectNode.layer;
+        this.topEffectNode.addChild(dust);
+        dust.setWorldPosition(this.butterflyNode.worldPosition);
+        this.dustFlights.push({ node: dust, effect: this.butterflyEffect });
+    }
+
+    private updateDustFlights(dt: number, topEffectTransform: UITransform): void {
+        if (!this.dustFlights.length) return;
+        topEffectTransform.convertToNodeSpaceAR(this.node.worldPosition, this.dustTargetPos);
+        this.dustTargetPos.y += 40;
+        const moveDistance = this.dustMoveSpeed * dt;
+
+        for (let i = this.dustFlights.length - 1; i >= 0; i--) {
+            const { node, effect } = this.dustFlights[i];
+            if (!node.isValid) {
+                this.dustFlights.splice(i, 1);
+                continue;
+            }
+            const distance = Vec3.distance(node.position, this.dustTargetPos);
+            if (distance > moveDistance) {
+                Vec3.lerp(this.dustNextPos, node.position, this.dustTargetPos, moveDistance / distance);
+                node.setPosition(this.dustNextPos);
+                continue;
+            }
+            node.setPosition(this.dustTargetPos);
+            this.dustFlights.splice(i, 1);
+            node.destroy();
+            this.applyButterflyEffect(effect);
+        }
+    }
+
+    private applyButterflyEffect(effect: ButterflyEffect): void {
+        const healAmount = this.maxHp * effect.healPercent;
         const overflow = Math.max(0, healAmount * this.healingEffectScale - Math.max(0, this.maxHp - this.hp));
         this.heal(healAmount);
-        this.restoreDefense(overflow * this.butterflyShieldPercent);
+        this.restoreDefense(overflow * effect.shieldPercent);
     }
 
     protected onDisable(): void {
         super.onDisable();
-        this.finishButterfly();
+        this.clearSkillEffects();
     }
 
     playDeath(onComplete?: () => void) {
-        this.finishButterfly();
+        this.clearSkillEffects();
         super.playDeath(onComplete);
+    }
+
+    private clearSkillEffects(): void {
+        this.finishButterfly();
+        for (const { node } of this.dustFlights) {
+            if (node.isValid) node.destroy();
+        }
+        this.dustFlights.length = 0;
     }
 
     private finishButterfly(): void {

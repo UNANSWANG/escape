@@ -52,7 +52,7 @@
     "startSizeVar": 50,
     "endSize": 30,
     "endSizeVar": 0,
-    "positionType": 0,
+    "positionType": 1,
     "sourcePos": {
       "x": 0,
       "y": 0

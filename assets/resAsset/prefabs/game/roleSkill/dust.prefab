@@ -110,9 +110,9 @@
       "a": 255
     },
     "duration": -1,
-    "emissionRate": 100,
-    "life": 0.2,
-    "lifeVar": 0.5,
+    "emissionRate": 150,
+    "life": 0.1,
+    "lifeVar": 0.2,
     "angle": 360,
     "angleVar": 360,
     "startSize": 3,
@@ -156,7 +156,7 @@
     "autoRemoveOnFinish": false,
     "_preview": true,
     "preview": true,
-    "_custom": false,
+    "_custom": true,
     "_file": {
       "__uuid__": "fd9a49d5-a2f6-4746-bfb2-dea9939f6bbf",
       "__expectedType__": "cc.ParticleAsset"
@@ -210,6 +210,7 @@
       "__id__": 0
     },
     "fileId": "c7JiezHZFO3YBc6dkOUhyg",
+    "instance": null,
     "targetOverrides": null
   }
 ]

@@ -104,6 +104,8 @@ export enum ItemPath {
     fog = "prefabs/game/roleSkill/fog",
     /**治疗蝴蝶 */
     butterfly = "prefabs/game/roleSkill/butterfly",
+    /**治疗蝴蝶发射的粒子 */
+    dust = "prefabs/game/roleSkill/dust",
     /**圆形技能范围指示器 */
     skillRangeCircle = "prefabs/game/skillRange/skillRangeCircle",
     /**矩形技能范围指示器 */

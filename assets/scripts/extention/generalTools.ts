@@ -189,8 +189,9 @@ export class generalTools {
 
         // 记录本次请求版本，防止异步完成时Skeleton已被回池或改作他用
         let loadVersion = this.beginAssetLoad(skeleton);
-        let spinePath = appendAnimation ? `${url}/animation` : url;
-        let spineData = await ccResTools.loadSpine(uiMgr.resBundle, spinePath);
+        const spineData = await (appendAnimation
+            ? ccResTools.loadSpineFromFolder(uiMgr.resBundle, url)
+            : ccResTools.loadSpine(uiMgr.resBundle, url));
         if (!spineData) {
             console.log("加载spine失败", url);
             return false;

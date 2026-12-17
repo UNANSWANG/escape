@@ -415,8 +415,9 @@ export class UIManager {
             for (const path of spines) {
                 if (queuedSpines.has(path)) continue;
                 queuedSpines.add(path);
-                tasks.push(() => ccResTools.loadSpine(this.resBundle,
-                    path === spinePath.gem ? path : path + '/animation'));
+                tasks.push(() => path === spinePath.gem
+                    ? ccResTools.loadSpine(this.resBundle, path)
+                    : ccResTools.loadSpineFromFolder(this.resBundle, path));
             }
             for (const path of pictures) {
                 if (queuedPictures.has(path)) continue;
@@ -435,7 +436,7 @@ export class UIManager {
             tasks.push(
                 () => this.preLoadPrefab(ItemPath.butterfly).then(prefab => this.butterflyPrefab = prefab),
                 () => this.preLoadPrefab(ItemPath.dust).then(prefab => this.dustPrefab = prefab),
-                () => ccResTools.loadSpine(this.resBundle, spinePath.blood).then(data => this.bloodSkeletonData = data),
+                () => ccResTools.loadSpineFromFolder(this.resBundle, spinePath.blood).then(data => this.bloodSkeletonData = data),
             );
         }
         if (roles.has(3) || roles.has(4)) {

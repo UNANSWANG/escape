@@ -302,6 +302,10 @@ export class resTools {
         return result;
     }
 
+    loadSpineFromFolder(bundle: AssetManager.Bundle, folder: string): Promise<sp.SkeletonData> {
+        return this.loadSpine(bundle, `${folder}/animation`);
+    }
+
     /**加载spine数据 */
     async loadSpine($bundle: AssetManager.Bundle, $path: string): Promise<sp.SkeletonData> {
         if (this.spineMap.has($path)) {

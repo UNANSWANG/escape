@@ -310,8 +310,8 @@ export enum spinePath {
     swordRain = "spine/bossSkill/swordRain",
     /**光盾（文件夹） */
     shield = "spine/roleSkill/shield",
-    /**回血 */
-    blood = "spine/blood/buff",
+    /**回血（文件夹） */
+    blood = "spine/blood",
 }
 
 /** 获取角色资源 ID。 */

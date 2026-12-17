@@ -9,7 +9,7 @@ export class role5 extends roleController {
     roleType: roleType = roleType.heal;
 
     /**蝴蝶相对角色的跟随偏移，x 为后方距离（随朝向切换），y 为头顶高度。 */
-    butterflyFollowOffset = new Vec3(60, 140, 0);
+    butterflyFollowOffset = new Vec3(60, 100, 0);
 
     /**蝴蝶跟随的响应时间（秒），越大延迟越明显，设为 0 则立即跟随。 */
     butterflyFollowDelay = 0.2;

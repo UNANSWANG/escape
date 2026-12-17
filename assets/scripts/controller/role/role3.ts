@@ -226,6 +226,11 @@ export class role3 extends roleController {
             this.grenade.setPosition(this.flightPosition);
             this.grenade.angle = -360 * configData.throwRotationsPerSecond * this.flightElapsed;
             if (t >= 1) {
+                const bottom = this.gameComp?.gameUIBottom;
+                if (bottom?.activeInHierarchy) {
+                    this.grenade.setParent(bottom, true);
+                    this.grenade.layer = bottom.layer;
+                }
                 this.grenadeState = 'armed';
                 this.detonateRemaining = this.detonateDuration;
                 this.emitGrenadeState();
@@ -263,7 +268,7 @@ export class role3 extends roleController {
     private detonateGrenade(): void {
         if (!this.isGrenadeArmed || !this.grenade?.isValid) return;
         const center = this.grenade.worldPosition.clone();
-        const parent = this.grenade.parent;
+        const parent = this.node.parent ?? this.grenade.parent;
         // 配置使用地图单位，伤害检测转换为与 hitArea 一致的世界单位。
         const radius = this.damageRange * Math.abs(parent.worldScale.x);
         if (this.isAI) this.damageGrenadeTarget(playerMgr.playerComp, center, radius);

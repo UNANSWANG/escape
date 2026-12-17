@@ -164,9 +164,14 @@ export class role4 extends roleController {
     }
 
     private createFog(): void {
+        const bottom = this.gameComp?.gameUIBottom;
+        if (!bottom?.activeInHierarchy) {
+            this.clearGrenade();
+            return;
+        }
         const fog = instantiate(uiMgr.fogPrefab);
-        this.grenade.parent.addChild(fog);
-        fog.setPosition(this.flightTarget);
+        bottom.addChild(fog);
+        fog.setWorldPosition(this.grenade.worldPosition);
         // 每团烟雾独立记录持续时间和一次性清除效果，显示范围不改变预制体的进入区域。
         fog.getComponent(fogController).init(this.fogDuration);
         this.clearGrenade();

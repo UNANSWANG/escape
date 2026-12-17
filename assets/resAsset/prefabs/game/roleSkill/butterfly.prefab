@@ -62,7 +62,7 @@
   },
   {
     "__type__": "cc.Node",
-    "_name": "drone",
+    "_name": "animation",
     "_objFlags": 0,
     "__editorExtras__": {},
     "_parent": {
@@ -96,8 +96,8 @@
     },
     "_lscale": {
       "__type__": "cc.Vec3",
-      "x": 1,
-      "y": 1,
+      "x": 0.8,
+      "y": 0.8,
       "z": 1
     },
     "_mobility": 0,
@@ -124,22 +124,22 @@
     },
     "_contentSize": {
       "__type__": "cc.Size",
-      "width": 113,
-      "height": 99
+      "width": 118.75,
+      "height": 127.01000213623047
     },
     "_anchorPoint": {
       "__type__": "cc.Vec2",
-      "x": 0.5,
-      "y": 0.5
+      "x": 0.36774735300164474,
+      "y": 0.3567435683111923
     },
     "_id": ""
   },
   {
     "__type__": "cc.CompPrefabInfo",
-    "fileId": "e4KH1c2t9OipNzx5s7TNYY"
+    "fileId": "e26rLQEzNJFoNwulcsCGNs"
   },
   {
-    "__type__": "cc.Sprite",
+    "__type__": "sp.Skeleton",
     "_name": "",
     "_objFlags": 0,
     "__editorExtras__": {},
@@ -160,28 +160,28 @@
       "b": 255,
       "a": 255
     },
-    "_spriteFrame": {
-      "__uuid__": "fb36a20b-3bed-4313-ba8b-6f828da26cc0@f9941",
-      "__expectedType__": "cc.SpriteFrame"
+    "_skeletonData": {
+      "__uuid__": "97e61073-2af9-4ebe-bfc7-7a45008920a1",
+      "__expectedType__": "sp.SkeletonData"
     },
-    "_type": 0,
-    "_fillType": 0,
-    "_sizeMode": 1,
-    "_fillCenter": {
-      "__type__": "cc.Vec2",
-      "x": 0,
-      "y": 0
-    },
-    "_fillStart": 0,
-    "_fillRange": 0,
-    "_isTrimmedMode": true,
-    "_useGrayscale": false,
-    "_atlas": null,
+    "defaultSkin": "default",
+    "defaultAnimation": "heal_loop",
+    "_premultipliedAlpha": true,
+    "_timeScale": 1,
+    "_preCacheMode": 0,
+    "_cacheMode": 0,
+    "_sockets": [],
+    "_useTint": false,
+    "_debugMesh": false,
+    "_debugBones": false,
+    "_debugSlots": false,
+    "_enableBatch": false,
+    "loop": true,
     "_id": ""
   },
   {
     "__type__": "cc.CompPrefabInfo",
-    "fileId": "95qtzvLBxEJYh708hkmSV4"
+    "fileId": "0coNY4PjJPDaM83GgSCoif"
   },
   {
     "__type__": "cc.PrefabInfo",
@@ -191,7 +191,7 @@
     "asset": {
       "__id__": 0
     },
-    "fileId": "94OrA2IIZHXL6iHhm70/u+",
+    "fileId": "aa3+h2sTRMDZ/pG7xDbVBX",
     "instance": null,
     "targetOverrides": null,
     "nestedPrefabInstanceRoots": null

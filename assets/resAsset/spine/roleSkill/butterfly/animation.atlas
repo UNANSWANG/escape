@@ -1,0 +1,125 @@
+
+animation.png
+size: 512,512
+format: RGBA8888
+filter: Linear,Linear
+repeat: none
+0
+  rotate: false
+  xy: 79, 155
+  size: 32, 32
+  orig: 36, 36
+  offset: 2, 1
+  index: -1
+antenna_far
+  rotate: false
+  xy: 31, 204
+  size: 43, 21
+  orig: 47, 26
+  offset: 2, 3
+  index: -1
+antenna_near
+  rotate: false
+  xy: 31, 227
+  size: 60, 25
+  orig: 65, 31
+  offset: 2, 3
+  index: -1
+body
+  rotate: false
+  xy: 176, 265
+  size: 53, 71
+  orig: 60, 77
+  offset: 3, 3
+  index: -1
+lz (1)
+  rotate: false
+  xy: 488, 382
+  size: 21, 61
+  orig: 154, 154
+  offset: 68, 69
+  index: -1
+lz (2)
+  rotate: false
+  xy: 147, 190
+  size: 24, 62
+  orig: 154, 154
+  offset: 67, 69
+  index: -1
+lz (3)
+  rotate: false
+  xy: 93, 189
+  size: 27, 63
+  orig: 154, 154
+  offset: 65, 69
+  index: -1
+lz (4)
+  rotate: false
+  xy: 2, 195
+  size: 27, 57
+  orig: 154, 154
+  offset: 67, 74
+  index: -1
+lz (5)
+  rotate: false
+  xy: 176, 194
+  size: 28, 69
+  orig: 154, 154
+  offset: 66, 62
+  index: -1
+lz (6)
+  rotate: false
+  xy: 122, 185
+  size: 23, 67
+  orig: 154, 154
+  offset: 67, 63
+  index: -1
+lz (7)
+  rotate: false
+  xy: 488, 445
+  size: 22, 65
+  orig: 154, 154
+  offset: 66, 66
+  index: -1
+lz (8)
+  rotate: false
+  xy: 206, 186
+  size: 23, 77
+  orig: 154, 154
+  offset: 67, 55
+  index: -1
+wing_far_lower
+  rotate: false
+  xy: 2, 338
+  size: 228, 172
+  orig: 230, 178
+  offset: 0, 3
+  index: -1
+wing_far_upper
+  rotate: false
+  xy: 232, 261
+  size: 127, 249
+  orig: 130, 251
+  offset: 3, 2
+  index: -1
+wing_near_lower
+  rotate: false
+  xy: 2, 254
+  size: 172, 82
+  orig: 177, 89
+  offset: 3, 4
+  index: -1
+wing_near_upper
+  rotate: false
+  xy: 361, 261
+  size: 125, 249
+  orig: 130, 251
+  offset: 2, 2
+  index: -1
+wing_tail
+  rotate: false
+  xy: 2, 134
+  size: 75, 58
+  orig: 80, 62
+  offset: 2, 2
+  index: -1

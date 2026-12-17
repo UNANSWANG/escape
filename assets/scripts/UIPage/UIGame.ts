@@ -78,6 +78,9 @@ export class UIGame extends UIBase {
     gameUINode: Node;
 
     @property(Node)
+    gameUIBottom: Node;
+
+    @property(Node)
     shootBtn: Node;
 
     @property(Node)
@@ -864,6 +867,7 @@ export class UIGame extends UIBase {
 
         enemyMgr.clearSpatialIndex();
         ccTools.destroyAllChild(this.roleNode);
+        if (this.gameUIBottom?.isValid) ccTools.destroyAllChild(this.gameUIBottom);
         this.aiRoles.length = 0;
 
         playerMgr.clearPlayer();

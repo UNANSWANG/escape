@@ -1,4 +1,4 @@
-import { _decorator, instantiate, Node, UITransform, Vec3 } from 'cc';
+import { _decorator, instantiate, Node, sp, UITransform, Vec3 } from 'cc';
 import { roleController, roleType, skill2RemainEvent } from './roleController';
 import { uiMgr } from '../../manager/UIManager';
 import { gm } from '../../manager/gm';
@@ -34,6 +34,7 @@ export class role5 extends roleController {
     private dustFlights: { node: Node; effect: ButterflyEffect }[] = [];
     private dustTargetPos = new Vec3();
     private dustNextPos = new Vec3();
+    private bloodSkeleton: sp.Skeleton = null;
 
     initData(): void {
         super.initData();
@@ -85,6 +86,7 @@ export class role5 extends roleController {
 
     protected lateUpdate(dt: number): void {
         super.lateUpdate(dt);
+        if (this.bloodSkeleton?.node.active) this.bloodSkeleton.timeScale = gm.isGamePause ? 0 : 4;
         if (!this.butterflyNode && !this.dustFlights.length) return;
         const uiNode = this.gameComp?.gameUINode;
         const uiTransform = uiNode?.getComponent(UITransform);
@@ -172,6 +174,40 @@ export class role5 extends roleController {
         const overflow = Math.max(0, healAmount * this.healingEffectScale - Math.max(0, this.maxHp - this.hp));
         this.heal(healAmount);
         this.restoreDefense(overflow * effect.shieldPercent);
+        this.playBloodEffect();
+    }
+
+    private playBloodEffect(): void {
+        if (!this.topEffectNode?.activeInHierarchy || !uiMgr.bloodSkeletonData || !uiMgr.gameSpineItemPrefab) return;
+        if (!this.bloodSkeleton?.isValid) {
+            const node = instantiate(uiMgr.gameSpineItemPrefab);
+            const skeleton = node.getComponent(sp.Skeleton);
+            if (!skeleton) {
+                node.destroy();
+                return;
+            }
+            node.active = false;
+            node.layer = this.topEffectNode.layer;
+            node.setPosition(0, 23, 0);
+            node.setScale(1.5, 1.5, 1.5);
+            this.topEffectNode.addChild(node);
+            skeleton.premultipliedAlpha = false;
+            skeleton.skeletonData = uiMgr.bloodSkeletonData;
+            this.bloodSkeleton = skeleton;
+        }
+
+        const skeleton = this.bloodSkeleton;
+        skeleton.node.active = true;
+        skeleton.timeScale = 4;
+        skeleton.clearTrack(0);
+        const entry = skeleton.setAnimation(0, 'animation', false);
+        if (entry) {
+            skeleton.setTrackCompleteListener(entry, () => {
+                if (skeleton.isValid && skeleton.getCurrent(0) === entry) skeleton.node.active = false;
+            });
+        } else {
+            skeleton.node.active = false;
+        }
     }
 
     protected onDisable(): void {
@@ -190,6 +226,8 @@ export class role5 extends roleController {
             if (node.isValid) node.destroy();
         }
         this.dustFlights.length = 0;
+        if (this.bloodSkeleton?.isValid) this.bloodSkeleton.node.destroy();
+        this.bloodSkeleton = null;
     }
 
     private finishButterfly(): void {

@@ -1,4 +1,4 @@
-import { _decorator, AssetManager, Component, director, Director, instantiate, Node, Prefab, Sprite, tween, UITransform, Vec3 } from 'cc';
+import { _decorator, AssetManager, Component, director, Director, instantiate, Node, Prefab, sp, Sprite, tween, UITransform, Vec3 } from 'cc';
 import { UIBase } from '../UIPage/UIBase';
 import { UIBackpack } from '../UIPage/UIBackpack';
 import { animationItemPath, audioPath, gamePath, getRoleResourceId, imgPath, ItemPath, mapList, spinePath, UIPath } from './pathConfig';
@@ -68,6 +68,7 @@ export class UIManager {
     dronePrefab: Prefab = null;
     butterflyPrefab: Prefab = null;
     dustPrefab: Prefab = null;
+    bloodSkeletonData: sp.SkeletonData = null;
     /**role4 烟雾弹落地后生成的烟雾。 */
     fogPrefab: Prefab = null;
     /**角色 3、4 共用的投掷范围和落点范围指示器。 */
@@ -434,6 +435,7 @@ export class UIManager {
             tasks.push(
                 () => this.preLoadPrefab(ItemPath.butterfly).then(prefab => this.butterflyPrefab = prefab),
                 () => this.preLoadPrefab(ItemPath.dust).then(prefab => this.dustPrefab = prefab),
+                () => ccResTools.loadSpine(this.resBundle, spinePath.blood).then(data => this.bloodSkeletonData = data),
             );
         }
         if (roles.has(3) || roles.has(4)) {

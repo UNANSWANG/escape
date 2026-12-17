@@ -11,6 +11,7 @@ import { ccTools } from '../extention/generalTools';
 import { playerMgr } from '../manager/playerManager';
 import { CameraController } from '../controller/CameraController';
 import { enemyMgr } from '../manager/enemyManager';
+import { smokeMgr } from '../manager/smokeManager';
 import { audioMgr } from '../manager/audioManager';
 import { roleAnimName, roleController, skill2RemainEvent } from '../controller/role/roleController';
 import { grenadeStateEvent, role3 } from '../controller/role/role3';
@@ -1005,20 +1006,20 @@ export class UIGame extends UIBase {
     /**玩家和 NPC 分别根据自身所在的透视区域更新透明度。 */
     private updateRolePerspectives() {
         this.updateShelterVisibility();
-        this.updateRolePerspective(playerMgr.player);
+        this.updateRolePerspective(playerMgr.player, playerMgr.playerComp?.hitArea);
         for (const ai of this.aiRoles) {
-            this.updateRolePerspective(ai.node, this.isRoleHiddenByShelter(ai.node));
+            this.updateRolePerspective(ai.node, ai.hitArea, this.isRoleHiddenByShelter(ai.node));
         }
         for (const soldier of enemyMgr.soldiersArr) {
-            this.updateRolePerspective(soldier?.node, this.isRoleHiddenByShelter(soldier?.node));
+            this.updateRolePerspective(soldier?.node, soldier?.hitArea, this.isRoleHiddenByShelter(soldier?.node));
         }
         for (const boss of enemyMgr.bossesArr) {
-            this.updateRolePerspective(boss?.node);
+            this.updateRolePerspective(boss?.node, boss?.hitArea);
         }
     }
 
     /**角色进入任意透视区域时半透明，离开所有区域后恢复不透明。 */
-    private updateRolePerspective(roleNode: Node, isHidden = false) {
+    private updateRolePerspective(roleNode: Node, hitArea: UITransform, isHidden = false) {
         if (!roleNode?.isValid) return;
         // 下机期间透明度由开场补间管理，避免透视逻辑提前显示人物。
         if (this.isOpening && roleNode === playerMgr.player) return;
@@ -1043,7 +1044,7 @@ export class UIGame extends UIBase {
                 }
             }
         }
-        const targetOpacity = isInside ? 120 : 255;
+        const targetOpacity = isInside || smokeMgr.intersectsArea(hitArea) ? 120 : 255;
         if (opacity.opacity !== targetOpacity) opacity.opacity = targetOpacity;
     }
 

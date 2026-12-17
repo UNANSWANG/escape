@@ -12715,6 +12715,9 @@
     "setBtn": {
       "__id__": 39
     },
+    "gameUIBottom": {
+      "__id__": 12
+    },
     "roleNode": {
       "__id__": 16
     },

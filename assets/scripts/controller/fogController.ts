@@ -58,7 +58,7 @@ export class fogController extends Component {
         if (this.phase === 'starting') {
             this.phase = 'active';
             this.playClip(1);
-            smokeMgr.areas.add(this.checkPlayer);
+            smokeMgr.areas.set(this.checkPlayer, this.area);
             smokeMgr.invalidate();
             // 开始生效时玩家已在范围内，也视为首次进入。
             void smokeMgr.isPlayerHidden;

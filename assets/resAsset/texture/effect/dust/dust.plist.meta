@@ -9,10 +9,10 @@
   ],
   "subMetas": {},
   "userData": {
-    "totalParticles": 200,
-    "life": 0.2,
-    "lifeVar": 0.5,
-    "emissionRate": 100,
+    "totalParticles": 28,
+    "life": 0.3,
+    "lifeVar": 0.03,
+    "emissionRate": 72,
     "duration": -1,
     "srcBlendFactor": 2,
     "dstBlendFactor": 1,
@@ -48,9 +48,9 @@
         "3": 0
       }
     },
-    "startSize": 3,
-    "startSizeVar": 50,
-    "endSize": 30,
+    "startSize": 32,
+    "startSizeVar": 3,
+    "endSize": 0,
     "endSizeVar": 0,
     "positionType": 1,
     "sourcePos": {
@@ -58,26 +58,26 @@
       "y": 0
     },
     "posVar": {
-      "x": 7,
-      "y": 7
+      "x": 6,
+      "y": 6
     },
     "angle": 360,
     "angleVar": 360,
-    "startSpin": -47,
+    "startSpin": 0,
     "startSpinVar": 0,
-    "endSpin": -47,
-    "endSpinVar": -142,
+    "endSpin": 0,
+    "endSpinVar": 0,
     "emitterMode": 0,
     "gravity": {
-      "x": 0.25,
-      "y": 0.86
+      "x": 0,
+      "y": 0
     },
-    "speed": 0,
-    "speedVar": 190,
-    "radialAccel": -650,
-    "radialAccelVar": 65,
-    "tangentialAccel": -92,
-    "tangentialAccelVar": 65,
+    "speed": 5,
+    "speedVar": 2,
+    "radialAccel": 0,
+    "radialAccelVar": 0,
+    "tangentialAccel": 0,
+    "tangentialAccelVar": 0,
     "rotationIsDir": false,
     "startRadius": 0,
     "startRadiusVar": 0,

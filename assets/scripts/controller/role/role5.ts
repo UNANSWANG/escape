@@ -20,7 +20,7 @@ export class role5 extends roleController {
     butterflyFollowDelay = 0.2;
 
     /**dust 在 topEffectNode 局部坐标系中的飞行速度，单位为坐标单位/秒。 */
-    dustMoveSpeed = 100;
+    dustMoveSpeed = 150;
 
     private butterflyNode: Node = null;
     private butterflyAnim: Node = null;

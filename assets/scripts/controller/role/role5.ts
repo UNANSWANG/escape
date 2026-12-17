@@ -23,6 +23,8 @@ export class role5 extends roleController {
     dustMoveSpeed = 100;
 
     private butterflyNode: Node = null;
+    private butterflyAnim: Node = null;
+    private butterflyFacing = 1;
     private butterflyRemainTime = 0;
     private butterflyDuration = 0;
     private butterflyTickTime = 0;
@@ -70,6 +72,8 @@ export class role5 extends roleController {
         this.butterflyDuration = duration;
         this.butterflyTickTime = 0;
         this.butterflyNode = instantiate(uiMgr.butterflyPrefab);
+        this.butterflyAnim = this.butterflyNode.getChildByName('anim');
+        this.butterflyFacing = 1;
         this.gameComp.gameUINode.addChild(this.butterflyNode);
         this.butterflyNode.layer = this.gameComp.gameUINode.layer;
         this.getButterflyTargetPosition(uiTransform);
@@ -101,7 +105,16 @@ export class role5 extends roleController {
         const elapsed = Math.min(dt, this.butterflyRemainTime);
         this.getButterflyTargetPosition(uiTransform);
         const followRatio = this.butterflyFollowDelay > 0 ? 1 - Math.exp(-elapsed / this.butterflyFollowDelay) : 1;
-        Vec3.lerp(this.butterflyNextPos, this.butterflyNode.position, this.butterflyTargetPos, followRatio);
+        const position = this.butterflyNode.position;
+        Vec3.lerp(this.butterflyNextPos, position, this.butterflyTargetPos, followRatio);
+        const moveX = this.butterflyNextPos.x - position.x;
+        // 忽略跟随逐渐停稳时的微小位移。
+        const isTurning = this.butterflyFacing === 1 ? moveX > 0.001 : moveX < -0.001;
+        if (isTurning && this.butterflyAnim?.isValid) {
+            this.butterflyFacing = -this.butterflyFacing;
+            const { y, z } = this.butterflyAnim.scale;
+            this.butterflyAnim.setScale(this.butterflyFacing, y, z);
+        }
         this.butterflyNode.setPosition(this.butterflyNextPos);
         this.butterflyTickTime += elapsed;
         this.butterflyRemainTime = Math.max(0, this.butterflyRemainTime - elapsed);
@@ -183,6 +196,7 @@ export class role5 extends roleController {
         const wasActive = !!this.butterflyNode || this.butterflyRemainTime > 0;
         if (this.butterflyNode?.isValid) this.butterflyNode.destroy();
         this.butterflyNode = null;
+        this.butterflyAnim = null;
         this.butterflyRemainTime = 0;
         this.butterflyTickTime = 0;
         if (wasActive) this.emitSkillProgress(skill2RemainEvent, 0, false, this.butterflyDuration);

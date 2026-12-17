@@ -193,6 +193,7 @@ export class UIGame extends UIBase {
     private isManualAimControlling = false;
     /**距离下一发子弹的剩余冷却时间（秒） */
     private shootCooldownRemaining = 0;
+    private lastGunSlotIndex = -1;
     /**换弹按钮遮罩。 */
     private reloadMask: Sprite = null;
     /** 当前绑定 reload-start 事件的枪械节点。 */
@@ -1655,6 +1656,8 @@ export class UIGame extends UIBase {
         roleComp.node.on(skill2RemainEvent, this.updateSkill2Progress, this);
         roleComp.node.on(grenadeStateEvent, this.updateGrenadeButton, this);
         roleComp.init(this, pData.roleId, 0);
+        this.lastGunSlotIndex = -1;
+        this.refreshKnifeBtnIcon(roleComp.currentWeaponSlotIndex);
         this.refreshWeaponNames();
         this.refreshWeaponNums();
         this.bindCurrentGunReloadEvent();
@@ -2580,7 +2583,13 @@ export class UIGame extends UIBase {
     private switchWeapon(slotIndex: number) {
         if (this.isOpening) return;
         const roleComp = playerMgr.playerComp;
-        if (!roleComp?.equipWeapon(slotIndex)) return;
+        if (!roleComp) return;
+        const previousSlotIndex = roleComp.currentWeaponSlotIndex;
+        if (!roleComp.equipWeapon(slotIndex)) return;
+        if (slotIndex === 2 && (previousSlotIndex === 0 || previousSlotIndex === 1)) {
+            this.lastGunSlotIndex = previousSlotIndex;
+        }
+        this.refreshKnifeBtnIcon(slotIndex);
         this.shootCooldownRemaining = 0;
         if (this.isAttacking()) {
             // 枪械立即重算到目标的朝向和角度；刀会保留 equipWeapon 中同步的默认姿态。
@@ -2595,6 +2604,11 @@ export class UIGame extends UIBase {
         }
         this.bindCurrentGunReloadEvent();
         roleComp.onCurrentWeaponEquipped();
+    }
+
+    private refreshKnifeBtnIcon(slotIndex: number) {
+        const img = this.knifeBtn.getChildByName('img');
+        if (img) ccTools.showChildByIdx(img, slotIndex < 0 ? -1 : Number(slotIndex === 2));
     }
 
     /**供角色技能查询：使用与每帧移动相同的状态，避免输入来源标记不同步时误判。 */
@@ -2691,7 +2705,7 @@ export class UIGame extends UIBase {
                 this.switchWeapon(1);
                 break;
             case KeyCode.DIGIT_3:
-                this.switchWeapon(2);
+                this.clickKnifeBtn();
                 break;
             case KeyCode.DIGIT_4:
                 this.clickDrugBtn(false);
@@ -2978,9 +2992,18 @@ export class UIGame extends UIBase {
         }
     }
 
-    /**点击刀按钮 */
+    /**在近战武器和上一个枪械槽位之间切换。 */
     clickKnifeBtn() {
-        this.switchWeapon(2);
+        const roleComp = playerMgr.playerComp;
+        const slotIndex = roleComp?.currentWeaponSlotIndex;
+        if (slotIndex === 0 || slotIndex === 1) {
+            this.switchWeapon(2);
+        } else if (slotIndex === 2) {
+            const gunSlotIndex = [this.lastGunSlotIndex, 0, 1]
+                .find((index) => roleComp.getWeaponController(index));
+            if (gunSlotIndex === undefined) return;
+            this.switchWeapon(gunSlotIndex);
+        }
     }
 
     /**点击背包按钮 */

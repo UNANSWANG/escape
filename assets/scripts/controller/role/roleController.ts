@@ -283,6 +283,10 @@ export class roleController extends Component {
         return this.currentWeaponComp;
     }
 
+    get currentWeaponSlotIndex() {
+        return this.currentWeaponComp ? this.weaponComps.indexOf(this.currentWeaponComp) : -1;
+    }
+
     /**获取指定装备槽位的武器控制器。 */
     getWeaponController(slotIndex: number) {
         return this.weaponComps[slotIndex] ?? null;

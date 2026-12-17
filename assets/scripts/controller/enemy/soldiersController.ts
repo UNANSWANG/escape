@@ -22,10 +22,10 @@ const { ccclass, property } = _decorator;
 enum enemyAnim {
     /**静止 */
     idle = "idle",
-    /**攻击 */
-    attack = "attack",
     /**移动 */
     move = "move",
+    /**死亡 */
+    die = "die",
 }
 
 /**巡逻阶段。 */
@@ -678,12 +678,12 @@ export class soldiersController extends Component {
         const finish = () => {
             if (this.isValid && this.hp <= 0) this.node.active = false;
         };
-        if (!this.roleAnim?.skeletonData || !this.roleAnim.findAnimation('die')) {
+        if (!this.roleAnim?.skeletonData || !this.roleAnim.findAnimation(enemyAnim.die)) {
             finish();
             return;
         }
         this.roleAnim.timeScale = 1;
-        const entry = this.roleAnim.setAnimation(0, 'die', false);
+        const entry = this.roleAnim.setAnimation(0, enemyAnim.die, false);
         this.roleAnim.setTrackCompleteListener(entry, finish);
     }
 

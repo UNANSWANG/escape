@@ -1,55 +1,48 @@
 
 animation.png
-size: 1024,1024
+size: 512,512
 format: RGBA8888
 filter: Linear,Linear
 repeat: none
 L-leg
   rotate: false
-  xy: 821, 825
-  size: 139, 135
-  orig: 140, 135
+  xy: 315, 183
+  size: 77, 75
+  orig: 78, 75
   offset: 1, 0
   index: -1
 R-leg
   rotate: false
-  xy: 821, 693
-  size: 133, 130
-  orig: 133, 131
+  xy: 394, 186
+  size: 74, 72
+  orig: 74, 73
   offset: 0, 0
   index: -1
 biaoqing1
   rotate: false
-  xy: 564, 495
-  size: 309, 140
-  orig: 309, 142
+  xy: 315, 260
+  size: 172, 78
+  orig: 172, 79
   offset: 0, 1
   index: -1
 body
   rotate: false
-  xy: 564, 695
-  size: 255, 265
-  orig: 256, 265
-  offset: 1, 0
+  xy: 315, 340
+  size: 142, 147
+  orig: 142, 147
+  offset: 0, 0
   index: -1
 body2
   rotate: false
-  xy: 564, 637
-  size: 238, 56
-  orig: 239, 57
-  offset: 0, 1
+  xy: 2, 163
+  size: 132, 32
+  orig: 133, 32
+  offset: 0, 0
   index: -1
 head
   rotate: false
-  xy: 2, 439
-  size: 560, 521
-  orig: 562, 522
-  offset: 1, 1
-  index: -1
-yy
-  rotate: false
-  xy: 564, 379
-  size: 338, 114
-  orig: 338, 114
+  xy: 2, 197
+  size: 311, 290
+  orig: 312, 290
   offset: 0, 0
   index: -1

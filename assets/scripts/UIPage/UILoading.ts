@@ -120,6 +120,11 @@ export class UILoading extends Component {
                 audioMgr.initStorageData();
                 this.initStorageData();
                 this.initSDK();
+                if (ccStorageTools.getNumberData(SaveKey.gameGuide) !== 1) {
+                    void this.preLoadGuideFixedResources(bundleReady).catch(error => {
+                        console.warn('首局固定资源提前加载失败，准备引导时将重试', error);
+                    });
+                }
             })(),
         ]);
 
@@ -168,6 +173,17 @@ export class UILoading extends Component {
         this.tableComplete = true;
         this.startGuidePreload();
         this.checkLoadComplete();
+    }
+
+    /**确认进入引导后，在读表期间提前加载首局固定资源。 */
+    private async preLoadGuideFixedResources(bundleReady: Promise<void>) {
+        await Promise.all([
+            uiMgr.preLoadMap(0),
+            bundleReady.then(() => Promise.all([
+                uiMgr.preLoadGame(),
+                uiMgr.preLoadPage(UIPath.UIGameGuide),
+            ])),
+        ]);
     }
 
     /**配置表和登录完成后立即准备首局资源，与启动界面资源并行。 */

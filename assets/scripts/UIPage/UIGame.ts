@@ -280,6 +280,8 @@ export class UIGame extends UIBase {
     /**撤离演出在战斗暂停期间继续播放。 */
     private isEvacuating = false;
     private openingHelicopter: Node = null;
+    private openingEnemySources: IterableIterator<Prefab | Node> = null;
+    private readonly openingEnemies = new Map<Prefab | Node, Node[]>();
     private openingSkeleton: sp.Skeleton = null;
     private openingTweens: Tween<any>[] = [];
     /**倒计时从屏幕中央移入常驻位置的补间。 */
@@ -411,6 +413,15 @@ export class UIGame extends UIBase {
         }
 
         this.initData();
+        if (this.isGuideLevel) {
+            this.scheduleOnce(() => {
+                void this.initSmallMap(version).catch(error => {
+                    if (version === this.openVersion) {
+                        console.warn('引导小地图加载失败', error);
+                    }
+                });
+            }, 0);
+        }
         void uiMgr.preLoadInGamePages(this, this.isGuideLevel);
     }
 
@@ -439,12 +450,15 @@ export class UIGame extends UIBase {
         this.mapNode = map;
         pData.mapHalfSize = new Vec2(bg.width / 2, bg.height / 2);
         this.gameCameraComp?.setMapBounds(bg.getBoundingBoxToWorld());
-        await this.initSmallMap(version);
+        if (ccStorageTools.getNumberData(SaveKey.gameGuide) === 1) {
+            await this.initSmallMap(version);
+        }
         return true;
     }
 
     /**在游戏界面的地图遮罩中创建唯一的小地图。 */
     private async initSmallMap(version: number): Promise<void> {
+        if (version !== this.openVersion || !this.node.activeInHierarchy) return;
         const mapMask = this.smallMapNode?.getChildByName('mapMask');
         const mapIdx = pData.selectMapData[0];
         if (!mapMask || !Number.isInteger(mapIdx) || mapIdx < 0) return;
@@ -625,6 +639,10 @@ export class UIGame extends UIBase {
         this.updateContainerOpenButton(this.getPlayerInteractionBounds());
 
         this.playOpening();
+        if (this.isGuideLevel && this.isOpening) {
+            this.openingEnemySources = this.getOpeningEnemySources();
+            this.schedule(this.prepareNextOpeningEnemy);
+        }
 
         const [mapIdx, difficultyType] = pData.selectMapData;
         const bossId = mapConfig.getMapData(mapIdx, difficultyType)?.bossId;
@@ -841,6 +859,7 @@ export class UIGame extends UIBase {
         audioMgr.stopWalkEffect();
         this.clearBossHpBar();
         this.unscheduleAllCallbacks();
+        this.clearOpeningEnemies();
         this.clearOpening();
         this.clearTimeShowAnimation();
         playerMgr.cameraFollow = false;
@@ -1619,6 +1638,7 @@ export class UIGame extends UIBase {
 
     /**落地后再创建敌人，开场期间既不显示也不运行 AI。 */
     private finishOpening() {
+        this.unschedule(this.prepareNextOpeningEnemy);
         this.isOpening = false;
         this.setGameControlsVisible(true);
         this.playTimeShowAnimation();
@@ -1629,6 +1649,7 @@ export class UIGame extends UIBase {
         this.initAI();
         this.initSoldier();
         this.initBoss();
+        this.clearOpeningEnemies();
         if (this.isGuideLevel) {
             this.showGuidePrompt('新手引导：击败BOSS');
             this.showLeaveGuide(enemyMgr.bossesArr[0]?.node ?? null);
@@ -1687,6 +1708,64 @@ export class UIGame extends UIBase {
         this.skillEventRoleNode = null;
     }
 
+    /**开场期间逐帧复制敌人节点，挂入场景后再执行组件初始化。 */
+    private *getOpeningEnemySources(): IterableIterator<Prefab | Node> {
+        if (uiMgr.rolePrefab) {
+            for (const agent of playerMgr.matchedAIRoles) {
+                if (agent) yield uiMgr.rolePrefab;
+            }
+        }
+
+        const soldiersList = this.mapNode?.getChildByName('soldiersList');
+        if (uiMgr.soldierPrefab && soldiersList) {
+            for (let index = 0; index < soldiersList.children.length; index++) {
+                yield uiMgr.soldierPrefab;
+            }
+        }
+
+        const bossList = this.mapNode?.getChildByName('bossList');
+        for (const template of bossList?.children ?? []) {
+            if (template.active && template.getComponent(bossBaseController)) {
+                yield template;
+            }
+        }
+    }
+
+    private prepareNextOpeningEnemy() {
+        const next = this.openingEnemySources.next();
+        if (next.done) {
+            this.unschedule(this.prepareNextOpeningEnemy);
+            this.openingEnemySources = null;
+            return;
+        }
+
+        const source = next.value;
+        const enemyNode = instantiate(source) as Node;
+        let nodes = this.openingEnemies.get(source);
+        if (!nodes) {
+            nodes = [];
+            this.openingEnemies.set(source, nodes);
+        }
+        nodes.push(enemyNode);
+    }
+
+    /**优先取开场已准备的节点，提前落地时即时补齐。 */
+    private takeOpeningEnemy(source: Prefab | Node): Node {
+        const enemyNode = this.openingEnemies.get(source)?.pop();
+        if (enemyNode) return enemyNode;
+        return instantiate(source) as Node;
+    }
+
+    private clearOpeningEnemies() {
+        this.openingEnemySources = null;
+        for (const nodes of this.openingEnemies.values()) {
+            for (const node of nodes) {
+                node.destroy();
+            }
+        }
+        this.openingEnemies.clear();
+    }
+
     private initAI() {
         const [mapIdx, difficultyType] = pData.selectMapData;
         const gameNumber = Number(mapConfig.getMapData(mapIdx, difficultyType)?.gameNumber);
@@ -1713,7 +1792,7 @@ export class UIGame extends UIBase {
             if (!availablePoints.length) availablePoints.push(...bornPoints);
             const pointIndex = Math.floor(Math.random() * availablePoints.length);
             const bornPoint = availablePoints.splice(pointIndex, 1)[0];
-            const aiNode = instantiate(uiMgr.rolePrefab);
+            const aiNode = this.takeOpeningEnemy(uiMgr.rolePrefab);
             aiNode.name = `ai_${index + 1}`;
             this.roleNode.addChild(aiNode);
             aiNode.setWorldPosition(bornPoint.worldPosition);
@@ -1761,7 +1840,7 @@ export class UIGame extends UIBase {
         for (const spawnNode of soldiersList.children) {
             const data = spawnNode.getComponent(soldiersData);
             const soldierId = enemyMgr.soldierId++;
-            const soldierNode = instantiate(uiMgr.soldierPrefab);
+            const soldierNode = this.takeOpeningEnemy(uiMgr.soldierPrefab);
             this.roleNode.addChild(soldierNode);
             soldierNode.setWorldPosition(spawnNode.worldPosition);
             this.keepNodeInsideMap(soldierNode);
@@ -1782,7 +1861,7 @@ export class UIGame extends UIBase {
         bossList.active = false;
         for (const template of bossList.children) {
             if (!template.active || !template.getComponent(bossBaseController)) continue;
-            const bossNode = instantiate(template);
+            const bossNode = this.takeOpeningEnemy(template);
             this.roleNode.addChild(bossNode);
             bossNode.setWorldPosition(template.worldPosition);
             this.keepNodeInsideMap(bossNode);

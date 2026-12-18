@@ -522,7 +522,7 @@ export class UIManager {
         await Promise.all([
             this.preLoadGame(),
             this.preLoadMap(mapIndex),
-            this.preLoadSmallMap(mapIndex),
+            ...(enterGuideGame ? [] : [this.preLoadSmallMap(mapIndex)]),
             this.preLoadRoundAppearance(mapIndex, agents),
             ...(enterGuideGame || memoryPolicy.lowMemory ? [] : [audioMgr.preloadAudio(this.resBundle)]),
         ]);

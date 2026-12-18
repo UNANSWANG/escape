@@ -42,11 +42,11 @@
         "trimThreshold": 1,
         "rotated": false,
         "offsetX": -2,
-        "offsetY": 3,
+        "offsetY": 3.5,
         "trimX": 4,
         "trimY": 1,
         "width": 149,
-        "height": 154,
+        "height": 153,
         "rawWidth": 161,
         "rawHeight": 162,
         "borderTop": 0,
@@ -61,16 +61,16 @@
         "vertices": {
           "rawPosition": [
             -74.5,
-            -77,
+            -76.5,
             0,
             74.5,
-            -77,
+            -76.5,
             0,
             -74.5,
-            77,
+            76.5,
             0,
             74.5,
-            77,
+            76.5,
             0
           ],
           "indexes": [
@@ -87,15 +87,15 @@
             153,
             161,
             4,
-            7,
+            8,
             153,
-            7
+            8
           ],
           "nuv": [
             0.024844720496894408,
-            0.043209876543209874,
+            0.04938271604938271,
             0.9503105590062112,
-            0.043209876543209874,
+            0.04938271604938271,
             0.024844720496894408,
             0.9938271604938271,
             0.9503105590062112,
@@ -103,12 +103,12 @@
           ],
           "minPos": [
             -74.5,
-            -77,
+            -76.5,
             0
           ],
           "maxPos": [
             74.5,
-            77,
+            76.5,
             0
           ]
         },
@@ -129,6 +129,10 @@
     "type": "sprite-frame",
     "fixAlphaTransparencyArtifacts": false,
     "hasAlpha": true,
-    "redirect": "b85255c7-1020-4b89-9473-f4a25890c99f@6c48a"
+    "redirect": "b85255c7-1020-4b89-9473-f4a25890c99f@6c48a",
+    "compressSettings": {
+      "useCompressTexture": true,
+      "presetId": "60ZiqfUpZLWYVoaiuYJMD0"
+    }
   }
 }

@@ -41,12 +41,12 @@
       "userData": {
         "trimThreshold": 1,
         "rotated": false,
-        "offsetX": 0,
-        "offsetY": 0,
+        "offsetX": -0.5,
+        "offsetY": -0.5,
         "trimX": 0,
-        "trimY": 0,
-        "width": 163,
-        "height": 187,
+        "trimY": 1,
+        "width": 162,
+        "height": 186,
         "rawWidth": 163,
         "rawHeight": 187,
         "borderTop": 0,
@@ -60,17 +60,17 @@
         "meshType": 0,
         "vertices": {
           "rawPosition": [
-            -81.5,
-            -93.5,
+            -81,
+            -93,
             0,
-            81.5,
-            -93.5,
+            81,
+            -93,
             0,
-            -81.5,
-            93.5,
+            -81,
+            93,
             0,
-            81.5,
-            93.5,
+            81,
+            93,
             0
           ],
           "indexes": [
@@ -83,32 +83,32 @@
           ],
           "uv": [
             0,
-            187,
-            163,
-            187,
+            186,
+            162,
+            186,
             0,
             0,
-            163,
+            162,
             0
           ],
           "nuv": [
             0,
             0,
-            1,
+            0.9938650306748467,
             0,
             0,
-            1,
-            1,
-            1
+            0.9946524064171123,
+            0.9938650306748467,
+            0.9946524064171123
           ],
           "minPos": [
-            -81.5,
-            -93.5,
+            -81,
+            -93,
             0
           ],
           "maxPos": [
-            81.5,
-            93.5,
+            81,
+            93,
             0
           ]
         },
@@ -129,6 +129,10 @@
     "type": "sprite-frame",
     "fixAlphaTransparencyArtifacts": false,
     "hasAlpha": true,
-    "redirect": "abdd5d78-715e-4eaf-a232-82f41d1a093e@6c48a"
+    "redirect": "abdd5d78-715e-4eaf-a232-82f41d1a093e@6c48a",
+    "compressSettings": {
+      "useCompressTexture": true,
+      "presetId": "60ZiqfUpZLWYVoaiuYJMD0"
+    }
   }
 }

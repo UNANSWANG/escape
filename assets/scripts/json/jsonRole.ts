@@ -54,6 +54,8 @@ export interface JsonRoleData {
     name: string;
     /**是否为初始皮肤 */
     isDefault: number;
+    /**是否未开放 */
+    isUnlock: number;
     /**解锁金币 */
     unlockGold: number;
     /**类型 */

@@ -115,13 +115,16 @@ export class UIRoleStore extends UIBase {
         const refreshId = ++this.roleAvatarRefreshId;
         this.selectedRole = null;
         this.refreshUseButton();
+        if (this.upgradeBtn) this.upgradeBtn.active = false;
         this.roleAvatarItems = [];
         this.clickPageTab(this.selectedPageIndex);
         this.refreshRoleSwitchButtons();
         ccTools.destroyAllChild(this.roleAvatarContent);
         const roles = (roleConfig.roleAllData ?? []).filter((role) =>
-            this.selectedRoleType === -1 || role.type === this.selectedRoleType);
+            role.isUnlock !== 1 && role.unlockGold !== 1 &&
+            (this.selectedRoleType === -1 || role.type === this.selectedRoleType));
         if (roles.length === 0) {
+            if (this.roleShow) this.roleShow.node.active = false;
             return;
         }
 
@@ -330,7 +333,7 @@ export class UIRoleStore extends UIBase {
     private setDetailPage(index: number) {
         this.selectedPageIndex = index;
         this.pageList.forEach((pageNode, pageIndex) => {
-            pageNode.active = pageIndex === index;
+            pageNode.active = !!this.selectedRole && pageIndex === index;
         });
         this.tabList.forEach((tabNode, tabIndex) => {
             const selectNode = tabNode.getChildByName("select");
@@ -385,7 +388,10 @@ export class UIRoleStore extends UIBase {
             return;
         }
         this.selectedRole = selectedItem.roleData;
-        this.roleShow?.setPreviewRoleId(this.selectedRole.roleId);
+        if (this.roleShow) {
+            this.roleShow.setPreviewRoleId(this.selectedRole.roleId);
+            this.roleShow.node.active = true;
+        }
         this.refreshUseButton();
         this.roleAvatarItems.forEach((item) => item.setSelected(item === selectedItem));
         this.clickPageTab(this.selectedPageIndex);

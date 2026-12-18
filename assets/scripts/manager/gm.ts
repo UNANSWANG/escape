@@ -32,6 +32,8 @@ export class gm extends Component {
     static isGamePause: boolean = false;
     /**是否白名单 */
     static isWhiteList: boolean = false;
+    /**版本号 */
+    static version: string = "1.0";
 
     static Event: EventTarget;
     protected onLoad(): void {

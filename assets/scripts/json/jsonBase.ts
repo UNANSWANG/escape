@@ -49,7 +49,10 @@ export class jsonBase {
     private async fetchTableData(bundleReady: Promise<void>): Promise<any[]> {
         if (this.tableUrl1 && ccStorageTools.getNumberData(SaveKey.useLocalTable) !== 1) {
             const sources = [this.tableUrl1, this.tableUrl2].filter(Boolean);
-            const tables = await Promise.all(sources.map(url => ccResTools.loadJsonByUrl(url)));
+            const tables = await Promise.all(sources.map(url => {
+                const versionedUrl = url.replace(/^([^?#]+)\.json(?=[?#]|$)/, (_, path) => `${path}${gm.version}.json`);
+                return ccResTools.loadJsonByUrl(versionedUrl);
+            }));
             return tables.reduce<any[]>((rows, table) => rows.concat(this.normalizeRemoteData(table)), []);
         }
         await bundleReady;

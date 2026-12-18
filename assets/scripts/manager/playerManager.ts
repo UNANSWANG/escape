@@ -13,30 +13,46 @@ export class playerManager {
 
     /**普通匹配和首次引导共用阵容生成，人数包含玩家。 */
     prepareMatch(mapIdx: number, difficultyType: number, count: number): number {
-        const nicknamePool = Array.from(new Set(
-            (nicknameConfig.roleNicknameAllData || [])
-                .map(data => data.nickname?.trim())
-                .filter(nickname => !!nickname && nickname !== '你')
-        ));
+        //去掉空昵称、重复昵称和玩家专用的昵称
+        const nicknameData = nicknameConfig.roleNicknameAllData || [];
+        const nicknameSet = new Set<string>();
+        nicknameData.forEach(data => {
+            const nickname = data.nickname?.trim();
+            if (nickname && nickname !== '你') {
+                nicknameSet.add(nickname);
+            }
+        });
+        const nicknamePool = Array.from(nicknameSet);
         ccTools.shuffleArray(nicknamePool);
-        const itemCount = Number.isFinite(count) ? Math.max(1, Math.floor(count)) : 6;
+
+        const playerCount = Number.isFinite(count) ? Math.max(1, Math.floor(count)) : 6;
+        const aiCount = playerCount - 1;
         this.matchedAIRoles = [];
-        const rawTypes: unknown = mapConfig.getMapData(mapIdx, difficultyType)?.agentList;
+        const mapData = mapConfig.getMapData(mapIdx, difficultyType);
+        const agentList: unknown = mapData?.agentList;
         let agentTypes: number[] = [];
         try {
-            const parsed: unknown = typeof rawTypes === 'string' ? JSON.parse(rawTypes) : rawTypes;
-            if (Array.isArray(parsed)) agentTypes = parsed.filter(value => Number.isInteger(value));
+            //agentList 可能是数组，也可能是表格里的 JSON 字符串
+            let types = agentList;
+            if (typeof agentList === 'string') {
+                types = JSON.parse(agentList);
+            }
+            if (Array.isArray(types)) {
+                agentTypes = types.filter(value => Number.isInteger(value));
+            }
         } catch {
-            console.warn('地图 agentList 配置格式错误', rawTypes);
+            console.warn('地图 agentList 配置格式错误', agentList);
         }
-        this.matchedAIRoles = agentRoleConfig.randomRoles(agentTypes, itemCount - 1).map((data, index) => ({
+
+        const matchedRoles = agentRoleConfig.randomRoles(agentTypes, aiCount);
+        this.matchedAIRoles = matchedRoles.map((data, index) => ({
             ...data,
             nickname: nicknamePool.pop() || `玩家${index + 1}`,
         }));
-        if (this.matchedAIRoles.length !== itemCount - 1) {
+        if (this.matchedAIRoles.length !== aiCount) {
             throw new Error('agentRole 表中没有符合地图 agentList 的 AI 配置');
         }
-        return itemCount;
+        return playerCount;
     }
 
     /**玩家节点 */

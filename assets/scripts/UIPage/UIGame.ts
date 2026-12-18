@@ -1,4 +1,4 @@
-import { _decorator, AnimationClip, Camera, Canvas, Color, EventKeyboard, EventTouch, Input, input, instantiate, KeyCode, Label, Layout, Node, UITransform, Vec2, Vec3, NodeEventType, director, TiledMap, TiledObjectGroup, Sprite, Tween, UIOpacity, tween, sp, view, Size, PolygonCollider2D, Rect } from 'cc';
+import { _decorator, AnimationClip, Camera, Canvas, Color, EventKeyboard, EventTouch, Input, input, instantiate, KeyCode, Label, Layout, Node, UITransform, Vec2, Vec3, NodeEventType, director, TiledMap, TiledObjectGroup, Sprite, Tween, UIOpacity, tween, sp, view, Size, PolygonCollider2D, Rect, Prefab } from 'cc';
 import { uiMgr } from '../manager/UIManager';
 import { pData } from '../manager/playerData';
 import { UIBase } from './UIBase';
@@ -653,7 +653,13 @@ export class UIGame extends UIBase {
     /** 在敌人生命值首次归零时记录击杀积分，不依赖死亡动画和掉落是否成功。 */
     recordRankDefeat(type: 'soldier' | 'ai' | 'boss'): void {
         if (this.isFailTriggered || this.isLeaveSuccessTriggered) return;
-        this.defeatedRankPoints += type === 'soldier' ? 2 : type === 'ai' ? 5 : 10;
+        if (type === 'soldier') {
+            this.defeatedRankPoints += 2;
+        } else if (type === 'ai') {
+            this.defeatedRankPoints += 5;
+        } else {
+            this.defeatedRankPoints += 10;
+        }
     }
 
     /** 按本局击杀/剩余敌人和初始容器计算段位积分，最后统一截断为整数。 */
@@ -662,8 +668,10 @@ export class UIGame extends UIBase {
         if (!isSuccess) {
             const countAlive = (enemies: readonly EnemyTarget[]) => enemies.filter(enemy =>
                 enemy?.node?.isValid && enemy.node.activeInHierarchy && enemy.hp > 0).length;
-            points += countAlive(enemyMgr.soldiersArr) * 2
-                + countAlive(enemyMgr.aiRoles) * 5 + countAlive(enemyMgr.bossesArr) * 10;
+            const soldierPoints = countAlive(enemyMgr.soldiersArr) * 2;
+            const aiPoints = countAlive(enemyMgr.aiRoles) * 5;
+            const bossPoints = countAlive(enemyMgr.bossesArr) * 10;
+            points += soldierPoints + aiPoints + bossPoints;
         }
         for (const container of this.initialRankContainers) {
             if (container.opened !== isSuccess) continue;
@@ -682,8 +690,14 @@ export class UIGame extends UIBase {
     /** 在死亡位置生成对应盒子，统一归入地图容器列表。 */
     spawnDeathBox(type: 'soldier' | 'ai' | 'boss', worldPosition: Vec3): Node | null {
         if (!this.containerList?.isValid) return null;
-        const prefab = type === 'soldier' ? uiMgr.supplyBoxPrefab
-            : type === 'ai' ? uiMgr.eliminationBoxPrefab : uiMgr.bossBoxPrefab;
+        let prefab: Prefab;
+        if (type === 'soldier') {
+            prefab = uiMgr.supplyBoxPrefab;
+        } else if (type === 'ai') {
+            prefab = uiMgr.eliminationBoxPrefab;
+        } else {
+            prefab = uiMgr.bossBoxPrefab;
+        }
         if (!prefab) return null;
         const boxNode = instantiate(prefab);
         this.containerList.addChild(boxNode);

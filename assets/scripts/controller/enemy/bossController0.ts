@@ -67,21 +67,24 @@ export class bossController0 extends bossBaseController {
         const skill2Speed = 1.2;
         const skill1Duration = this.roleAnim?.findAnimation(Boss0SkillAnimName.skill1)?.duration ?? 0;
         const skill2Duration = this.roleAnim?.findAnimation(Boss0SkillAnimName.skill2)?.duration ?? 0;
-        const duration = (skill1Duration / skill1Speed + skill2Duration / skill2Speed)
-            / Math.max(0.01, this.roleAnim?.timeScale ?? 1);
-        this.showSkillRange(duration);
-        this.playSkillWindup(Boss0SkillAnimName.skill1, skill1Speed, version, () => {
+        const windupDuration = skill1Duration / skill1Speed + skill2Duration / skill2Speed;
+        const animationSpeed = Math.max(0.01, this.roleAnim?.timeScale ?? 1);
+        this.showSkillRange(windupDuration / animationSpeed);
+
+        const startWhirlwind = () => {
+            this.clearSkillRange();
+            this.skillStage = SkillStage.Active;
+            audioMgr.playSceneLoop(this.node, audioPath.boss0Skill);
+            this.skillRemaining = this.skillDuration;
+            this.skillTickRemaining = this.skillInterval;
+            this.playAnimation(BossAnimName.idle, true, true);
+            this.showWhirlwind();
+        };
+        const startSecondWindup = () => {
             this.skillStage = SkillStage.Skill2;
-            this.playSkillWindup(Boss0SkillAnimName.skill2, skill2Speed, version, () => {
-                this.clearSkillRange();
-                this.skillStage = SkillStage.Active;
-                audioMgr.playSceneLoop(this.node, audioPath.boss0Skill);
-                this.skillRemaining = this.skillDuration;
-                this.skillTickRemaining = this.skillInterval;
-                this.playAnimation(BossAnimName.idle, true, true);
-                this.showWhirlwind();
-            });
-        });
+            this.playSkillWindup(Boss0SkillAnimName.skill2, skill2Speed, version, startWhirlwind);
+        };
+        this.playSkillWindup(Boss0SkillAnimName.skill1, skill1Speed, version, startSecondWindup);
         return true;
     }
 
@@ -100,7 +103,7 @@ export class bossController0 extends bossBaseController {
         this.roleAnim.setTrackCompleteListener(entry, finish);
     }
 
-    /** 两段前摇结束后才计时；默认首次伤害在生效 0.5 秒后，3 秒内共结算 6 次。 */
+    /** 两段前摇结束后开始计时，每经过一个伤害间隔结算一次。 */
     protected updateSkill(dt: number): void {
         if (this.skillStage !== SkillStage.Active) return;
         const elapsed = Math.min(Math.max(0, dt), this.skillRemaining);

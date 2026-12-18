@@ -131,7 +131,6 @@ export class UIMatch extends UIBase {
 
     private scheduleNextMatch() {
         if (this.currentMatchIndex >= this.matchItems.length) {
-            this.isMatching = false;
             this.titleLab.string = '匹配成功';
             audioMgr.playEffect(audioPath.matchSuccess);
             const matchItems = this.matchItems;
@@ -143,6 +142,7 @@ export class UIMatch extends UIBase {
                     this.onClose();
                 } catch (error) {
                     if (this.node.activeInHierarchy && this.matchItems === matchItems) {
+                        this.isMatching = false;
                         this.titleLab.string = '游戏资源加载失败，请重新匹配';
                         console.error('开始游戏前预加载失败', error);
                     }
@@ -169,7 +169,10 @@ export class UIMatch extends UIBase {
 
     private refreshTimeLab() {
         const seconds = Math.floor(this.matchTime);
-        this.timeLab.string = `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`;
+        const timeText = `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`;
+        if (this.timeLab.string !== timeText) {
+            this.timeLab.string = timeText;
+        }
     }
 
     private clearItems() {

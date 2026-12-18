@@ -2,7 +2,8 @@ import { _decorator, Color, instantiate, Node, Rect, Sprite, UITransform, Vec3 }
 import { roleAnimName, roleController, roleType } from './roleController';
 import { uiMgr } from '../../manager/UIManager';
 import { ccTools } from '../../extention/generalTools';
-import { imgPath } from '../../manager/pathConfig';
+import { audioPath, imgPath } from '../../manager/pathConfig';
+import { audioMgr } from '../../manager/audioManager';
 import { gm } from '../../manager/gm';
 import { enemyMgr, EnemyTarget } from '../../manager/enemyManager';
 import { playerMgr } from '../../manager/playerManager';
@@ -269,6 +270,7 @@ export class role3 extends roleController {
         if (!this.isGrenadeArmed || !this.grenade?.isValid) return;
         const center = this.grenade.worldPosition.clone();
         const parent = this.node.parent ?? this.grenade.parent;
+        audioMgr.playSkillEffect(audioPath.bombExplosion);
         // 配置使用地图单位，伤害检测转换为与 hitArea 一致的世界单位。
         const radius = this.damageRange * Math.abs(parent.worldScale.x);
         if (this.isAI) this.damageGrenadeTarget(playerMgr.playerComp, center, radius);

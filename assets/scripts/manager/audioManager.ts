@@ -503,6 +503,22 @@ export class audioManager {
         }
     }
 
+    /**技能每次生效播放一次，首次加载时也保留每次触发。 */
+    async playSkillEffect(path: string) {
+        const source = this._sceneAudioSource;
+        const version = this._sceneEffectVersion;
+        if (!this.canEffectPlay(source)) return;
+
+        let clip = this._dic.get(path);
+        if (!clip) {
+            await this.preloadAudio(uiMgr.resBundle, [path]);
+            clip = this._dic.get(path);
+        }
+        if (clip && version === this._sceneEffectVersion && this.canEffectPlay(source)) {
+            source.playOneShot(clip);
+        }
+    }
+
     /**播放游戏页内的场景音效 */
     playSceneEffect($name: string, bundle: AssetManager.Bundle = uiMgr.resBundle) {
         if (!this._sceneAudioSource?.isValid || !this._sceneAudioSource.node.activeInHierarchy) {

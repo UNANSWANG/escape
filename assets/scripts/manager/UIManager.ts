@@ -381,6 +381,9 @@ export class UIManager {
         const roleSkill = [audioPath.role0Skill, audioPath.role1Skill, audioPath.role2Skill][pData.roleId];
         if (roleSkill) sounds.add(roleSkill);
         if (pData.roleId === 0) sounds.add(audioPath.role0Passive);
+        if (roles.has(3)) sounds.add(audioPath.bombExplosion);
+        if (roles.has(4)) sounds.add(audioPath.fogExplosion);
+        if (roles.has(5)) sounds.add(audioPath.butterflyHeal);
         for (const agent of agents) {
             weapons.add(agent.weaponId);
             equipment.add(agent.helmetId);

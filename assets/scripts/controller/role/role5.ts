@@ -2,6 +2,8 @@ import { _decorator, instantiate, Node, sp, UITransform, Vec3 } from 'cc';
 import { roleController, roleType, skill2RemainEvent } from './roleController';
 import { uiMgr } from '../../manager/UIManager';
 import { gm } from '../../manager/gm';
+import { audioPath } from '../../manager/pathConfig';
+import { audioMgr } from '../../manager/audioManager';
 const { ccclass } = _decorator;
 
 interface ButterflyEffect {
@@ -174,6 +176,7 @@ export class role5 extends roleController {
         const overflow = Math.max(0, healAmount * this.healingEffectScale - Math.max(0, this.maxHp - this.hp));
         this.heal(healAmount);
         this.restoreDefense(overflow * effect.shieldPercent);
+        audioMgr.playSkillEffect(audioPath.butterflyHeal);
         this.playBloodEffect();
     }
 

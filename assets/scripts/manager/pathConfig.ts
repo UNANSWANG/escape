@@ -208,6 +208,12 @@ export enum audioPath {
     safeBoxPasswordSuccess = "audio/safeBoxPasswordSuccess",
     /**保险开启 */
     safeBoxOpen = "audio/safeBoxOpen",
+    /**炸弹爆炸 */
+    bombExplosion = "audio/bombExplosion",
+    /**烟雾弹散开 */
+    fogExplosion = "audio/fogExplosion",
+    /**蝴蝶治疗 */
+    butterflyHeal = "audio/butterflyHeal",
 }
 
 /**图片路径 */

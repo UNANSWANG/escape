@@ -2,7 +2,8 @@ import { _decorator, Color, instantiate, Node, Sprite, UITransform, Vec3 } from 
 import { roleController } from './roleController';
 import { uiMgr } from '../../manager/UIManager';
 import { ccTools } from '../../extention/generalTools';
-import { imgPath } from '../../manager/pathConfig';
+import { audioPath, imgPath } from '../../manager/pathConfig';
+import { audioMgr } from '../../manager/audioManager';
 import { gm } from '../../manager/gm';
 import { skillRangeLineController } from '../indicator/skillRangeLineController';
 import { skillRangeRoleController } from '../indicator/skillRangeRoleController';
@@ -174,6 +175,7 @@ export class role4 extends roleController {
         fog.setWorldPosition(this.grenade.worldPosition);
         // 每团烟雾独立记录持续时间和一次性清除效果，显示范围不改变预制体的进入区域。
         fog.getComponent(fogController).init(this.fogDuration);
+        audioMgr.playSkillEffect(audioPath.fogExplosion);
         this.clearGrenade();
     }
 

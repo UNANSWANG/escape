@@ -944,19 +944,7 @@ export class roleController extends Component {
         if (!this.currentWeaponComp) return null;
         const rolePos = this.node.position;
         const rangeSquared = this.currentWeaponComp.attackRange ** 2;
-        let nearestEnemy: EnemyTarget = null;
-        let nearestDistanceSquared = rangeSquared;
-        for (const enemy of enemyMgr.allEnemies) {
-            if (!enemy || !enemy.node?.isValid || !enemy.node.activeInHierarchy || enemy.hp <= 0) continue;
-            const offsetX = enemy.node.position.x - rolePos.x;
-            const offsetY = enemy.node.position.y - rolePos.y;
-            const distanceSquared = offsetX * offsetX + offsetY * offsetY;
-            if (distanceSquared <= nearestDistanceSquared) {
-                nearestEnemy = enemy;
-                nearestDistanceSquared = distanceSquared;
-            }
-        }
-        return nearestEnemy;
+        return enemyMgr.findNearestEnemy(rolePos.x, rolePos.y, rangeSquared);
     }
 
     /** 初始化角色所属界面、身份数据和初始动画。 */

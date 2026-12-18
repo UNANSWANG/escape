@@ -11,31 +11,28 @@ const { ccclass, property } = _decorator;
 @ccclass('enemyManager')
 export class enemyManager {
     /**小兵数组 */
-    soldiersArr: soldiersController[] = [];
+    readonly soldiersArr: soldiersController[] = [];
     /** 本局生成的 Boss。 */
-    bossesArr: bossBaseController[] = [];
+    readonly bossesArr: bossBaseController[] = [];
 
-    aiRoles: roleController[] = [];
+    readonly aiRoles: roleController[] = [];
+    private readonly enemyGroups: ReadonlyArray<ReadonlyArray<EnemyTarget>> = [this.soldiersArr, this.bossesArr, this.aiRoles];
 
     private spatialGrid = new EnemySpatialGrid();
     private spatialFrame = -1;
-    private spatialGroups: ReadonlyArray<EnemyTarget>[] = [];
     private spatialCounts: number[] = [];
 
     /** 共用当帧包围盒；名单变化后在下一次查询立即同步。 */
     queryEnemies(bounds: Rect, out: EnemyTarget[]) {
         const frame = director.getTotalFrames();
         if (this.spatialFrame !== frame
-            || this.spatialGroups[0] !== this.soldiersArr || this.spatialCounts[0] !== this.soldiersArr.length
-            || this.spatialGroups[1] !== this.bossesArr || this.spatialCounts[1] !== this.bossesArr.length
-            || this.spatialGroups[2] !== this.aiRoles || this.spatialCounts[2] !== this.aiRoles.length) {
-            this.spatialGroups[0] = this.soldiersArr;
-            this.spatialGroups[1] = this.bossesArr;
-            this.spatialGroups[2] = this.aiRoles;
+            || this.spatialCounts[0] !== this.soldiersArr.length
+            || this.spatialCounts[1] !== this.bossesArr.length
+            || this.spatialCounts[2] !== this.aiRoles.length) {
             this.spatialCounts[0] = this.soldiersArr.length;
             this.spatialCounts[1] = this.bossesArr.length;
             this.spatialCounts[2] = this.aiRoles.length;
-            this.spatialGrid.sync(this.spatialGroups);
+            this.spatialGrid.sync(this.enemyGroups);
             this.spatialFrame = frame;
         }
         return this.spatialGrid.query(bounds, out);
@@ -43,7 +40,6 @@ export class enemyManager {
 
     clearSpatialIndex() {
         this.spatialGrid.clear();
-        this.spatialGroups.length = 0;
         this.spatialCounts.length = 0;
         this.spatialFrame = -1;
     }
@@ -51,6 +47,29 @@ export class enemyManager {
     /** 统一受击目标。士兵与 Boss 保留各自的管理列表。 */
     get allEnemies(): EnemyTarget[] {
         return [...this.soldiersArr, ...this.bossesArr, ...this.aiRoles];
+    }
+
+    /**按士兵、Boss、AI 的顺序查找最近敌人，距离相同时选后遇到的目标。 */
+    findNearestEnemy(x: number, y: number, rangeSquared: number): EnemyTarget {
+        let nearestEnemy: EnemyTarget = null;
+        let nearestDistanceSquared = rangeSquared;
+        for (const group of this.enemyGroups) {
+            for (const enemy of group) {
+                const node = enemy?.node;
+                if (!node?.isValid || !node.activeInHierarchy || enemy.hp <= 0) {
+                    continue;
+                }
+                const position = node.position;
+                const offsetX = position.x - x;
+                const offsetY = position.y - y;
+                const distanceSquared = offsetX * offsetX + offsetY * offsetY;
+                if (distanceSquared <= nearestDistanceSquared) {
+                    nearestEnemy = enemy;
+                    nearestDistanceSquared = distanceSquared;
+                }
+            }
+        }
+        return nearestEnemy;
     }
 
     /**小兵id(单局累加) */

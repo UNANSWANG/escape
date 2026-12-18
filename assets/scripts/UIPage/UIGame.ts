@@ -622,7 +622,7 @@ export class UIGame extends UIBase {
         this.initPlayer();
         this.initGameCountdown();
         this.refreshDrugButtons();
-        this.updateContainerOpenButton();
+        this.updateContainerOpenButton(this.getPlayerInteractionBounds());
 
         this.playOpening();
 
@@ -887,9 +887,9 @@ export class UIGame extends UIBase {
         this.aiRoles.length = 0;
 
         playerMgr.clearPlayer();
-        enemyMgr.soldiersArr = [];
-        enemyMgr.bossesArr = [];
-        enemyMgr.aiRoles = [];
+        enemyMgr.soldiersArr.length = 0;
+        enemyMgr.bossesArr.length = 0;
+        enemyMgr.aiRoles.length = 0;
         enemyMgr.soldierId = 0;
         enemyMgr.enemyBornPosArr = [];
         this.rockerReset(true);
@@ -1251,11 +1251,10 @@ export class UIGame extends UIBase {
     }
 
     /**根据玩家交互区域与容器的重合状态显示或隐藏开启按钮 */
-    private updateContainerOpenButton() {
+    private updateContainerOpenButton(playerBounds: Rect | null) {
         if (!this.openBtn) return;
 
         const playerNode = playerMgr.player;
-        const playerBounds = this.getPlayerInteractionBounds();
         this.currentContainer = null;
         if (!playerBounds || !this.containerList?.isValid) {
             this.openBtn.active = false;
@@ -1739,6 +1738,7 @@ export class UIGame extends UIBase {
         this.clearCurrentGunReloadEvent();
         const gunNode = playerMgr.playerComp?.gunController?.node ?? null;
         gunNode?.on('reload-start', this.playReloadMaskCooldown, this);
+        //开火扣弹和补满弹匣都由枪械通知界面刷新。
         gunNode?.on('ammo-change', this.refreshWeaponNums, this);
         this.reloadEventGunNode = gunNode;
         if (this.reloadBtn) this.reloadBtn.active = !!gunNode;
@@ -2019,9 +2019,11 @@ export class UIGame extends UIBase {
                 this.tempPlayerMoveOffset.x, this.tempPlayerMoveOffset.y, this.tempPlayerMoveOffset);
         }
 
-        this.updateContainerOpenButton();
+        //玩家移动后计算一次交互范围，容器和撤离点共用。
+        const playerBounds = this.getPlayerInteractionBounds();
+        this.updateContainerOpenButton(playerBounds);
         this.updateRolePerspectives();
-        this.updateLeaveCountdown(dt);
+        this.updateLeaveCountdown(dt, playerBounds);
         if (this.isLeaveSuccessTriggered) return;
 
         if (this.isAttacking()) {
@@ -2149,9 +2151,8 @@ export class UIGame extends UIBase {
     }
 
     /**玩家 interactArea 与任意撤离点相交时，推进可中断的撤离倒计时。 */
-    private updateLeaveCountdown(dt: number) {
+    private updateLeaveCountdown(dt: number, playerBounds: Rect | null) {
         if (this.isLeaveSuccessTriggered) return;
-        const playerBounds = this.getPlayerInteractionBounds();
         let isInside = false;
         if (playerBounds && this.leaveList?.isValid) {
             for (const leaveNode of this.leaveList.children) {
@@ -2308,7 +2309,6 @@ export class UIGame extends UIBase {
 
     /**结束瞄准；仅在主动移动时恢复移动朝向，保留枪最后一次瞄准角度 */
     private stopAutoAim() {
-        this.unschedule(this.stopAutoAim);
         this.isAttackAiming = false;
         this.autoAttackTarget = null;
         playerMgr.playerComp?.clearGunAimTarget();
@@ -2345,8 +2345,6 @@ export class UIGame extends UIBase {
         if (!roleComp?.attack(deltaTime, pData.isAutoAiming)) {
             return;
         }
-
-        this.refreshWeaponNums();
 
         const weaponComp = roleComp.weaponsController;
         if (weaponComp) {
@@ -2470,7 +2468,6 @@ export class UIGame extends UIBase {
     private startCurrentWeaponAttackCooldown(roleComp = playerMgr.playerComp) {
         const weaponComp = roleComp?.weaponsController;
         if (weaponComp) this.shootCooldownRemaining = weaponComp.attackInterval;
-        this.refreshWeaponNums();
     }
 
     /**按装备栏主、副武器 id 刷新武器框名称和图标，空槽隐藏图片。 */

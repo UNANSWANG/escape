@@ -344,4 +344,9 @@ export const mapList = [
         mapPath: "map_2",
         smallMapPath: "smallMap2",
     },
+    {
+        bundleName: "map_3",
+        mapPath: "map_3",
+        smallMapPath: "smallMap3",
+    },
 ]

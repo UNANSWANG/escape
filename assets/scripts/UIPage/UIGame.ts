@@ -122,7 +122,6 @@ export class UIGame extends UIBase {
 
     @property(Node)
     skill2Progress: Node;
-    private skill2ProgressBar: Sprite = null;
 
     @property(Label)
     leaveRemainLab: Label;
@@ -164,6 +163,7 @@ export class UIGame extends UIBase {
     private skillCancelDistance = 0;
     private skillCancelOpacity: UIOpacity = null;
     private isSkillCastCancelled = false;
+    private skill2ProgressBar: Sprite = null;
 
     ///
     ///需要获取的节点

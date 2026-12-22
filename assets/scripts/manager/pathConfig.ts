@@ -120,6 +120,8 @@ export enum ItemPath {
     syringe = "prefabs/game/syringe",
     /**直升机 */
     helicopter = "prefabs/game/helicopter",
+    /**礼包按钮 */
+    giftBtnItem = "prefabs/item/giftBtnItem",
 }
 
 /**animation动画预制体 */

@@ -84,6 +84,9 @@ export class UIMain extends UIBase {
     @property(Sprite)
     roleAvatarImg: Sprite = null;
 
+    @property(Node)
+    giftLayout: Node = null;
+
     //人物动画配置
     /**主页角色向左移动的范围 */
     roleMoveLeftRange = 250;

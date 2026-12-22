@@ -223,7 +223,7 @@
     "_lpos": {
       "__type__": "cc.Vec3",
       "x": 0,
-      "y": -36,
+      "y": -32,
       "z": 0
     },
     "_lrot": {
@@ -263,8 +263,8 @@
     },
     "_contentSize": {
       "__type__": "cc.Size",
-      "width": 67.90380859375,
-      "height": 54.4
+      "width": 76,
+      "height": 29.2
     },
     "_anchorPoint": {
       "__type__": "cc.Vec2",
@@ -299,13 +299,13 @@
       "b": 255,
       "a": 255
     },
-    "_string": "礼包1",
+    "_string": "限时礼包",
     "_horizontalAlign": 1,
     "_verticalAlign": 1,
-    "_actualFontSize": 25,
-    "_fontSize": 25,
+    "_actualFontSize": 18,
+    "_fontSize": 18,
     "_fontFamily": "Arial",
-    "_lineHeight": 40,
+    "_lineHeight": 20,
     "_overflow": 0,
     "_enableWrapText": true,
     "_font": null,
@@ -395,6 +395,7 @@
       "__id__": 0
     },
     "fileId": "efsJawJ/NOibDdxtF1V0P6",
-    "instance": null
+    "instance": null,
+    "targetOverrides": null
   }
 ]

@@ -20,6 +20,8 @@ import { signConfig } from '../json/jsonSign';
 import { ccStorageTools } from '../extention/storageTools';
 import { roleLevelConfig } from '../json/jsonRoleLevel';
 import type { UIMain } from '../UIPage/UIMain';
+import type { UIGame } from '../UIPage/UIGame';
+import type { MainGiftEntry } from './limitedGifts';
 import type { UIStore } from '../UIPage/UIStore';
 import type { weaponStorePage } from '../UIPage/store/weaponStorePage';
 import { memoryPolicy } from './memoryPolicy';
@@ -733,19 +735,23 @@ export class UIManager {
 
     /**清理本局背包并关闭游戏，恢复主页和主页背景音乐 */
     async closeGame() {
+        const gameNode = this.uiMap.get(this.getUIName(gamePath.UIGame));
+        let entry: MainGiftEntry;
+        if (gameNode?.activeInHierarchy) {
+            const game = gameNode.getComponent('UIGame') as UIGame;
+            entry = game.isInGuideLevel ? 'guide' : 'battle';
+        }
         this.clearBackpack();
         this.closePage(UIPath.UIBackpack);
         this.closePage(UIPath.UISafeBox);
-        let keyName = this.getUIName(gamePath.UIGame);
-        if (this.uiMap.has(keyName)) {
-            let uiComp = this.uiMap.get(keyName).getComponent(UIBase);
-            uiComp.onUI_Close();
-            this.uiMap.get(keyName).active = false;
+        if (gameNode) {
+            gameNode.getComponent(UIBase).onUI_Close();
+            gameNode.active = false;
         }
         audioMgr.closeBackgroundMusic();
         audioMgr.playBackgroundMusic(audioPath.background);
         if (memoryPolicy.lowMemory) poolMgr.clearIdlePools();
-        await uiMgr.openPage(UIPath.UIMain);
+        await uiMgr.openPage(UIPath.UIMain, entry);
     }
 
     /**清除玩家背包数据，并同步重置已创建的背包界面 */

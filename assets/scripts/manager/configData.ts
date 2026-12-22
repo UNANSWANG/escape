@@ -210,6 +210,9 @@ export enum SaveKey {
     storehouse = "storehouse",
     /**黑市商品快照、折扣保底次数及本批数据的有效期 */
     marketStore = "marketStore",
+    limitedGifts = "limitedGifts",
+    starterGiftGranted = "starterGiftGranted",
+    dailyGiftProgress = "dailyGiftProgress",
     /**显示物品 */
     showItems = "showItems",
     /**最近一次失败丢失的背包物品及穿戴装备，格式为 [[itemId, 数量], ...] */

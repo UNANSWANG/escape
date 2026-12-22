@@ -121,7 +121,7 @@ export enum ItemPath {
     /**直升机 */
     helicopter = "prefabs/game/helicopter",
     /**礼包按钮 */
-    giftBtnItem = "prefabs/item/giftBtnItem",
+    giftBtnItem = "prefabs/Item/giftBtnItem",
 }
 
 /**animation动画预制体 */

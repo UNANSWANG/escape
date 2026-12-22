@@ -1,5 +1,5 @@
-import { _decorator, Button, Component, EventKeyboard, input, Input, KeyCode, Label, Node, NodeEventType, sp, Sprite, tween, Tween, Vec3, Widget } from 'cc';
-import { gamePath, getRoleResourceId, imgPath, spinePath, UIPath } from '../manager/pathConfig';
+import { _decorator, Button, Component, EventKeyboard, game, Game, input, Input, instantiate, KeyCode, Label, Node, NodeEventType, sp, Sprite, tween, Tween, Vec3, Widget } from 'cc';
+import { gamePath, getRoleResourceId, imgPath, ItemPath, spinePath, UIPath } from '../manager/pathConfig';
 import { uiMgr } from '../manager/UIManager';
 import { UIBase } from './UIBase';
 import { zoomButton } from '../extention/zoomButton';
@@ -17,6 +17,8 @@ import { mapConfig } from '../json/jsonMap';
 import { itemConfig } from '../json/jsonItem';
 import { rankConfig } from '../json/jsonRank';
 import { signConfig } from '../json/jsonSign';
+import { ccTimeTools } from '../extention/timeTools';
+import { getActiveLimitedGifts, grantLimitedGiftsOnMainEntry, MainGiftEntry } from '../manager/limitedGifts';
 const { ccclass, property } = _decorator;
 
 @ccclass('UIMain')
@@ -109,18 +111,30 @@ export class UIMain extends UIBase {
     private isOpeningMatch = false;
     /**开始按钮组件 */
     private startBtnComp: zoomButton = null;
+    private giftButton: Node = null;
+    private isLoadingGiftButton = false;
 
     onLoad() {
         this.bindBtn();
         if (this.roleNode) this.roleOrigin.set(this.roleNode.position);
     }
 
-    onUI_Open(data?: any): void {
+    onUI_Open(entry?: MainGiftEntry): void {
         this.resetStartButton();
         this.addListener();
         this.initData();
         this.showGameCircleButton();
+        this.initGift(entry);
         void uiMgr.preLoadMainPages(this);
+    }
+
+    private initGift(entry?: MainGiftEntry) {
+        const [firstGift] = grantLimitedGiftsOnMainEntry(entry);
+        void this.refreshGiftButton();
+        this.schedule(this.refreshGiftButton, 1);
+        if (firstGift) {
+            void uiMgr.openPage(UIPath.UIGift, firstGift).catch(error => console.error('自动打开限时礼包失败', error));
+        }
     }
 
     onUI_Close(data?: any): void {
@@ -144,6 +158,37 @@ export class UIMain extends UIBase {
         // 每次进入主页时，根据已有用户信息刷新头像和昵称。
         this.refreshUserProfile();
         gm.Event.emit(GameEvent.refreshPlayerMonetary);
+    }
+
+    private async refreshGiftButton() {
+        let gifts = getActiveLimitedGifts();
+        if (gifts.length === 0) {
+            if (this.giftButton) this.giftButton.active = false;
+            return;
+        }
+        if (!this.giftButton) {
+            if (this.isLoadingGiftButton) return;
+            this.isLoadingGiftButton = true;
+            try {
+                const prefab = await uiMgr.preLoadPrefab(ItemPath.giftBtnItem);
+                if (!this.isValid || !this.node.activeInHierarchy) return;
+                gifts = getActiveLimitedGifts();
+                if (gifts.length === 0) return;
+                this.giftButton = instantiate(prefab);
+                this.topRightLayout.addChild(this.giftButton);
+                this.giftButton.setSiblingIndex(0);
+                this.giftButton.addComponent(zoomButton).onClick = this.clickGiftBtn.bind(this);
+            } catch (error) {
+                console.error('加载礼包入口失败', error);
+                return;
+            } finally {
+                this.isLoadingGiftButton = false;
+            }
+        }
+        this.giftButton.active = true;
+        const expiresAt = Math.min(...gifts.map(gift => gift[1]));
+        this.giftButton.getChildByName('lab').getComponent(Label).string = "限时礼包\n" + 
+            ccTimeTools.formatHoursMinutesSeconds(expiresAt - ccTimeTools.getTime());
     }
 
     bindBtn() {
@@ -213,6 +258,7 @@ export class UIMain extends UIBase {
 
     /**添加监听 */
     addListener() {
+        game.on(Game.EVENT_SHOW, this.refreshGiftButton, this);
         // 监听刷新红点事件
         gm.Event.on(GameEvent.refreshRed, this.refreshRed, this);
         gm.Event.on(GameEvent.refreshRoleSkin, this.refreshRoleAnim, this);
@@ -225,6 +271,7 @@ export class UIMain extends UIBase {
 
     /**删除监听 */
     removeListener() {
+        game.off(Game.EVENT_SHOW, this.refreshGiftButton, this);
         // 监听刷新红点事件
         gm.Event.off(GameEvent.refreshRed, this.refreshRed, this);
         gm.Event.off(GameEvent.refreshRoleSkin, this.refreshRoleAnim, this);
@@ -519,6 +566,12 @@ export class UIMain extends UIBase {
     /**点击签到 */
     clickSignBtn() {
         uiMgr.openPage(UIPath.UISign);
+    }
+
+    /**点击限时礼包 */
+    clickGiftBtn() {
+        if (getActiveLimitedGifts().length === 0) return;
+        void uiMgr.openPage(UIPath.UIGift).catch(error => console.error('打开礼包失败', error));
     }
 
     /**点击商店 */

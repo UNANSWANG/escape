@@ -6,13 +6,14 @@ import { urlConfig } from "../sdk/network/netConfig";
 
 let KEY_STORAGE = "playerData";
 export class storageTools {
-    /**仅保存设备本地设置；云端字段独立存放。 */
+    /**设备本地数据与云端字段独立存放。 */
     private data: any = {};
     private batchDepth = 0;
     private hasPendingSave = false;
     private readonly localKeys = new Set<string>([
         SaveKey.selectMapData, SaveKey.selectedMaps, SaveKey.mapGuide, SaveKey.effect, SaveKey.effectVolume,
         SaveKey.music, SaveKey.musicVolume, SaveKey.vibrat, SaveKey.isAutoAiming, SaveKey.isFreeAd, SaveKey.useLocalTable,
+        SaveKey.limitedGifts, SaveKey.starterGiftGranted, SaveKey.dailyGiftProgress,
     ]);
     private readonly cloudKeys = new Set<string>([
         SaveKey.gameGuide, SaveKey.rank, SaveKey.rankScore, SaveKey.money, SaveKey.gold, SaveKey.storehouse,

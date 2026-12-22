@@ -79,17 +79,17 @@ export class UIRoleStore extends UIBase {
         this.bindBtn();
     }
 
-    onUI_Open() {
+    onUI_Open(preferredRoleId?: number) {
         this.hideUpgradeAnim();
-        this.initData();
+        this.initData(preferredRoleId);
     }
 
-    initData() {
+    initData(preferredRoleId?: number) {
         if (!this.tabsInitialized) {
             this.initTabs();
             this.tabsInitialized = true;
         }
-        this.clickTabBtn(-1);
+        this.clickTabBtn(-1, preferredRoleId);
     }
 
     private initTabs() {
@@ -110,8 +110,8 @@ export class UIRoleStore extends UIBase {
         });
     }
 
-    /**刷新当前类型的角色头像，优先选择当前出战角色 */
-    private async refreshRoleAvatars() {
+    /**刷新当前类型的角色头像，优先选择指定角色或当前出战角色 */
+    private async refreshRoleAvatars(preferredRoleId?: number) {
         const refreshId = ++this.roleAvatarRefreshId;
         this.selectedRole = null;
         this.refreshUseButton();
@@ -155,7 +155,8 @@ export class UIRoleStore extends UIBase {
             const button = itemNode.getComponent(zoomButton) ?? itemNode.addComponent(zoomButton);
             button.onClick = this.clickRoleAvatar.bind(this, role.roleId);
         });
-        const defaultRole = roles.find((role) => role.roleId === pData.roleId) ?? roles[0];
+        const defaultRole = roles.find((role) => role.roleId === preferredRoleId)
+            ?? roles.find((role) => role.roleId === pData.roleId) ?? roles[0];
         this.clickRoleAvatar(defaultRole.roleId);
     }
 
@@ -367,7 +368,7 @@ export class UIRoleStore extends UIBase {
     ///
 
     /**切换角色类型页签，-1 为全部 */
-    clickTabBtn(roleType: number) {
+    clickTabBtn(roleType: number, preferredRoleId?: number) {
         if (!this.tabTypes.includes(roleType)) {
             return;
         }
@@ -378,7 +379,7 @@ export class UIRoleStore extends UIBase {
                 selectNode.active = this.tabTypes[index] === roleType;
             }
         });
-        this.refreshRoleAvatars();
+        this.refreshRoleAvatars(preferredRoleId);
     }
 
     /**选择当前列表中的角色头像 */

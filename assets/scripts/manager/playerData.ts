@@ -832,6 +832,15 @@ export class playerData {
         return roleId === (this.defaultRoleId ?? roleConfig.defaultRoleId) || this.unlockedRoles.has(roleId);
     }
 
+    unlockRole(roleId: number): boolean {
+        if (!Number.isInteger(roleId) || !roleConfig.getRoleDataById(roleId)) return false;
+        if (!this.isRoleUnlocked(roleId)) {
+            this.unlockedRoles.add(roleId);
+            ccStorageTools.setData(SaveKey.unlockedRoles, Array.from(this.unlockedRoles));
+        }
+        return true;
+    }
+
     /**按角色表价格购买，返回购买结果枚举。 */
     buyRole(roleId: number): BuyRoleResult {
         const role = roleConfig.getRoleDataById(roleId);
@@ -841,8 +850,7 @@ export class playerData {
         if (!Number.isSafeInteger(price) || price < 0) return BuyRoleResult.invalid;
         if (this.gold < price) return BuyRoleResult.insufficient;
         ccStorageTools.batch(() => {
-            this.unlockedRoles.add(roleId);
-            ccStorageTools.setData(SaveKey.unlockedRoles, Array.from(this.unlockedRoles));
+            this.unlockRole(roleId);
             this.fixGold(-price);
         });
         return BuyRoleResult.success;

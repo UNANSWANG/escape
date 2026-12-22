@@ -25,7 +25,7 @@ export class preloadManager extends Component {
         if (ccStorageTools.getNumberData(SaveKey.gameGuide) !== 1) {
             uiMgr.startGame();
         } else {
-            uiMgr.openPage(UIPath.UIMain);
+            uiMgr.openPage(UIPath.UIMain, 'login');
         }
 
         gm.Event.on(GameEvent.fullSkin, pData.getAllSkin, pData);

@@ -100,6 +100,22 @@ export class timeTools {
         return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
     }
 
+    formatHoursMinutes(seconds: number): string {
+        const totalMinutes = Math.max(0, Math.floor(seconds / timeTools.Minute));
+        const hours = Math.floor(totalMinutes / 60);
+        const minutes = totalMinutes % 60;
+        return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`;
+    }
+
+    /**格式化礼包倒计时，显示为小时:分钟:秒 */
+    formatHoursMinutesSeconds(seconds: number): string {
+        const totalSeconds = Math.max(0, Math.ceil(seconds));
+        const hours = Math.floor(totalSeconds / timeTools.Hour);
+        const minutes = Math.floor((totalSeconds % timeTools.Hour) / timeTools.Minute);
+        const remainSeconds = totalSeconds % timeTools.Minute;
+        return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:${String(remainSeconds).padStart(2, '0')}`;
+    }
+
     /**获取时间（yyyy.mm.dd） */
     getCurrentDateFormatted(): string {
         const now = new Date();

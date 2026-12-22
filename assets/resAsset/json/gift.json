@@ -1,0 +1,1 @@
+[{"id":0,"giftId":0,"name":"新手礼包","type":0,"reward":3,"time":48},{"id":1,"giftId":1,"name":"每日礼包Ⅰ","type":0,"reward":"[[200001,1000000]]","time":2},{"id":2,"giftId":2,"name":"每日礼包Ⅱ","type":0,"reward":"[[200002,100]]","time":2},{"id":3,"giftId":3,"name":"每日礼包Ⅲ","type":0,"randomReward":"[[15,1],[16,1],[17,1],[18,1]]","randomRewardCount":1,"time":2}]

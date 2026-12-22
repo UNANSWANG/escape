@@ -201,7 +201,7 @@
   },
   {
     "__type__": "cc.Node",
-    "_name": "nameLab",
+    "_name": "lab",
     "_objFlags": 0,
     "__editorExtras__": {},
     "_parent": {
@@ -395,6 +395,6 @@
       "__id__": 0
     },
     "fileId": "efsJawJ/NOibDdxtF1V0P6",
-    "targetOverrides": null
+    "instance": null
   }
 ]

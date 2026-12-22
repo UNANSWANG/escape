@@ -1,4 +1,4 @@
-import { _decorator, Component, Node, Animation} from 'cc';
+import { _decorator, Component, Node, Animation, ScrollView, Prefab, Label} from 'cc';
 import { UIBase } from './UIBase';
 import { UIPath } from '../manager/pathConfig';
 import { uiMgr } from '../manager/UIManager';
@@ -10,6 +10,25 @@ const { ccclass, property } = _decorator;
 export class UIGift extends UIBase {
     @property(Node)
     closeBtn: Node;
+
+    @property(Label)
+    nameLab: Label;
+
+    @property(Label)
+    timeLab: Label;
+
+    @property(ScrollView)
+    tabScrol: ScrollView;
+
+    @property(Node)
+    rewardList: Node;
+
+    @property(Prefab)
+    tabItem: Prefab;
+
+    @property(Node)
+    getBtn: Node;
+
 
     protected onLoad(): void {
         this.bindBtn();

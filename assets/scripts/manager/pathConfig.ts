@@ -102,10 +102,14 @@ export enum ItemPath {
     drone = "prefabs/game/roleSkill/drone",
     /**角色4烟雾技能 */
     fog = "prefabs/game/roleSkill/fog",
-    /**治疗蝴蝶 */
+    /**角色5治疗蝴蝶 */
     butterfly = "prefabs/game/roleSkill/butterfly",
-    /**治疗蝴蝶发射的粒子 */
+    /**角色5治疗蝴蝶发射的粒子 */
     dust = "prefabs/game/roleSkill/dust",
+    /**角色6被动格挡 */
+    block = "prefabs/game/roleSkill/block",
+    /**角色6主动护盾 */
+    shield = "prefabs/game/roleSkill/shield",
     /**圆形技能范围指示器 */
     skillRangeCircle = "prefabs/game/skillRange/skillRangeCircle",
     /**矩形技能范围指示器 */

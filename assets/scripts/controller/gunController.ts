@@ -14,7 +14,7 @@ export enum gunAnimName { idle = 'idle', attack = 'attack', reload = 'reload' }
 @ccclass('gunController')
 export class gunController extends weaponsController {
     private spreadAngle = 0;
-    /** 武器类型 1/5/6/7 使用 0，4 使用 1，2/3 使用 2。 */
+    /** 武器类型 1/5/6 使用 0，4 使用 1，2/3 使用 2，7 使用 3。 */
     private bulletType = 0;
     protected explodeRange: number | undefined;
     /**当前弹匣内的剩余子弹数量。 */
@@ -91,6 +91,9 @@ export class gunController extends weaponsController {
             case 2:
             case 3:
                 this.bulletType = 2;
+                break;
+            case 7:
+                this.bulletType = 3;
                 break;
             default:
                 this.bulletType = 0;

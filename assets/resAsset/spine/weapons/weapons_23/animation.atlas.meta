@@ -1,1 +1,12 @@
-{"ver":"1.0.0","importer":"*","imported":true,"uuid":"962516ee-d656-4bc5-93c7-1c9e195be294","files":[".atlas",".json"],"subMetas":{},"userData":{}}
+{
+  "ver": "1.0.0",
+  "importer": "*",
+  "imported": true,
+  "uuid": "1a67634a-3d3d-4491-a3d0-43adb45111e0",
+  "files": [
+    ".atlas",
+    ".json"
+  ],
+  "subMetas": {},
+  "userData": {}
+}

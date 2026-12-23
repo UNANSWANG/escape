@@ -1,1 +1,13 @@
-{"ver":"1.2.7","importer":"spine-data","imported":true,"uuid":"bf01c8d2-79f3-4517-85b5-7ef8d4a25953","files":[".json"],"subMetas":{},"userData":{"atlasUuid":"e054fa46-07f6-46e8-ad76-562667577bc0"}}
+{
+  "ver": "1.2.7",
+  "importer": "spine-data",
+  "imported": true,
+  "uuid": "3b0fbe51-75e7-4806-8eeb-ada6a515ab8a",
+  "files": [
+    ".json"
+  ],
+  "subMetas": {},
+  "userData": {
+    "atlasUuid": "1a67634a-3d3d-4491-a3d0-43adb45111e0"
+  }
+}

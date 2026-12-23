@@ -70,6 +70,8 @@ export class UIManager {
     dronePrefab: Prefab = null;
     butterflyPrefab: Prefab = null;
     dustPrefab: Prefab = null;
+    shieldPrefab: Prefab = null;
+    blockPrefab: Prefab = null;
     bloodSkeletonData: sp.SkeletonData = null;
     /**role4 烟雾弹落地后生成的烟雾。 */
     fogPrefab: Prefab = null;
@@ -442,6 +444,12 @@ export class UIManager {
                 () => this.preLoadPrefab(ItemPath.butterfly).then(prefab => this.butterflyPrefab = prefab),
                 () => this.preLoadPrefab(ItemPath.dust).then(prefab => this.dustPrefab = prefab),
                 () => ccResTools.loadSpineFromFolder(this.resBundle, spinePath.blood).then(data => this.bloodSkeletonData = data),
+            );
+        }
+        if (roles.has(6)) {
+            tasks.push(
+                () => this.preLoadPrefab(ItemPath.shield).then(prefab => this.shieldPrefab = prefab),
+                () => this.preLoadPrefab(ItemPath.block).then(prefab => this.blockPrefab = prefab),
             );
         }
         if (roles.has(3) || roles.has(4)) {

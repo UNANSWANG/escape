@@ -4,17 +4,24 @@ size: 1024,1024
 format: RGBA8888
 filter: Linear,Linear
 repeat: none
-jhfb1
+MGL
   rotate: false
-  xy: 2, 560
-  size: 880, 322
-  orig: 880, 322
+  xy: 218, 693
+  size: 732, 257
+  orig: 732, 257
   offset: 0, 0
   index: -1
-jhfb2
+MGL1
   rotate: false
-  xy: 2, 340
-  size: 157, 218
-  orig: 159, 220
-  offset: 1, 1
+  xy: 110, 797
+  size: 106, 153
+  orig: 106, 153
+  offset: 0, 0
+  index: -1
+MGL2
+  rotate: false
+  xy: 2, 799
+  size: 106, 151
+  orig: 106, 151
+  offset: 0, 0
   index: -1

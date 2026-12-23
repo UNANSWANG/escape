@@ -1,0 +1,13 @@
+
+animation.png
+size: 1024,1024
+format: RGBA8888
+filter: Linear,Linear
+repeat: none
+weapons_23
+  rotate: false
+  xy: 2, 768
+  size: 985, 219
+  orig: 985, 219
+  offset: 0, 0
+  index: -1

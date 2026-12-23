@@ -1,4 +1,4 @@
-import { _decorator, Animation, Color, EventTouch, Label, Layout, Node, Sprite } from 'cc';
+import { _decorator, Color, Label, Layout, Node, Sprite } from 'cc';
 import { zoomButton } from '../extention/zoomButton';
 import { imgPath, UIPath } from '../manager/pathConfig';
 import { uiMgr } from '../manager/UIManager';
@@ -27,9 +27,6 @@ export class UIRank extends UIBase {
 
     @property(Node)
     timeNode: Node;
-
-    @property(Node)
-    switchBtn: Node;
 
     @property(Node)
     tabList: Node;
@@ -74,16 +71,12 @@ export class UIRank extends UIBase {
 
     initData() {
         this.pageIdx = 0;
-        this.tabList.active = false;
         this.isWaitingData = false;
         this.refreshPage();
     }
 
     bindBtn() {
         this.closeBtn.addComponent(zoomButton).onClick = this.clickCloseBtn.bind(this);
-        const switchButton = this.switchBtn.getComponent(zoomButton) || this.switchBtn.addComponent(zoomButton);
-        switchButton.onClick = this.clickSwitchBtn.bind(this);
-        this.node.on(Node.EventType.TOUCH_START, this.onPageTouchStart, this, true);
         this.tabList.children.forEach((tab, index) => {
             const button = tab.getComponent(zoomButton) || tab.addComponent(zoomButton);
             button.onClick = this.clickPageBtn.bind(this, index);
@@ -198,7 +191,8 @@ export class UIRank extends UIBase {
             let rankScore = Number(rankValues[1]) || 0;
             let rankData = rankConfig.getRankData(rankId);
             ccTools.loadImg(valueImg, imgPath.rankBadge + (rankData?.rankId ?? 0));
-            valueLab.string = `${rankConfig.getRankName(rankId)}-${rankScore}`;
+            valueLab.string = `${rankConfig.getRankName(rankId)}`;
+            // valueLab.string = `${rankConfig.getRankName(rankId)}-${rankScore}`;
         } else {
             valueImg.node.setScale(0.7, 0.7, 1);
             valueLayout.getComponent(Layout).spacingX = -5;
@@ -261,32 +255,9 @@ export class UIRank extends UIBase {
         }
     }
 
-    private onPageTouchStart(event: EventTouch) {
-        if (!this.tabList.active) {
-            return;
-        }
-        let target = event.target as Node;
-        while (target) {
-            if (target === this.tabList || target === this.switchBtn) {
-                return;
-            }
-            target = target.parent;
-        }
-        this.hideTabList();
-    }
-
-    hideTabList() {
-        this.tabList.active = false;
-    }
-
     ///
     ///点击事件
     ///
-
-    /**点击切换按钮 */
-    clickSwitchBtn() {
-        this.tabList.active = !this.tabList.active;
-    }
 
     /**点击关闭 */
     clickCloseBtn() {
@@ -295,7 +266,6 @@ export class UIRank extends UIBase {
 
     /**点击页面选项按钮 */
     clickPageBtn(index: number) {
-        this.hideTabList();
         if (index == this.pageIdx) {
             return;
         }
@@ -310,7 +280,6 @@ export class UIRank extends UIBase {
     onUI_Close() {
         this.requestId++;
         this.isWaitingData = false;
-        this.hideTabList();
     }
 
 }

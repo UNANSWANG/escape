@@ -1,0 +1,286 @@
+
+boss4.png
+size: 1024,1024
+format: RGBA8888
+filter: Linear,Linear
+repeat: none
+Cloak
+  rotate: false
+  xy: 236, 750
+  size: 331, 149
+  orig: 331, 149
+  offset: 0, 0
+  index: -1
+EffAtk/1
+  rotate: false
+  xy: 578, 240
+  size: 223, 144
+  orig: 610, 476
+  offset: 74, 250
+  index: -1
+EffAtk/2
+  rotate: true
+  xy: 221, 176
+  size: 287, 113
+  orig: 610, 476
+  offset: 157, 287
+  index: -1
+EffAtk/3
+  rotate: false
+  xy: 236, 465
+  size: 363, 199
+  orig: 610, 476
+  offset: 190, 197
+  index: -1
+EffAtk/4
+  rotate: false
+  xy: 2, 608
+  size: 232, 291
+  orig: 610, 476
+  offset: 294, 89
+  index: -1
+EffAtk/5
+  rotate: false
+  xy: 2, 251
+  size: 217, 355
+  orig: 610, 476
+  offset: 241, 19
+  index: -1
+EffAtk/6
+  rotate: true
+  xy: 601, 386
+  size: 278, 170
+  orig: 610, 476
+  offset: 167, 41
+  index: -1
+EffAtk/7
+  rotate: false
+  xy: 773, 446
+  size: 156, 218
+  orig: 610, 476
+  offset: 144, 17
+  index: -1
+EffAtk/8
+  rotate: true
+  xy: 218, 64
+  size: 110, 273
+  orig: 610, 476
+  offset: 109, 1
+  index: -1
+EffAtk/9
+  rotate: false
+  xy: 78, 95
+  size: 138, 154
+  orig: 610, 476
+  offset: 92, 202
+  index: -1
+Effskill1/xuanzhuan
+  rotate: true
+  xy: 876, 874
+  size: 148, 142
+  orig: 154, 154
+  offset: 2, 9
+  index: -1
+Front Cannon1
+  rotate: false
+  xy: 576, 117
+  size: 52, 121
+  orig: 52, 121
+  offset: 0, 0
+  index: -1
+Front Cannon2
+  rotate: true
+  xy: 78, 41
+  size: 52, 129
+  orig: 52, 129
+  offset: 0, 0
+  index: -1
+Front Rein
+  rotate: true
+  xy: 931, 542
+  size: 151, 66
+  orig: 151, 66
+  offset: 0, 0
+  index: -1
+Front Thigh1
+  rotate: true
+  xy: 630, 76
+  size: 52, 119
+  orig: 52, 119
+  offset: 0, 0
+  index: -1
+Front Thigh2
+  rotate: false
+  xy: 918, 258
+  size: 60, 128
+  orig: 60, 128
+  offset: 0, 0
+  index: -1
+Head
+  rotate: true
+  xy: 476, 682
+  size: 66, 89
+  orig: 67, 89
+  offset: 0, 0
+  index: -1
+Hind Cannon1
+  rotate: true
+  xy: 862, 388
+  size: 56, 143
+  orig: 56, 143
+  offset: 0, 0
+  index: -1
+Hind Cannon2
+  rotate: true
+  xy: 854, 56
+  size: 50, 146
+  orig: 50, 146
+  offset: 0, 0
+  index: -1
+Hind Thigh1
+  rotate: true
+  xy: 346, 674
+  size: 74, 128
+  orig: 74, 128
+  offset: 0, 0
+  index: -1
+Hind Thigh2
+  rotate: true
+  xy: 236, 672
+  size: 76, 108
+  orig: 76, 108
+  offset: 0, 0
+  index: -1
+Horse Head
+  rotate: false
+  xy: 876, 695
+  size: 116, 177
+  orig: 116, 177
+  offset: 0, 0
+  index: -1
+Horse Tail
+  rotate: false
+  xy: 2, 8
+  size: 74, 241
+  orig: 74, 241
+  offset: 0, 0
+  index: -1
+Horse Torso
+  rotate: true
+  xy: 576, 666
+  size: 356, 298
+  orig: 356, 319
+  offset: 0, 0
+  index: -1
+Left Fingers
+  rotate: true
+  xy: 982, 494
+  size: 46, 40
+  orig: 46, 40
+  offset: 0, 0
+  index: -1
+Left Forearm
+  rotate: true
+  xy: 966, 130
+  size: 65, 47
+  orig: 65, 47
+  offset: 0, 0
+  index: -1
+Left Pauldron
+  rotate: true
+  xy: 773, 386
+  size: 58, 87
+  orig: 58, 88
+  offset: 0, 1
+  index: -1
+Left Upper Arm
+  rotate: false
+  xy: 931, 453
+  size: 49, 87
+  orig: 49, 88
+  offset: 0, 1
+  index: -1
+Rear Rein
+  rotate: true
+  xy: 803, 94
+  size: 161, 49
+  orig: 161, 49
+  offset: 0, 0
+  index: -1
+Right Fingers
+  rotate: false
+  xy: 980, 276
+  size: 41, 49
+  orig: 41, 49
+  offset: 0, 0
+  index: -1
+Right Foot
+  rotate: false
+  xy: 507, 163
+  size: 67, 185
+  orig: 67, 185
+  offset: 0, 0
+  index: -1
+Right Forearm
+  rotate: false
+  xy: 493, 57
+  size: 66, 104
+  orig: 66, 104
+  offset: 0, 0
+  index: -1
+Right Hand
+  rotate: false
+  xy: 980, 327
+  size: 42, 59
+  orig: 42, 61
+  offset: 0, 1
+  index: -1
+Right Hand2
+  rotate: false
+  xy: 966, 197
+  size: 53, 59
+  orig: 53, 59
+  offset: 0, 0
+  index: -1
+Right Leg
+  rotate: false
+  xy: 507, 350
+  size: 69, 113
+  orig: 70, 113
+  offset: 0, 0
+  index: -1
+Right Pauldron
+  rotate: false
+  xy: 803, 257
+  size: 113, 127
+  orig: 114, 129
+  offset: 0, 1
+  index: -1
+Right Upper Arm
+  rotate: false
+  xy: 630, 130
+  size: 61, 108
+  orig: 61, 109
+  offset: 0, 1
+  index: -1
+Torso
+  rotate: false
+  xy: 336, 210
+  size: 169, 253
+  orig: 169, 253
+  offset: 0, 0
+  index: -1
+Weapon
+  rotate: false
+  xy: 2, 901
+  size: 572, 121
+  orig: 574, 121
+  offset: 1, 0
+  index: -1
+Weaponmohu2
+  rotate: true
+  xy: 854, 108
+  size: 147, 110
+  orig: 156, 118
+  offset: 4, 6
+  index: -1

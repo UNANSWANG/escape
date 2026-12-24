@@ -102,6 +102,8 @@ export class bossBaseController extends Component {
     /** Boss 表编号，由子类指定。 */
     id = 0;
 
+    protected fallbackCombatConfigId?: number;
+
     /** 攻击间隔（秒） */
     attackInterval = 1;
 
@@ -262,19 +264,22 @@ export class bossBaseController extends Component {
 
     /** 读取配置，resetHp 决定是否回满血。 */
     private applyBossData(resetHp: boolean) {
-        const data = bossConfig.getDataById(this.id);
+        const bossData = bossConfig.getDataById(this.id);
+        const fallbackId = this.fallbackCombatConfigId;
+        const data = bossData ?? bossConfig.getDataById(fallbackId);
         this.bossLevelData = null;
         if (!data) {
             console.warn('boss 表中找不到配置，id=' + this.id);
             return false;
         }
         const difficultyType = pData.selectMapData[1];
-        const levelData = bossLevelConfig.getDataByBossIdAndType(this.id, difficultyType);
+        const bossLevelData = bossLevelConfig.getDataByBossIdAndType(this.id, difficultyType);
+        const levelData = bossLevelData ?? bossLevelConfig.getDataByBossIdAndType(fallbackId, difficultyType);
         if (!levelData) {
             console.warn(`bossLevel 表中找不到配置，bossId=${this.id}, type=${difficultyType}`);
             return false;
         }
-        this.bossLevelData = levelData;
+        this.bossLevelData = bossLevelData;
         // 每次从等级表原始值计算，避免配置刷新时重复叠乘。
         const guidePercent = commonConfig.getValueNumber('guideBossPercent');
         const statScale = this.gameComp?.isInGuideLevel && Number.isFinite(guidePercent)
@@ -292,7 +297,7 @@ export class bossBaseController extends Component {
         this.maxRage = Number.isFinite(maxRage) && maxRage > 0 ? maxRage : 100;
         this.rage = Math.max(0, Math.min(this.rage, this.maxRage));
         this.refreshRage();
-        if (this.roleNameLab) this.roleNameLab.string = data.name;
+        if (this.roleNameLab) this.roleNameLab.string = bossData?.name ?? this.node.name;
         this.refreshHp(true);
         return true;
     }
@@ -439,7 +444,7 @@ export class bossBaseController extends Component {
     /** Cast independently of attack cooldown, but never interrupt a normal attack. */
     private tryStartRageSkill(): boolean {
         if (gm.isGamePause || !this.initialized || this.hp <= 0
-            || this.isAttacking || this.isUsingSkill
+            || this.skillCount <= 0 || this.isAttacking || this.isUsingSkill
             || this.maxRage <= 0 || this.rage < this.maxRage) return false;
         const player = playerMgr.playerComp;
         if (this.bossState !== BossState.Chase || !player?.node?.isValid

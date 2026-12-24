@@ -4,9 +4,58 @@ size: 1024,1024
 format: RGBA8888
 filter: Linear,Linear
 repeat: none
+tx/23/1
+  rotate: false
+  xy: 572, 807
+  size: 208, 183
+  orig: 404, 514
+  offset: 2, 0
+  index: -1
+tx/23/2
+  rotate: false
+  xy: 2, 599
+  size: 319, 223
+  orig: 404, 514
+  offset: 43, 110
+  index: -1
+tx/23/3
+  rotate: false
+  xy: 323, 515
+  size: 272, 290
+  orig: 404, 514
+  offset: 131, 125
+  index: -1
+tx/23/4
+  rotate: false
+  xy: 782, 694
+  size: 208, 296
+  orig: 404, 514
+  offset: 78, 171
+  index: -1
+tx/23/5
+  rotate: false
+  xy: 126, 824
+  size: 207, 166
+  orig: 404, 514
+  offset: 46, 314
+  index: -1
+tx/23/6
+  rotate: false
+  xy: 335, 809
+  size: 235, 181
+  orig: 404, 514
+  offset: 19, 333
+  index: -1
+tx/23/7
+  rotate: false
+  xy: 2, 824
+  size: 122, 166
+  orig: 404, 514
+  offset: 5, 318
+  index: -1
 weapons_23
   rotate: false
-  xy: 2, 768
+  xy: 2, 294
   size: 985, 219
   orig: 985, 219
   offset: 0, 0

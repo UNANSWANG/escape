@@ -313,7 +313,7 @@ export class StaticCollisionMover {
     }
 
     moveWorld(node: Node, collider: UITransform, game: UIGame,
-        deltaX: number, deltaY: number, out: Vec3) {
+        deltaX: number, deltaY: number, out: Vec3, slide = true) {
         out.set(0, 0, 0);
         if (!collider || (!deltaX && !deltaY)) return out;
 
@@ -341,7 +341,7 @@ export class StaticCollisionMover {
                 : this.slideMoveFraction;
             x += remainingX * fraction;
             y += remainingY * fraction;
-            if (fraction >= 1) break;
+            if (fraction >= 1 || !slide) break;
             remainingX *= 1 - fraction;
             remainingY *= 1 - fraction;
             if (!this.findSlideNormal(x, y, bounds.width, bounds.height,

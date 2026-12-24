@@ -1,9 +1,11 @@
-import { _decorator, instantiate, Node, UITransform, Vec3 } from 'cc';
+import { _decorator, instantiate, Node, Quat, Sprite, Tween, UITransform, Vec3 } from 'cc';
 import { bossLevelConfig } from '../../json/jsonBossLevel';
 import { GameEvent } from '../../manager/configData';
 import { gm } from '../../manager/gm';
 import { pData } from '../../manager/playerData';
+import { playerMgr } from '../../manager/playerManager';
 import { uiMgr } from '../../manager/UIManager';
+import { skillRangeRectLeftController } from '../indicator/skillRangeRectLeftController';
 import { StaticCollisionMover } from '../staticCollisionMover';
 import { BossAnimName, bossBaseController } from './bossBaseController';
 import { skullController, type SkullStats } from './skullController';
@@ -27,7 +29,16 @@ interface SummonConfig extends SkullStats {
     interval: number;
 }
 
-enum SkillStage { None, Start, Active, Wait, Finish }
+enum SkillStage { None, Start, Active, Wait, Charge, Release, Dash, Finish }
+
+interface DashConfig {
+    distance: number;
+    width: number;
+    waves: number;
+    speed: number;
+    chargeTime: number;
+    impactRadius: number;
+}
 
 const summonRadius = 150;
 const placementStep = 4;
@@ -37,7 +48,7 @@ const placementOffsets: { x: number; y: number; distanceSquared: number }[] = []
 @ccclass('bossController3')
 export class bossController3 extends bossBaseController {
     id = 3;
-    protected skillCount = 1;
+    protected skillCount = 2;
     protected fallbackCombatConfigId = 2;
     private summonConfig: SummonConfig = null;
     private summonWave = 0;
@@ -48,11 +59,27 @@ export class bossController3 extends bossBaseController {
     private readonly placement = new StaticCollisionMover();
     private readonly spawnPoint = new Vec3();
     private readonly clampedPoint = new Vec3();
+    private dashConfig: DashConfig = null;
+    private dashWave = 0;
+    private dashHit = false;
+    private dashRangeNode: Node = null;
+    private skillArea: UITransform = null;
+    private dashCollider: UITransform = null;
+    private skillAreaWidth = 0;
+    private readonly skillAreaRotation = new Quat();
+    private readonly dashDirection = new Vec3();
+    private readonly dashMove = new Vec3();
+    private readonly dashStart = new Vec3();
+    private readonly dashLocalStart = new Vec3();
+    private readonly dashLocalEnd = new Vec3();
+    private readonly dashCorners = [new Vec3(), new Vec3(), new Vec3(), new Vec3()];
 
     get isUsingSkill(): boolean { return this.skillStage !== SkillStage.None; }
 
     protected onLoad(): void {
         super.onLoad();
+        this.skillArea = this.node.getChildByName('skillArea')?.getComponent(UITransform);
+        this.dashCollider = this.node.getChildByName('colliderBox')?.getComponent(UITransform);
         gm.Event?.on(GameEvent.gamePause, this.syncPause, this);
         gm.Event?.on(GameEvent.gameResume, this.syncPause, this);
     }
@@ -91,22 +118,220 @@ export class bossController3 extends bossBaseController {
 
     protected chaseDuringSkill(_target: Vec3, _dt: number): void {}
 
-    protected updateSkill(dt: number): void {
-        if (this.skillStage !== SkillStage.Wait) return;
-        this.skillRemaining -= dt;
-        if (this.skillRemaining <= 0) this.spawnWave();
+    protected startSkill(): boolean {
+        if (super.startSkill()) return true;
+        const fallbackIndex = (this.currentSkillIndex + 1) % this.skillCount;
+        const started = fallbackIndex === 0 ? this.startSkill0() : this.startSkill1();
+        if (started) this.currentSkillIndex = fallbackIndex;
+        return started;
     }
 
-    private playOnce(name: Boss3SkillAnimName, complete: () => void): void {
+    protected startSkill1(): boolean {
+        if (this.isUsingSkill || !this.skillArea || !this.dashCollider || !this.gameComp
+            || !uiMgr.skillRangeRectLeftPrefab || !this.roleAnim?.findAnimation(Boss3SkillAnimName.skill2_1)
+            || !this.roleAnim.findAnimation(Boss3SkillAnimName.skill2_2)
+            || !this.roleAnim.findAnimation(Boss3SkillAnimName.skill2_3)
+            || !this.roleAnim.findAnimation(Boss3SkillAnimName.skill2_4)
+            || !this.roleAnim.findAnimation(Boss3SkillAnimName.skill2_5)) return false;
+
+        const data = bossLevelConfig.getDataByBossIdAndType(this.id, pData.selectMapData[1]);
+        if (!data?.skill2Config) return false;
+        let config: unknown;
+        try {
+            config = JSON.parse(data.skill2Config);
+        } catch {
+            return false;
+        }
+        if (!Array.isArray(config) || config.length !== 6 || !config.every(Number.isFinite)) return false;
+        const [distance, width, waves, speed, chargeTime, impactRadius] = config;
+        if (distance <= 0 || width <= 0 || !Number.isInteger(waves) || waves <= 0
+            || speed <= 0 || chargeTime < 0 || impactRadius <= 0) return false;
+
+        this.dashConfig = { distance, width, waves, speed, chargeTime, impactRadius };
+        this.skillAreaWidth = this.skillArea.width;
+        this.skillAreaRotation.set(this.skillArea.node.rotation);
+        this.dashWave = 0;
+        this.clearNavigationPath();
+        this.skillVersion++;
+        this.skillStage = SkillStage.Start;
+        this.syncPause();
+        this.playOnce(Boss3SkillAnimName.skill2_1, () => this.startDashCharge());
+        return true;
+    }
+
+    protected updateSkill(dt: number): void {
+        switch (this.skillStage) {
+            case SkillStage.Wait:
+                this.skillRemaining -= dt;
+                if (this.skillRemaining <= 0) this.spawnWave();
+                break;
+            case SkillStage.Charge:
+                this.skillRemaining -= dt;
+                if (this.skillRemaining <= 0) this.releaseDash();
+                break;
+            case SkillStage.Dash:
+                this.updateDash(dt);
+                break;
+        }
+    }
+
+    private startDashCharge(): void {
+        const player = playerMgr.playerComp;
+        if (!player?.node?.isValid || !player.node.activeInHierarchy || player.hp <= 0) {
+            this.stopSkill();
+            return;
+        }
+        const target = player.node.worldPosition;
+        const origin = this.node.worldPosition;
+        const dx = target.x - origin.x;
+        const dy = target.y - origin.y;
+        const distance = Math.hypot(dx, dy);
+        this.faceTarget(target);
+        if (distance > 1e-6) this.dashDirection.set(dx / distance, dy / distance, 0);
+        else this.dashDirection.set(this.roleAnim.node.scale.x < 0 ? 1 : -1, 0, 0);
+        const angle = Math.atan2(this.dashDirection.y, this.dashDirection.x) * 180 / Math.PI;
+        this.skillArea.width = this.dashConfig.width;
+        this.skillArea.node.setWorldRotationFromEuler(0, 0, angle - 90);
+        this.skillStage = SkillStage.Charge;
+        this.skillRemaining = this.dashConfig.chargeTime;
+        this.playAnimation(Boss3SkillAnimName.skill2_2, true, true);
+
+        const range = instantiate(uiMgr.skillRangeRectLeftPrefab);
+        this.dashRangeNode = range;
+        this.node.addChild(range);
+        range.setPosition(0, 0, 0);
+        range.setWorldRotationFromEuler(0, 0, angle);
+        const controller = range.getComponent(skillRangeRectLeftController) ?? range.addComponent(skillRangeRectLeftController);
+        controller.init(this.dashConfig.distance, this.dashConfig.width, this.skillRemaining);
+        this.syncPause();
+        if (this.skillRemaining <= 0) this.releaseDash();
+    }
+
+    private releaseDash(): void {
+        this.clearDashRange();
+        this.skillStage = SkillStage.Release;
+        this.playOnce(Boss3SkillAnimName.skill2_3, () => {
+            this.skillStage = SkillStage.Dash;
+            this.skillRemaining = this.dashConfig.distance;
+            this.dashHit = false;
+            this.playAnimation(Boss3SkillAnimName.skill2_4, true, true);
+        });
+    }
+
+    private updateDash(dt: number): void {
+        const step = Math.min(this.skillRemaining, this.dashConfig.speed * dt);
+        if (step <= 0) return;
+        this.node.getWorldPosition(this.dashStart);
+        this.placement.moveWorld(this.node, this.dashCollider, this.gameComp,
+            this.dashDirection.x * step, this.dashDirection.y * step, this.dashMove, false);
+        if (!this.dashHit) this.damageDuringDash();
+        if (this.skillStage !== SkillStage.Dash) return;
+
+        this.skillRemaining -= step;
+        const forward = this.dashMove.x * this.dashDirection.x + this.dashMove.y * this.dashDirection.y;
+        if (this.skillRemaining > 1e-6 && forward >= step - 1e-4) return;
+        this.dashWave++;
+        this.finishDashWave();
+    }
+
+    private damageDuringDash(): void {
+        const player = playerMgr.playerComp;
+        const area = this.skillArea;
+        if (!player?.node?.isValid || !player.node.activeInHierarchy || player.hp <= 0
+            || !player.hitArea?.isValid || !area?.isValid) return;
+        const bounds = player.hitArea.getBoundingBoxToWorld();
+        const corners = this.dashCorners;
+        corners[0].set(bounds.xMin, bounds.yMin, 0);
+        corners[1].set(bounds.xMax, bounds.yMin, 0);
+        corners[2].set(bounds.xMax, bounds.yMax, 0);
+        corners[3].set(bounds.xMin, bounds.yMax, 0);
+        for (const point of corners) area.convertToNodeSpaceAR(point, point);
+        area.convertToNodeSpaceAR(this.dashStart, this.dashLocalStart);
+        area.convertToNodeSpaceAR(this.node.worldPosition, this.dashLocalEnd);
+        const offsetX = this.dashLocalStart.x - this.dashLocalEnd.x;
+        const offsetY = this.dashLocalStart.y - this.dashLocalEnd.y;
+        const minX = -area.anchorX * area.width;
+        const maxX = minX + area.width;
+        const minY = -area.anchorY * area.height;
+        const maxY = minY + area.height;
+        for (let index = 0; index < 5; index++) {
+            let axisX = index === 0 ? 1 : 0;
+            let axisY = index === 1 ? 1 : 0;
+            if (index === 2 || index === 3) {
+                const corner = corners[index === 2 ? 1 : 3];
+                axisX = -(corner.y - corners[0].y);
+                axisY = corner.x - corners[0].x;
+            } else if (index === 4) {
+                axisX = -offsetY;
+                axisY = offsetX;
+            }
+            let playerMin = Infinity;
+            let playerMax = -Infinity;
+            for (const point of corners) {
+                const projection = point.x * axisX + point.y * axisY;
+                playerMin = Math.min(playerMin, projection);
+                playerMax = Math.max(playerMax, projection);
+            }
+            const shift = offsetX * axisX + offsetY * axisY;
+            const areaMin = (axisX >= 0 ? minX : maxX) * axisX + (axisY >= 0 ? minY : maxY) * axisY;
+            const areaMax = (axisX >= 0 ? maxX : minX) * axisX + (axisY >= 0 ? maxY : minY) * axisY;
+            if (playerMax < areaMin + Math.min(0, shift) || areaMax + Math.max(0, shift) < playerMin) return;
+        }
+        this.dashHit = true;
+        player.takeDamage(this.attackDamage * 1.5, this);
+    }
+
+    private finishDashWave(): void {
+        if (this.dashWave >= this.dashConfig.waves) {
+            this.damageAtDashEnd();
+            if (this.isUsingSkill) this.stopSkill();
+            return;
+        }
+        this.skillStage = SkillStage.Finish;
+        this.playOnce(Boss3SkillAnimName.skill2_5, () => this.startDashCharge(), () => this.damageAtDashEnd());
+    }
+
+    private damageAtDashEnd(): void {
+        const player = playerMgr.playerComp;
+        if (!player?.node?.isValid || !player.node.activeInHierarchy || player.hp <= 0
+            || !player.hitArea?.isValid || !this.intersectsPlayerHitArea(this.dashConfig.impactRadius)) return;
+        player.takeDamage(this.attackDamage * 1.8, this);
+    }
+
+    private clearDashRange(): void {
+        if (this.dashRangeNode?.isValid) {
+            this.dashRangeNode.active = false;
+            this.dashRangeNode.destroy();
+        }
+        this.dashRangeNode = null;
+    }
+
+    private playOnce(name: Boss3SkillAnimName, complete: () => void, damage?: () => void): void {
         const version = this.skillVersion;
         const stage = this.skillStage;
+        let completed = false;
+        const isCurrent = () => !completed && this.isValid && this.hp > 0
+            && this.skillVersion === version && this.skillStage === stage;
         const finish = () => {
-            if (!this.isValid || this.hp <= 0 || this.skillVersion !== version || this.skillStage !== stage) return;
+            if (!isCurrent()) return;
+            completed = true;
             complete();
         };
         const entry = this.playAnimation(name, false, true);
-        if (entry) this.roleAnim.setTrackCompleteListener(entry, finish);
-        else finish();
+        if (!entry) {
+            finish();
+            return;
+        }
+        if (damage) {
+            let damageTriggered = false;
+            this.roleAnim.setTrackEventListener(entry, (_entry, event) => {
+                if (gm.isGamePause || damageTriggered || !isCurrent()
+                    || typeof event === 'number' || event.data.name !== 'damage') return;
+                damageTriggered = true;
+                damage();
+            });
+        }
+        this.roleAnim.setTrackCompleteListener(entry, finish);
     }
 
     private spawnWave(): void {
@@ -197,11 +422,21 @@ export class bossController3 extends bossBaseController {
         this.summonWave = 0;
         this.pendingShows = 0;
         this.skillRemaining = 0;
+        this.clearDashRange();
+        if (this.dashConfig && this.skillArea?.isValid) {
+            this.skillArea.width = this.skillAreaWidth;
+            this.skillArea.node.setRotation(this.skillAreaRotation);
+        }
+        this.dashConfig = null;
         if (this.hp > 0) this.playAnimation(BossAnimName.idle);
     }
 
     private syncPause(): void {
         if (this.roleAnim) this.roleAnim.paused = gm.isGamePause;
+        const sprite = this.dashRangeNode?.getChildByName('bg')?.getComponent(Sprite);
+        if (!sprite) return;
+        if (gm.isGamePause) Tween.pauseAllByTarget(sprite);
+        else Tween.resumeAllByTarget(sprite);
     }
 
     protected onDisable(): void {

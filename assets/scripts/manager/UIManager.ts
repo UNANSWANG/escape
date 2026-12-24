@@ -479,13 +479,15 @@ export class UIManager {
             if (bossNodes.some(node => node.getComponent('bossController1'))) {
                 tasks.push(() => this.preLoadPrefab(ItemPath.skillRangeRect).then(prefab => this.skillRangeRectPrefab = prefab));
             }
-            if (bossNodes.some(node => node.getComponent('bossController2'))) {
-                tasks.push(
-                    () => this.preLoadPrefab(ItemPath.skillRangeRectLeft).then(prefab => this.skillRangeRectLeftPrefab = prefab),
-                    () => this.preLoadPrefab(animationItemPath.dragonBreath).then(prefab => this.dragonBreathPrefab = prefab),
-                );
+            const hasBoss2 = bossNodes.some(node => node.getComponent('bossController2'));
+            const hasBoss3 = bossNodes.some(node => node.getComponent('bossController3'));
+            if (hasBoss2 || hasBoss3) {
+                tasks.push(() => this.preLoadPrefab(ItemPath.skillRangeRectLeft).then(prefab => this.skillRangeRectLeftPrefab = prefab));
             }
-            if (bossNodes.some(node => node.getComponent('bossController3'))) {
+            if (hasBoss2) {
+                tasks.push(() => this.preLoadPrefab(animationItemPath.dragonBreath).then(prefab => this.dragonBreathPrefab = prefab));
+            }
+            if (hasBoss3) {
                 tasks.push(() => this.preLoadPrefab(ItemPath.skull).then(prefab => this.skullPrefab = prefab));
             }
             const soldiers = map.data.getChildByName('soldiersList');

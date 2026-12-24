@@ -421,7 +421,7 @@
       "__uuid__": "772e2667-a9ef-43ca-b0a7-c0ad25219915",
       "__expectedType__": "sp.SkeletonData"
     },
-    "defaultSkin": "",
+    "defaultSkin": "default",
     "defaultAnimation": "",
     "_premultipliedAlpha": true,
     "_timeScale": 1,
@@ -1727,7 +1727,7 @@
     "_lpos": {
       "__type__": "cc.Vec3",
       "x": 0,
-      "y": 182,
+      "y": 116,
       "z": 0
     },
     "_lrot": {
@@ -1768,7 +1768,7 @@
     "_contentSize": {
       "__type__": "cc.Size",
       "width": 200,
-      "height": 100
+      "height": 230
     },
     "_anchorPoint": {
       "__type__": "cc.Vec2",

@@ -66,6 +66,7 @@ export class bossController3 extends bossBaseController {
     private skillArea: UITransform = null;
     private dashCollider: UITransform = null;
     private skillAreaWidth = 0;
+    private readonly skillAreaPosition = new Vec3();
     private readonly skillAreaRotation = new Quat();
     private readonly dashDirection = new Vec3();
     private readonly dashMove = new Vec3();
@@ -149,6 +150,7 @@ export class bossController3 extends bossBaseController {
 
         this.dashConfig = { distance, width, waves, speed, chargeTime, impactRadius };
         this.skillAreaWidth = this.skillArea.width;
+        this.skillAreaPosition.set(this.skillArea.node.position);
         this.skillAreaRotation.set(this.skillArea.node.rotation);
         this.dashWave = 0;
         this.clearNavigationPath();
@@ -191,6 +193,8 @@ export class bossController3 extends bossBaseController {
         else this.dashDirection.set(this.roleAnim.node.scale.x < 0 ? 1 : -1, 0, 0);
         const angle = Math.atan2(this.dashDirection.y, this.dashDirection.x) * 180 / Math.PI;
         this.skillArea.width = this.dashConfig.width;
+        // 伤害矩形与预警共用冲刺中心线，避免预制体偏移使两者错开。
+        this.skillArea.node.setPosition(0, 0, 0);
         this.skillArea.node.setWorldRotationFromEuler(0, 0, angle - 90);
         this.skillStage = SkillStage.Charge;
         this.skillRemaining = this.dashConfig.chargeTime;
@@ -425,6 +429,7 @@ export class bossController3 extends bossBaseController {
         this.clearDashRange();
         if (this.dashConfig && this.skillArea?.isValid) {
             this.skillArea.width = this.skillAreaWidth;
+            this.skillArea.node.setPosition(this.skillAreaPosition);
             this.skillArea.node.setRotation(this.skillAreaRotation);
         }
         this.dashConfig = null;

@@ -17,6 +17,8 @@ enum Boss3SkillAnimName {
     skill2_1 = 'skill2_1',
     skill2_2 = 'skill2_2',
     skill2_3 = 'skill2_3',
+    skill2_4 = 'skill2_4',
+    skill2_5 = 'skill2_5',
 }
 
 interface SummonConfig extends SkullStats {

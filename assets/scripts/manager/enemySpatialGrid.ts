@@ -76,7 +76,7 @@ export class EnemySpatialGrid {
                     if (entry.stamp === stamp) continue;
                     entry.stamp = stamp;
                     const enemy = entry.enemy;
-                    if (enemy.node.isValid && enemy.node.activeInHierarchy && enemy.hp > 0
+                    if (enemy.node?.isValid && enemy.node.activeInHierarchy && enemy.hp > 0
                         && enemy.hitArea?.isValid && bounds.intersects(entry.bounds)) out.push(enemy);
                 }
             }
@@ -95,7 +95,7 @@ export class EnemySpatialGrid {
     private refresh(entry: EnemyEntry) {
         const enemy = entry.enemy;
         const hitArea = enemy.hitArea;
-        if (!enemy.node.isValid || !enemy.node.activeInHierarchy || !hitArea?.isValid) {
+        if (!enemy.node?.isValid || !enemy.node.activeInHierarchy || !hitArea?.isValid || !hitArea.node?.isValid) {
             this.removeFromCells(entry);
             return;
         }
@@ -136,15 +136,17 @@ export class EnemySpatialGrid {
     }
 
     private watch(entry: EnemyEntry) {
-        let node = entry.enemy.hitArea?.node ?? entry.enemy.node;
+        const { node: enemyNode, hitArea } = entry.enemy;
+        const watchedNode = enemyNode?.isValid ? (hitArea?.isValid ? hitArea.node : enemyNode) : null;
+        let node = watchedNode;
         let index = 0;
-        while (node && entry.watched[index] === node) {
+        while (node?.isValid && entry.watched[index] === node) {
             index++;
             node = node.parent;
         }
-        if (!node && index === entry.watched.length) return;
+        if (!node?.isValid && index === entry.watched.length) return;
         this.unwatch(entry);
-        for (node = entry.enemy.hitArea?.node ?? entry.enemy.node; node; node = node.parent) {
+        for (node = watchedNode; node?.isValid; node = node.parent) {
             entry.watched.push(node);
             node.on(Node.EventType.TRANSFORM_CHANGED, entry.dirty);
             node.on(Node.EventType.SIZE_CHANGED, entry.dirty);
@@ -156,6 +158,7 @@ export class EnemySpatialGrid {
 
     private unwatch(entry: EnemyEntry) {
         for (const node of entry.watched) {
+            if (!node.isValid) continue;
             node.off(Node.EventType.TRANSFORM_CHANGED, entry.dirty);
             node.off(Node.EventType.SIZE_CHANGED, entry.dirty);
             node.off(Node.EventType.ANCHOR_CHANGED, entry.dirty);

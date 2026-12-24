@@ -307,7 +307,7 @@ export class StaticCollisionMover {
         return !this.sweepIntersectsStaticShape(left, bottom, width, height, dx, dy, 1);
     }
 
-    private isPlacementBlocked(game: UIGame, left: number, bottom: number, width: number, height: number) {
+    isPlacementBlocked(game: UIGame, left: number, bottom: number, width: number, height: number) {
         game.queryStaticColliders(left, bottom, left + width, bottom + height, this.candidates);
         return this.intersectsStaticShape(left, bottom, width, height);
     }

@@ -909,6 +909,7 @@ export class UIGame extends UIBase {
         enemyMgr.soldiersArr.length = 0;
         enemyMgr.bossesArr.length = 0;
         enemyMgr.aiRoles.length = 0;
+        enemyMgr.summonedSkulls.length = 0;
         enemyMgr.soldierId = 0;
         enemyMgr.enemyBornPosArr = [];
         this.rockerReset(true);
@@ -1046,6 +1047,9 @@ export class UIGame extends UIBase {
         }
         for (const soldier of enemyMgr.soldiersArr) {
             this.updateRolePerspective(soldier?.node, soldier?.hitArea, this.isRoleHiddenByShelter(soldier?.node));
+        }
+        for (const skull of enemyMgr.summonedSkulls) {
+            this.updateRolePerspective(skull.node, skull.hitArea, this.isRoleHiddenByShelter(skull.node));
         }
         for (const boss of enemyMgr.bossesArr) {
             this.updateRolePerspective(boss?.node, boss?.hitArea);

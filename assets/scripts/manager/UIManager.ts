@@ -84,6 +84,7 @@ export class UIManager {
     skillRangeRectPrefab: Prefab = null;
     skillRangeRectLeftPrefab: Prefab = null;
     dragonBreathPrefab: Prefab = null;
+    skullPrefab: Prefab = null;
     /**角色打药使用的注射器预制体。 */
     syringePrefab: Prefab = null;
     /**开场直升机预制体。 */
@@ -483,6 +484,9 @@ export class UIManager {
                     () => this.preLoadPrefab(ItemPath.skillRangeRectLeft).then(prefab => this.skillRangeRectLeftPrefab = prefab),
                     () => this.preLoadPrefab(animationItemPath.dragonBreath).then(prefab => this.dragonBreathPrefab = prefab),
                 );
+            }
+            if (bossNodes.some(node => node.getComponent('bossController3'))) {
+                tasks.push(() => this.preLoadPrefab(ItemPath.skull).then(prefab => this.skullPrefab = prefab));
             }
             const soldiers = map.data.getChildByName('soldiersList');
             for (const spawn of soldiers?.children || []) {

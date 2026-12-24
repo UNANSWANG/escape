@@ -199,8 +199,7 @@ export class bossBaseController extends Component {
     /** 缓存节点并监听表格加载。 */
     protected onLoad(): void {
         if (EDITOR && !PREVIEW) return;
-        this.roleAnim = (this.node.getChildByName('anim') ?? this.node.getChildByName('roleAnim'))?.getComponent(sp.Skeleton);
-        this.hitArea = this.node.getChildByName('hitArea')?.getComponent(UITransform);
+        this.cacheCombatNodes();
         this.effectNode = this.node.getChildByName('effectNode');
         this.bottomEffect = this.node.getChildByName('bottomEffect');
         if (!this.effectNode) {
@@ -209,16 +208,21 @@ export class bossBaseController extends Component {
             this.node.addChild(this.effectNode);
         }
         this.roleNameLab = (this.node.getChildByName('nameLab') ?? this.node.getChildByName('roleNameLab'))?.getComponent(Label);
-        this.hpNode = this.node.getChildByName('hpNode');
-        this.hpBar = this.hpNode?.getChildByName('bar')?.getComponent(Sprite);
-        this.baseHp = this.hpNode?.getChildByName('base')?.getComponent(Sprite);
         this.angerNode = this.node.getChildByName('angerNode');
         this.angerBar = this.angerNode?.getChildByName('bar')?.getComponent(Sprite);
         this.angerBase = this.angerNode?.getChildByName('base')?.getComponent(Sprite);
         this.refreshRage(true);
+        gm.Event.on(GameEvent.loadTable, this.onTableLoad, this);
+    }
+
+    protected cacheCombatNodes(): void {
+        this.roleAnim = (this.node.getChildByName('anim') ?? this.node.getChildByName('roleAnim'))?.getComponent(sp.Skeleton);
+        this.hitArea = this.node.getChildByName('hitArea')?.getComponent(UITransform);
+        this.hpNode = this.node.getChildByName('hpNode');
+        this.hpBar = this.hpNode?.getChildByName('bar')?.getComponent(Sprite);
+        this.baseHp = this.hpNode?.getChildByName('base')?.getComponent(Sprite);
         this.moveCollider = this.node.getChildByName('colliderBox')?.getComponent(UITransform);
         this.facingX = this.roleAnim?.node.scale.x < 0 ? 1 : -1;
-        gm.Event.on(GameEvent.loadTable, this.onTableLoad, this);
     }
 
     /** 移除监听并停止缓动。 */
@@ -331,7 +335,7 @@ export class bossBaseController extends Component {
         } else {
             this.rageRegenElapsed = 0;
         }
-        if (!this.isAttacking) this.attackCooldown = Math.max(0, this.attackCooldown - dt);
+        this.updateAttackCooldown(dt);
         this.updateSkill(dt);
         // 攻击动画期间锁定行为，攻击间隔从动画结束后开始计时。
         if (this.isAttacking) return;
@@ -376,6 +380,15 @@ export class bossBaseController extends Component {
             this.chaseDuringSkill(target, dt);
             return;
         }
+        this.chasePlayer(target, dt);
+    }
+
+    protected updateAttackCooldown(dt: number): void {
+        if (!this.isAttacking) this.attackCooldown = Math.max(0, this.attackCooldown - dt);
+    }
+
+    protected chasePlayer(target: Vec3, dt: number): void {
+        if (this.isAttacking) return;
         const dx = target.x - this.node.worldPosition.x;
         const dy = target.y - this.node.worldPosition.y;
         // 隔墙时继续寻路。
@@ -496,7 +509,8 @@ export class bossBaseController extends Component {
         if (gm.isGamePause || !this.isValid || !this.enabledInHierarchy
             || !this.attackAnimationPlaying || this.hp <= 0) return;
         // 三个 Boss 在普攻 damage 帧分别复用 itemId 20、21、22 的武器攻击音效。
-        const effectName = weaponsConfig.getDataByItemId([20, 21, 22][this.id])?.effectName;
+        const weaponId = [20, 21, 22][this.id];
+        const effectName = weaponId === undefined ? undefined : weaponsConfig.getDataByItemId(weaponId)?.effectName;
         if (effectName) audioMgr.playSceneEffect(audioPath.weapon + effectName);
         const player = playerMgr.playerComp;
         if (!player?.node?.isValid || !player.node.activeInHierarchy || player.hp <= 0) return;

@@ -2,6 +2,7 @@ import { _decorator, director, Rect, Vec2 } from 'cc';
 import { EnemySpatialGrid } from './enemySpatialGrid';
 import { soldiersController } from '../controller/enemy/soldiersController';
 import type { bossBaseController } from '../controller/enemy/bossBaseController';
+import type { skullController } from '../controller/enemy/skullController';
 import type { roleController } from '../controller/role/roleController';
 
 /** 玩家攻击、自动瞄准和技能共同使用的敌人类型。 */
@@ -16,7 +17,10 @@ export class enemyManager {
     readonly bossesArr: bossBaseController[] = [];
 
     readonly aiRoles: roleController[] = [];
-    private readonly enemyGroups: ReadonlyArray<ReadonlyArray<EnemyTarget>> = [this.soldiersArr, this.bossesArr, this.aiRoles];
+    readonly summonedSkulls: skullController[] = [];
+    private readonly enemyGroups: ReadonlyArray<ReadonlyArray<EnemyTarget>> = [
+        this.soldiersArr, this.bossesArr, this.aiRoles, this.summonedSkulls,
+    ];
 
     private spatialGrid = new EnemySpatialGrid();
     private spatialFrame = -1;
@@ -28,10 +32,12 @@ export class enemyManager {
         if (this.spatialFrame !== frame
             || this.spatialCounts[0] !== this.soldiersArr.length
             || this.spatialCounts[1] !== this.bossesArr.length
-            || this.spatialCounts[2] !== this.aiRoles.length) {
+            || this.spatialCounts[2] !== this.aiRoles.length
+            || this.spatialCounts[3] !== this.summonedSkulls.length) {
             this.spatialCounts[0] = this.soldiersArr.length;
             this.spatialCounts[1] = this.bossesArr.length;
             this.spatialCounts[2] = this.aiRoles.length;
+            this.spatialCounts[3] = this.summonedSkulls.length;
             this.spatialGrid.sync(this.enemyGroups);
             this.spatialFrame = frame;
         }
@@ -46,7 +52,19 @@ export class enemyManager {
 
     /** 统一受击目标。士兵与 Boss 保留各自的管理列表。 */
     get allEnemies(): EnemyTarget[] {
-        return [...this.soldiersArr, ...this.bossesArr, ...this.aiRoles];
+        return [...this.soldiersArr, ...this.bossesArr, ...this.aiRoles, ...this.summonedSkulls];
+    }
+
+    addSummonedSkull(skull: skullController): void {
+        this.summonedSkulls.push(skull);
+        this.spatialFrame = -1;
+    }
+
+    removeSummonedSkull(skull: skullController): void {
+        const index = this.summonedSkulls.indexOf(skull);
+        if (index < 0) return;
+        this.summonedSkulls.splice(index, 1);
+        this.spatialFrame = -1;
     }
 
     /**按士兵、Boss、AI 的顺序查找最近敌人，距离相同时选后遇到的目标。 */

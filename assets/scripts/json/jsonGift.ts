@@ -2,6 +2,11 @@ import { _decorator, Component, Node } from 'cc';
 import { jsonBase } from './jsonBase';
 const { ccclass, property } = _decorator;
 
+export enum GiftType {
+    Limited = 0,
+    Starter = 1,
+}
+
 @ccclass('jsonGift')
 export class jsonGift extends jsonBase {
     /** 表格名称 */
@@ -10,9 +15,9 @@ export class jsonGift extends jsonBase {
     protected tableUrl1: string = "";
     protected tableUrl2: string = "";
 
-    /**根据礼包 id 获取限时礼包配置 */
-    getLimitedGiftData(giftId: number): JsonGiftData | null {
-        return this.tableData?.find(row => row.type === 0 && row.giftId === giftId) ?? null;
+    /**根据礼包 id 获取礼包配置 */
+    getGiftData(giftId: number): JsonGiftData | null {
+        return this.tableData?.find(row => row.giftId === giftId) ?? null;
     }
 
     get tableData(): JsonGiftData[] {
@@ -38,6 +43,10 @@ export interface JsonGiftData {
     randomRewardCount?: number;
     /**时间(小时) */
     time: number;
+    /**描述1 */
+    desc1: string;
+    /**描述2 */
+    desc2: string;
 }
 
 

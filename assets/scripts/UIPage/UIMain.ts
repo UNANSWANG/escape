@@ -1,4 +1,4 @@
-import { _decorator, Button, Component, EventKeyboard, game, Game, input, Input, instantiate, KeyCode, Label, Node, NodeEventType, sp, Sprite, tween, Tween, Vec3, Widget } from 'cc';
+import { _decorator, Button, Component, EventKeyboard, game, Game, input, Input, instantiate, KeyCode, Label, Node, NodeEventType, Prefab, sp, Sprite, tween, Tween, Vec3, Widget } from 'cc';
 import { gamePath, getRoleResourceId, imgPath, ItemPath, spinePath, UIPath } from '../manager/pathConfig';
 import { uiMgr } from '../manager/UIManager';
 import { UIBase } from './UIBase';
@@ -18,7 +18,8 @@ import { itemConfig } from '../json/jsonItem';
 import { rankConfig } from '../json/jsonRank';
 import { signConfig } from '../json/jsonSign';
 import { ccTimeTools } from '../extention/timeTools';
-import { getActiveLimitedGifts, grantLimitedGiftsOnMainEntry, MainGiftEntry } from '../manager/limitedGifts';
+import { giftConfig, GiftType } from '../json/jsonGift';
+import { getActiveLimitedGifts, grantLimitedGiftsOnMainEntry, LimitedGift, MainGiftEntry } from '../manager/limitedGifts';
 const { ccclass, property } = _decorator;
 
 @ccclass('UIMain')
@@ -111,7 +112,8 @@ export class UIMain extends UIBase {
     private isOpeningMatch = false;
     /**开始按钮组件 */
     private startBtnComp: zoomButton = null;
-    private giftButton: Node = null;
+    private giftButtons = new Map<number, Node>();
+    private giftButtonPrefab: Prefab = null;
     private isLoadingGiftButton = false;
 
     onLoad() {
@@ -132,9 +134,7 @@ export class UIMain extends UIBase {
         const [firstGift] = grantLimitedGiftsOnMainEntry(entry);
         void this.refreshGiftButton();
         this.schedule(this.refreshGiftButton, 1);
-        if (firstGift) {
-            void uiMgr.openPage(UIPath.UIGift, firstGift).catch(error => console.error('自动打开限时礼包失败', error));
-        }
+        if (firstGift) this.openGift(firstGift);
     }
 
     onUI_Close(data?: any): void {
@@ -162,22 +162,13 @@ export class UIMain extends UIBase {
 
     private async refreshGiftButton() {
         let gifts = getActiveLimitedGifts();
-        if (gifts.length === 0) {
-            if (this.giftButton) this.giftButton.active = false;
-            return;
-        }
-        if (!this.giftButton) {
-            if (this.isLoadingGiftButton) return;
+        if (!this.giftButtonPrefab) {
+            if (gifts.length === 0 || this.isLoadingGiftButton) return;
             this.isLoadingGiftButton = true;
             try {
-                const prefab = await uiMgr.preLoadPrefab(ItemPath.giftBtnItem);
+                this.giftButtonPrefab = await uiMgr.preLoadPrefab(ItemPath.giftBtnItem);
                 if (!this.isValid || !this.node.activeInHierarchy) return;
                 gifts = getActiveLimitedGifts();
-                if (gifts.length === 0) return;
-                this.giftButton = instantiate(prefab);
-                this.topRightLayout.addChild(this.giftButton);
-                this.giftButton.setSiblingIndex(0);
-                this.giftButton.addComponent(zoomButton).onClick = this.clickGiftBtn.bind(this);
             } catch (error) {
                 console.error('加载礼包入口失败', error);
                 return;
@@ -185,10 +176,33 @@ export class UIMain extends UIBase {
                 this.isLoadingGiftButton = false;
             }
         }
-        this.giftButton.active = true;
-        const expiresAt = Math.min(...gifts.map(gift => gift[1]));
-        this.giftButton.getChildByName('lab').getComponent(Label).string = "限时礼包\n" + 
-            ccTimeTools.formatHoursMinutesSeconds(expiresAt - ccTimeTools.getTime());
+
+        const expiresByType = new Map<number, number>();
+        for (const [giftId, expiresAt] of gifts) {
+            const type = giftConfig.getGiftData(giftId)?.type;
+            if (type == null) continue;
+            expiresByType.set(type, Math.min(expiresAt, expiresByType.get(type) ?? expiresAt));
+        }
+        for (const [type, button] of this.giftButtons) {
+            button.active = expiresByType.has(type);
+        }
+        const now = ccTimeTools.getTime();
+        for (const [type, expiresAt] of expiresByType) {
+            let button = this.giftButtons.get(type);
+            if (!button) {
+                button = instantiate(this.giftButtonPrefab);
+                this.topRightLayout.addChild(button);
+                button.setSiblingIndex(0);
+                button.addComponent(zoomButton).onClick = () => this.clickGiftBtn(type);
+                const icon = button.getChildByName('img').getComponent(Sprite);
+                icon.spriteFrame = null;
+                void ccTools.loadImg(icon, imgPath.giftBtn + type);
+                this.giftButtons.set(type, button);
+            }
+            const name = type === GiftType.Starter ? '新手礼包' : '限时礼包';
+            button.getChildByName('lab').getComponent(Label).string =
+                name + '\n' + ccTimeTools.formatHoursMinutesSeconds(expiresAt - now);
+        }
     }
 
     bindBtn() {
@@ -568,10 +582,15 @@ export class UIMain extends UIBase {
         uiMgr.openPage(UIPath.UISign);
     }
 
-    /**点击限时礼包 */
-    clickGiftBtn() {
-        if (getActiveLimitedGifts().length === 0) return;
-        void uiMgr.openPage(UIPath.UIGift).catch(error => console.error('打开礼包失败', error));
+    private clickGiftBtn(type: number) {
+        const gift = getActiveLimitedGifts().find(([giftId]) => giftConfig.getGiftData(giftId)?.type === type);
+        if (gift) this.openGift(gift);
+    }
+
+    private openGift(gift: LimitedGift) {
+        const type = giftConfig.getGiftData(gift[0])?.type;
+        const page = type === GiftType.Starter ? UIPath.UINewbiePack : UIPath.UIGift;
+        void uiMgr.openPage(page, gift).catch(error => console.error('打开礼包失败', error));
     }
 
     /**点击商店 */

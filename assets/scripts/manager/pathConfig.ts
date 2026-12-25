@@ -54,6 +54,8 @@ export enum UIPath {
     UIGuide = "prefabs/UIPage/UIGuide",
     /**安全箱页面 */
     UISafeBox = "prefabs/UIPage/UISafeBox",
+    /**新手礼包页面 */
+    UINewbiePack = "prefabs/UIPage/UINewbiePack",
 }
 
 /**物品路径 */

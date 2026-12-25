@@ -1,6 +1,6 @@
 import { ccStorageTools } from '../extention/storageTools';
 import { ccTimeTools, timeTools } from '../extention/timeTools';
-import { giftConfig, JsonGiftData } from '../json/jsonGift';
+import { giftConfig, GiftType, JsonGiftData } from '../json/jsonGift';
 import { SaveKey } from './configData';
 
 type GiftReward = [itemId: number, amount: number];
@@ -8,7 +8,6 @@ export type LimitedGift = [giftId: number, expiresAt: number, rewards: GiftRewar
 export type MainGiftEntry = 'login' | 'battle' | 'guide';
 type DailyGiftProgress = [dayStart: number, giftId: number, grantedAt: number];
 
-export const starterGiftId = 0;
 const firstDailyGiftId = 1;
 const lastDailyGiftId = 3;
 const dailyUnlockDelay = 2 * timeTools.Hour;
@@ -22,6 +21,17 @@ export function getActiveLimitedGifts(now = ccTimeTools.getTime()): LimitedGift[
     return active;
 }
 
+export function getActiveRegularGifts(): LimitedGift[] {
+    return getActiveLimitedGifts().filter(([giftId]) => {
+        const config = giftConfig.getGiftData(giftId);
+        return config && config.type !== GiftType.Starter;
+    });
+}
+
+export function getActiveStarterGift(): LimitedGift | undefined {
+    return getActiveLimitedGifts().find(([giftId]) => giftConfig.getGiftData(giftId)?.type === GiftType.Starter);
+}
+
 /**回到主页时检查新手礼包与当日礼包，返回本次新发放的礼包。 */
 export function grantLimitedGiftsOnMainEntry(entry?: MainGiftEntry): LimitedGift[] {
     if ((entry !== 'login' && entry !== 'battle') || ccStorageTools.getNumberData(SaveKey.gameGuide) !== 1) return [];
@@ -31,7 +41,8 @@ export function grantLimitedGiftsOnMainEntry(entry?: MainGiftEntry): LimitedGift
     const grantedGifts: LimitedGift[] = [];
     const updates: Array<[SaveKey, LimitedGift[] | DailyGiftProgress | number]> = [];
     if (entry === 'battle' && ccStorageTools.getNumberData(SaveKey.starterGiftGranted) !== 1) {
-        const starterGift = createGift(starterGiftId, now);
+        const config = giftConfig.tableData?.find(row => row.type === GiftType.Starter);
+        const starterGift = createGift(config, now);
         if (starterGift) {
             grantedGifts.push(starterGift);
             updates.push([SaveKey.starterGiftGranted, 1]);
@@ -44,7 +55,7 @@ export function grantLimitedGiftsOnMainEntry(entry?: MainGiftEntry): LimitedGift
     const canUnlock = nextGiftId === firstDailyGiftId
         || (entry === 'login' && now - progress[2] >= dailyUnlockDelay);
     if (canUnlock && nextGiftId <= lastDailyGiftId) {
-        const gift = createGift(nextGiftId, now);
+        const gift = createGift(giftConfig.getGiftData(nextGiftId), now);
         if (gift) {
             grantedGifts.push(gift);
             updates.push([SaveKey.dailyGiftProgress, [today, nextGiftId, now]]);
@@ -63,12 +74,11 @@ export function removeLimitedGift(gift: LimitedGift): void {
     ccStorageTools.setData(SaveKey.limitedGifts, active.filter(entry => entry !== gift));
 }
 
-function createGift(giftId: number, now: number): LimitedGift | undefined {
-    const config = giftConfig.getLimitedGiftData(giftId);
+function createGift(config: JsonGiftData, now: number): LimitedGift | undefined {
     if (!config || !Number.isFinite(config.time) || config.time <= 0) return;
 
     let rewards: GiftReward[];
-    if (giftId === starterGiftId) {
+    if (config.type === GiftType.Starter) {
         const roleId = Number(config.reward);
         if (config.reward == null || config.reward === '' || !Number.isInteger(roleId) || roleId < 0) return;
         rewards = [[roleId, 1]];
@@ -82,7 +92,7 @@ function createGift(giftId: number, now: number): LimitedGift | undefined {
             rewards.push(options.splice(pickedIndex, 1)[0]);
         }
     }
-    return [giftId, now + config.time * timeTools.Hour, rewards];
+    return [config.giftId, now + config.time * timeTools.Hour, rewards];
 }
 
 function parseRewards(value: JsonGiftData['reward']): GiftReward[] {

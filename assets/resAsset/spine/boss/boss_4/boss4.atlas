@@ -13,14 +13,14 @@ Cloak
   index: -1
 EffAtk/1
   rotate: false
-  xy: 578, 240
+  xy: 579, 240
   size: 223, 144
   orig: 610, 476
   offset: 74, 250
   index: -1
 EffAtk/2
   rotate: true
-  xy: 221, 176
+  xy: 222, 176
   size: 287, 113
   orig: 610, 476
   offset: 157, 287
@@ -41,10 +41,10 @@ EffAtk/4
   index: -1
 EffAtk/5
   rotate: false
-  xy: 2, 251
-  size: 217, 355
+  xy: 2, 250
+  size: 218, 356
   orig: 610, 476
-  offset: 241, 19
+  offset: 240, 18
   index: -1
 EffAtk/6
   rotate: true
@@ -56,62 +56,62 @@ EffAtk/6
 EffAtk/7
   rotate: false
   xy: 773, 446
-  size: 156, 218
+  size: 155, 218
   orig: 610, 476
   offset: 144, 17
   index: -1
 EffAtk/8
   rotate: true
-  xy: 218, 64
-  size: 110, 273
+  xy: 222, 65
+  size: 109, 273
   orig: 610, 476
   offset: 109, 1
   index: -1
 EffAtk/9
   rotate: false
-  xy: 78, 95
+  xy: 876, 868
   size: 138, 154
   orig: 610, 476
   offset: 92, 202
   index: -1
 Effskill1/xuanzhuan
   rotate: true
-  xy: 876, 874
+  xy: 78, 100
   size: 148, 142
   orig: 154, 154
   offset: 2, 9
   index: -1
 Front Cannon1
   rotate: false
-  xy: 576, 117
+  xy: 577, 117
   size: 52, 121
   orig: 52, 121
   offset: 0, 0
   index: -1
 Front Cannon2
   rotate: true
-  xy: 78, 41
+  xy: 78, 46
   size: 52, 129
   orig: 52, 129
   offset: 0, 0
   index: -1
 Front Rein
   rotate: true
-  xy: 931, 542
+  xy: 930, 536
   size: 151, 66
   orig: 151, 66
   offset: 0, 0
   index: -1
 Front Thigh1
   rotate: true
-  xy: 630, 76
+  xy: 565, 63
   size: 52, 119
   orig: 52, 119
   offset: 0, 0
   index: -1
 Front Thigh2
   rotate: false
-  xy: 918, 258
+  xy: 920, 258
   size: 60, 128
   orig: 60, 128
   offset: 0, 0
@@ -132,7 +132,7 @@ Hind Cannon1
   index: -1
 Hind Cannon2
   rotate: true
-  xy: 854, 56
+  xy: 855, 56
   size: 50, 146
   orig: 50, 146
   offset: 0, 0
@@ -153,14 +153,14 @@ Hind Thigh2
   index: -1
 Horse Head
   rotate: false
-  xy: 876, 695
+  xy: 876, 689
   size: 116, 177
   orig: 116, 177
   offset: 0, 0
   index: -1
 Horse Tail
   rotate: false
-  xy: 2, 8
+  xy: 2, 7
   size: 74, 241
   orig: 74, 241
   offset: 0, 0
@@ -174,14 +174,14 @@ Horse Torso
   index: -1
 Left Fingers
   rotate: true
-  xy: 982, 494
+  xy: 982, 340
   size: 46, 40
   orig: 46, 40
   offset: 0, 0
   index: -1
 Left Forearm
   rotate: true
-  xy: 966, 130
+  xy: 968, 130
   size: 65, 47
   orig: 65, 47
   offset: 0, 0
@@ -194,78 +194,78 @@ Left Pauldron
   offset: 0, 1
   index: -1
 Left Upper Arm
-  rotate: false
-  xy: 931, 453
+  rotate: true
+  xy: 930, 485
   size: 49, 87
   orig: 49, 88
   offset: 0, 1
   index: -1
 Rear Rein
   rotate: true
-  xy: 803, 94
+  xy: 804, 94
   size: 161, 49
   orig: 161, 49
   offset: 0, 0
   index: -1
 Right Fingers
-  rotate: false
-  xy: 980, 276
+  rotate: true
+  xy: 565, 20
   size: 41, 49
   orig: 41, 49
   offset: 0, 0
   index: -1
 Right Foot
   rotate: false
-  xy: 507, 163
+  xy: 508, 163
   size: 67, 185
   orig: 67, 185
   offset: 0, 0
   index: -1
 Right Forearm
   rotate: false
-  xy: 493, 57
+  xy: 497, 57
   size: 66, 104
   orig: 66, 104
   offset: 0, 0
   index: -1
 Right Hand
   rotate: false
-  xy: 980, 327
+  xy: 796, 33
   size: 42, 59
   orig: 42, 61
   offset: 0, 1
   index: -1
 Right Hand2
   rotate: false
-  xy: 966, 197
+  xy: 968, 197
   size: 53, 59
   orig: 53, 59
   offset: 0, 0
   index: -1
 Right Leg
   rotate: false
-  xy: 507, 350
+  xy: 508, 350
   size: 69, 113
   orig: 70, 113
   offset: 0, 0
   index: -1
 Right Pauldron
   rotate: false
-  xy: 803, 257
-  size: 113, 127
+  xy: 804, 257
+  size: 114, 127
   orig: 114, 129
   offset: 0, 1
   index: -1
 Right Upper Arm
-  rotate: false
-  xy: 630, 130
+  rotate: true
+  xy: 686, 31
   size: 61, 108
   orig: 61, 109
   offset: 0, 1
   index: -1
 Torso
   rotate: false
-  xy: 336, 210
+  xy: 337, 210
   size: 169, 253
   orig: 169, 253
   offset: 0, 0
@@ -279,8 +279,8 @@ Weapon
   index: -1
 Weaponmohu2
   rotate: true
-  xy: 854, 108
-  size: 147, 110
+  xy: 855, 108
+  size: 147, 111
   orig: 156, 118
   offset: 4, 6
   index: -1

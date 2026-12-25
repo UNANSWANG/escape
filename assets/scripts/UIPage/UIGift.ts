@@ -1,14 +1,13 @@
-import { _decorator, Animation, game, Game, instantiate, Label, Layout, Node, Prefab, ScrollView } from 'cc';
+import { _decorator, Animation, game, Game, instantiate, Label, Layout, Node, Prefab, ScrollView, Sprite } from 'cc';
 import { UIBase } from './UIBase';
-import { ItemPath, UIPath } from '../manager/pathConfig';
+import { imgPath, ItemPath, UIPath } from '../manager/pathConfig';
 import { uiMgr } from '../manager/UIManager';
 import { zoomButton } from '../extention/zoomButton';
 import { ccTools } from '../extention/generalTools';
 import { ccStorageTools } from '../extention/storageTools';
 import { ccTimeTools } from '../extention/timeTools';
 import { showItemController } from '../controller/showItemController';
-import { roleShowController } from '../controller/role/roleShowController';
-import { getActiveLimitedGifts, LimitedGift, removeLimitedGift, starterGiftId } from '../manager/limitedGifts';
+import { getActiveRegularGifts, LimitedGift, removeLimitedGift } from '../manager/limitedGifts';
 import { giftConfig } from '../json/jsonGift';
 import { pData } from '../manager/playerData';
 import { videoMgr } from '../manager/videoManager';
@@ -39,17 +38,17 @@ export class UIGift extends UIBase {
     getBtn: Node;
 
     @property(Node)
-    roleShow: Node;
+    descLayout: Node;
+
+    @property(Sprite)
+    title: Sprite;
 
     private gifts: LimitedGift[] = [];
     private selectedGift: LimitedGift = null;
-    private rolePreview: roleShowController;
     private isWatchingAd = false;
 
     protected onLoad(): void {
         this.bindBtn();
-        this.rolePreview = this.roleShow.getComponent(roleShowController);
-        this.rolePreview.setShowEquipment(false);
     }
 
     onUI_Open(preferredGift?: LimitedGift) {
@@ -76,7 +75,7 @@ export class UIGift extends UIBase {
     }
 
     initData(preferredGift?: LimitedGift) {
-        this.refreshTabs(getActiveLimitedGifts(), preferredGift);
+        this.refreshTabs(getActiveRegularGifts(), preferredGift);
     }
 
     bindBtn() {
@@ -95,7 +94,7 @@ export class UIGift extends UIBase {
         for (const gift of gifts) {
             const tab = instantiate(this.tabItem);
             content.addChild(tab);
-            tab.getChildByName('lab').getComponent(Label).string = giftConfig.getLimitedGiftData(gift[0])?.name ?? '';
+            tab.getChildByName('lab').getComponent(Label).string = giftConfig.getGiftData(gift[0])?.name ?? '';
             tab.addComponent(zoomButton).onClick = () => this.selectGift(gift);
         }
         content.getComponent(Layout)?.updateLayout();
@@ -106,21 +105,22 @@ export class UIGift extends UIBase {
 
     private selectGift(gift: LimitedGift) {
         this.selectedGift = gift;
-        const [giftId, , rewards] = gift;
+        const [giftId] = gift;
         this.tabScrol.content.children.forEach((tab, index) => {
             const selected = this.gifts[index] === gift;
             tab.getChildByName('normal').active = !selected;
             tab.getChildByName('select').active = selected;
         });
-        this.nameLab.string = giftConfig.getLimitedGiftData(giftId)?.name ?? '';
-        const isRoleGift = giftId === starterGiftId;
-        if (isRoleGift) this.rolePreview.setPreviewRoleId(rewards[0][0]);
-        this.roleShow.active = isRoleGift;
-        this.rewardList.active = !isRoleGift;
+        const config = giftConfig.getGiftData(giftId);
+        this.nameLab.string = config?.name ?? '';
+        const [firstDescription, secondDescription] = this.descLayout.children;
+        firstDescription.getComponent(Label).string = config?.desc1 ?? '';
+        secondDescription.getComponent(Label).string = config?.desc2 ?? '';
+        const titleId = giftId >= 1 && giftId <= 3 ? 1 : giftId;
+        this.title.spriteFrame = null;
+        void ccTools.loadImg(this.title, imgPath.giftTitle + titleId);
         ccTools.destroyAllChild(this.rewardList);
-        if (!isRoleGift) {
-            void this.showRewards(gift).catch(error => console.error('加载礼包奖励失败', error));
-        }
+        void this.showRewards(gift).catch(error => console.error('加载礼包奖励失败', error));
         this.updateTimeLabel();
     }
 
@@ -136,8 +136,8 @@ export class UIGift extends UIBase {
     }
 
     private refreshCountdown() {
-        const gifts = getActiveLimitedGifts();
-        if (gifts.length !== this.gifts.length) {
+        const gifts = getActiveRegularGifts();
+        if (gifts.length !== this.gifts.length || gifts.some((gift, index) => gift !== this.gifts[index])) {
             this.refreshTabs(gifts, this.selectedGift);
             return;
         }
@@ -147,13 +147,13 @@ export class UIGift extends UIBase {
     private updateTimeLabel() {
         if (!this.selectedGift) return;
         const remaining = this.selectedGift[1] - ccTimeTools.getTime();
-        this.timeLab.string = `倒计时：${ccTimeTools.formatHoursMinutesSeconds(remaining)}`;
+        this.timeLab.string = `剩余时间：${ccTimeTools.formatHoursMinutesSeconds(remaining)}`;
     }
 
     clickGetBtn() {
         if (this.isWatchingAd) return;
         const gift = this.selectedGift;
-        if (!gift || !getActiveLimitedGifts().includes(gift)) {
+        if (!gift || !getActiveRegularGifts().includes(gift)) {
             this.refreshCountdown();
             return;
         }
@@ -169,30 +169,16 @@ export class UIGift extends UIBase {
     }
 
     private claimGift(gift: LimitedGift) {
-        if (!getActiveLimitedGifts().includes(gift)) {
+        if (!getActiveRegularGifts().includes(gift)) {
             this.refreshCountdown();
             return;
         }
-        const [giftId, , rewards] = gift;
-        const isRoleGift = giftId === starterGiftId;
-        const roleId = isRoleGift ? rewards[0][0] : undefined;
-        const claimed = ccStorageTools.batch(() => {
-            if (isRoleGift) {
-                if (!pData.unlockRole(roleId)) return false;
-            } else {
-                pData.applyRewards(rewards);
-            }
+        const [, , rewards] = gift;
+        ccStorageTools.batch(() => {
+            pData.applyRewards(rewards);
             removeLimitedGift(gift);
-            return true;
         });
-        if (!claimed) return;
-        if (isRoleGift) {
-            this.onClose();
-            void uiMgr.openPage(UIPath.UIRoleStore, roleId)
-                .catch(error => console.error('打开角色商店失败', error));
-            return;
-        }
-        this.refreshTabs(getActiveLimitedGifts());
+        this.refreshTabs(getActiveRegularGifts());
         void uiMgr.openPage(UIPath.UIReward, { rewardData: rewards, rewardsApplied: true })
             .catch(error => console.error('打开奖励界面失败', error));
     }

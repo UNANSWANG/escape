@@ -7,14 +7,15 @@ type GiftReward = [itemId: number, amount: number];
 export type LimitedGift = [giftId: number, expiresAt: number, rewards: GiftReward[]];
 export type MainGiftEntry = 'login' | 'battle' | 'guide';
 type DailyGiftProgress = [dayStart: number, giftId: number, grantedAt: number];
+type GiftSaveUpdate = [SaveKey, LimitedGift[] | LimitedGift | DailyGiftProgress | number];
 
 const firstDailyGiftId = 1;
 const lastDailyGiftId = 3;
 const dailyUnlockDelay = 2 * timeTools.Hour;
 
-/**读取仍可领取的礼包，并清理已过期记录。 */
-export function getActiveLimitedGifts(now = ccTimeTools.getTime()): LimitedGift[] {
-    const saved = ccStorageTools.getData(SaveKey.limitedGifts);
+/**读取仍可领取的限时礼包，并清理过期记录。 */
+function getActiveLimitedGifts(now = ccTimeTools.getTime()): LimitedGift[] {
+    const saved: LimitedGift[] = ccStorageTools.getData(SaveKey.limitedGifts);
     if (!Array.isArray(saved)) return [];
     const active = saved.filter(gift => gift[1] > now);
     if (active.length !== saved.length) ccStorageTools.setData(SaveKey.limitedGifts, active);
@@ -22,14 +23,20 @@ export function getActiveLimitedGifts(now = ccTimeTools.getTime()): LimitedGift[
 }
 
 export function getActiveRegularGifts(): LimitedGift[] {
-    return getActiveLimitedGifts().filter(([giftId]) => {
-        const config = giftConfig.getGiftData(giftId);
-        return config && config.type !== GiftType.Starter;
-    });
+    return getActiveLimitedGifts().filter(([giftId]) => giftConfig.getGiftData(giftId));
 }
 
-export function getActiveStarterGift(): LimitedGift | undefined {
-    return getActiveLimitedGifts().find(([giftId]) => giftConfig.getGiftData(giftId)?.type === GiftType.Starter);
+export function getActiveStarterGift(now = ccTimeTools.getTime()): LimitedGift | undefined {
+    const gift: LimitedGift = ccStorageTools.getData(SaveKey.starterGift);
+    if (gift && gift[1] > now) return gift;
+    if (gift) ccStorageTools.setData(SaveKey.starterGift, null);
+}
+
+export function getActiveGifts(): LimitedGift[] {
+    const now = ccTimeTools.getTime();
+    const limitedGifts = getActiveLimitedGifts(now);
+    const starterGift = getActiveStarterGift(now);
+    return starterGift ? [starterGift, ...limitedGifts] : limitedGifts;
 }
 
 /**回到主页时检查新手礼包与当日礼包，返回本次新发放的礼包。 */
@@ -39,13 +46,13 @@ export function grantLimitedGiftsOnMainEntry(entry?: MainGiftEntry): LimitedGift
     const now = ccTimeTools.getTime();
     const gifts = getActiveLimitedGifts(now);
     const grantedGifts: LimitedGift[] = [];
-    const updates: Array<[SaveKey, LimitedGift[] | DailyGiftProgress | number]> = [];
+    const updates: GiftSaveUpdate[] = [];
     if (entry === 'battle' && ccStorageTools.getNumberData(SaveKey.starterGiftGranted) !== 1) {
         const config = giftConfig.tableData?.find(row => row.type === GiftType.Starter);
         const starterGift = createGift(config, now);
         if (starterGift) {
             grantedGifts.push(starterGift);
-            updates.push([SaveKey.starterGiftGranted, 1]);
+            updates.push([SaveKey.starterGiftGranted, 1], [SaveKey.starterGift, starterGift]);
         }
     }
 
@@ -59,19 +66,23 @@ export function grantLimitedGiftsOnMainEntry(entry?: MainGiftEntry): LimitedGift
         if (gift) {
             grantedGifts.push(gift);
             updates.push([SaveKey.dailyGiftProgress, [today, nextGiftId, now]]);
+            updates.push([SaveKey.limitedGifts, [...gifts, gift]]);
         }
     }
 
-    if (grantedGifts.length > 0) {
-        updates.push([SaveKey.limitedGifts, [...gifts, ...grantedGifts]]);
-        ccStorageTools.setDatas(updates);
-    }
+    if (updates.length > 0) ccStorageTools.setDatas(updates);
     return grantedGifts;
 }
 
 export function removeLimitedGift(gift: LimitedGift): void {
     const active = getActiveLimitedGifts();
     ccStorageTools.setData(SaveKey.limitedGifts, active.filter(entry => entry !== gift));
+}
+
+export function removeStarterGift(gift: LimitedGift): void {
+    if (ccStorageTools.getData(SaveKey.starterGift) === gift) {
+        ccStorageTools.setData(SaveKey.starterGift, null);
+    }
 }
 
 function createGift(config: JsonGiftData, now: number): LimitedGift | undefined {

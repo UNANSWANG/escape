@@ -6,7 +6,7 @@ import { ccTimeTools } from '../extention/timeTools';
 import { zoomButton } from '../extention/zoomButton';
 import { giftConfig } from '../json/jsonGift';
 import { roleConfig } from '../json/jsonRole';
-import { getActiveStarterGift, LimitedGift, removeLimitedGift } from '../manager/limitedGifts';
+import { getActiveStarterGift, LimitedGift, removeStarterGift } from '../manager/limitedGifts';
 import { UIPath } from '../manager/pathConfig';
 import { pData } from '../manager/playerData';
 import { uiMgr } from '../manager/UIManager';
@@ -102,7 +102,7 @@ export class UINewbiePack extends UIBase {
         const roleId = gift[2][0][0];
         const claimed = ccStorageTools.batch(() => {
             if (!pData.unlockRole(roleId)) return false;
-            removeLimitedGift(gift);
+            removeStarterGift(gift);
             return true;
         });
         if (!claimed) return;

@@ -210,8 +210,13 @@ export enum SaveKey {
     storehouse = "storehouse",
     /**黑市商品快照、折扣保底次数及本批数据的有效期 */
     marketStore = "marketStore",
+    /**本地限时礼包列表，每条记录为 [礼包 ID, 到期时间戳（秒）, 奖励数组] */
     limitedGifts = "limitedGifts",
+    /**本地新手礼包单条记录，格式为 [礼包 ID, 到期时间戳（秒）, 奖励数组]，领取或过期后为 null */
+    starterGift = "starterGift",
+    /**本地新手礼包发放标记，1 表示已发放，用于防止重复发放 */
     starterGiftGranted = "starterGiftGranted",
+    /**本地每日礼包发放进度，格式为 [当天零点时间戳（秒）, 上次发放的礼包 ID, 发放时间戳（秒）] */
     dailyGiftProgress = "dailyGiftProgress",
     /**显示物品 */
     showItems = "showItems",
@@ -249,6 +254,7 @@ export enum SaveKey {
     avatarUrl = "avatarUrl",
     /**是否免广告（gm配置） */
     isFreeAd = "isFreeAd",
+    /**本地配置表开关，1 表示优先读取项目内的配置表 */
     useLocalTable = "useLocalTable",
     /**是否开启自动瞄准 */
     isAutoAiming = "isAutoAiming",

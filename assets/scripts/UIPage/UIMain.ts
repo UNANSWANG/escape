@@ -19,7 +19,7 @@ import { rankConfig } from '../json/jsonRank';
 import { signConfig } from '../json/jsonSign';
 import { ccTimeTools } from '../extention/timeTools';
 import { giftConfig, GiftType } from '../json/jsonGift';
-import { getActiveLimitedGifts, grantLimitedGiftsOnMainEntry, LimitedGift, MainGiftEntry } from '../manager/limitedGifts';
+import { getActiveGifts, grantLimitedGiftsOnMainEntry, LimitedGift, MainGiftEntry } from '../manager/limitedGifts';
 const { ccclass, property } = _decorator;
 
 @ccclass('UIMain')
@@ -161,14 +161,14 @@ export class UIMain extends UIBase {
     }
 
     private async refreshGiftButton() {
-        let gifts = getActiveLimitedGifts();
+        let gifts = getActiveGifts();
         if (!this.giftButtonPrefab) {
             if (gifts.length === 0 || this.isLoadingGiftButton) return;
             this.isLoadingGiftButton = true;
             try {
                 this.giftButtonPrefab = await uiMgr.preLoadPrefab(ItemPath.giftBtnItem);
                 if (!this.isValid || !this.node.activeInHierarchy) return;
-                gifts = getActiveLimitedGifts();
+                gifts = getActiveGifts();
             } catch (error) {
                 console.error('加载礼包入口失败', error);
                 return;
@@ -583,7 +583,7 @@ export class UIMain extends UIBase {
     }
 
     private clickGiftBtn(type: number) {
-        const gift = getActiveLimitedGifts().find(([giftId]) => giftConfig.getGiftData(giftId)?.type === type);
+        const gift = getActiveGifts().find(([giftId]) => giftConfig.getGiftData(giftId)?.type === type);
         if (gift) this.openGift(gift);
     }
 

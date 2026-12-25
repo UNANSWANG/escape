@@ -186,6 +186,14 @@ export enum audioPath {
     boss2Skill = "audio/boss2Skill",
     /**冰龙死亡 */
     boss2Death = "audio/boss2Death",
+    /**亡灵骑士的普通攻击 */
+    boss3Attack = "audio/boss3Attack",
+    /**亡灵骑士的技能1 */
+    boss3Skill1 = "audio/boss3Skill1",
+    /**亡灵骑士的技能2 */
+    boss3Skill2 = "audio/boss3Skill2",
+    /**亡灵骑士死亡 */
+    boss3Death = "audio/boss3Death",
     /**角色0技能 */
     role0Skill = "audio/role0Skill",
     /**角色0被动(滑铲) */

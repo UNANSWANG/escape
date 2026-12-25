@@ -490,6 +490,10 @@ export class UIManager {
                 tasks.push(() => this.preLoadPrefab(animationItemPath.dragonBreath).then(prefab => this.dragonBreathPrefab = prefab));
             }
             if (hasBoss3) {
+                sounds.add(audioPath.boss3Attack);
+                sounds.add(audioPath.boss3Skill1);
+                sounds.add(audioPath.boss3Skill2);
+                sounds.add(audioPath.boss3Death);
                 tasks.push(() => this.preLoadPrefab(ItemPath.skull).then(prefab => this.skullPrefab = prefab));
             }
             const soldiers = map.data.getChildByName('soldiersList');

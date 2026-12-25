@@ -510,9 +510,13 @@ export class bossBaseController extends Component {
         if (gm.isGamePause || !this.isValid || !this.enabledInHierarchy
             || !this.attackAnimationPlaying || this.hp <= 0) return;
         // 三个 Boss 在普攻 damage 帧分别复用 itemId 20、21、22 的武器攻击音效。
-        const weaponId = [20, 21, 22][this.id];
-        const effectName = weaponId === undefined ? undefined : weaponsConfig.getDataByItemId(weaponId)?.effectName;
-        if (effectName) audioMgr.playSceneEffect(audioPath.weapon + effectName);
+        if (this.id === 3) {
+            audioMgr.playSceneEffect(audioPath.boss3Attack);
+        } else {
+            const weaponId = [20, 21, 22][this.id];
+            const effectName = weaponId === undefined ? undefined : weaponsConfig.getDataByItemId(weaponId)?.effectName;
+            if (effectName) audioMgr.playSceneEffect(audioPath.weapon + effectName);
+        }
         const player = playerMgr.playerComp;
         if (!player?.node?.isValid || !player.node.activeInHierarchy || player.hp <= 0) return;
         if (this.intersectsPlayerHitArea(this.attackDistance, this.facingX)) {
@@ -683,7 +687,7 @@ export class bossBaseController extends Component {
 
     /** 播放死亡动画后隐藏。 */
     protected playDeath() {
-        const deathSound = [audioPath.boss0Death, audioPath.boss1Death, audioPath.boss2Death][this.id];
+        const deathSound = [audioPath.boss0Death, audioPath.boss1Death, audioPath.boss2Death, audioPath.boss3Death][this.id];
         if (deathSound) audioMgr.playSceneEffect(deathSound);
         this.bossState = BossState.Patrol;
         if (pData.getBossBookState(this.id) !== BossBookState.Defeated) {

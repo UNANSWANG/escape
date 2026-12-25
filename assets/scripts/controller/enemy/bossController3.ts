@@ -1,7 +1,9 @@
 import { _decorator, instantiate, Node, Quat, Sprite, Tween, UITransform, Vec3 } from 'cc';
 import { bossLevelConfig } from '../../json/jsonBossLevel';
 import { GameEvent } from '../../manager/configData';
+import { audioMgr } from '../../manager/audioManager';
 import { gm } from '../../manager/gm';
+import { audioPath } from '../../manager/pathConfig';
 import { pData } from '../../manager/playerData';
 import { playerMgr } from '../../manager/playerManager';
 import { uiMgr } from '../../manager/UIManager';
@@ -220,6 +222,7 @@ export class bossController3 extends bossBaseController {
             this.skillRemaining = this.dashConfig.distance;
             this.dashHit = false;
             this.playAnimation(Boss3SkillAnimName.skill2_4, true, true);
+            audioMgr.playSceneLoop(this.node, audioPath.boss3Skill2);
         });
     }
 
@@ -287,6 +290,7 @@ export class bossController3 extends bossBaseController {
     }
 
     private finishDashWave(): void {
+        audioMgr.stopSceneLoop(this.node);
         if (this.dashWave >= this.dashConfig.waves) {
             this.damageAtDashEnd();
             if (this.isUsingSkill) this.stopSkill();
@@ -345,6 +349,7 @@ export class bossController3 extends bossBaseController {
         this.skillStage = SkillStage.Active;
         this.summonWave++;
         this.pendingShows = config.count;
+        audioMgr.playSceneEffect(audioPath.boss3Skill1);
         this.node.getWorldPosition(this.summonCenter);
         for (let index = 0; index < config.count; index++) {
             const angle = index * 2 * Math.PI / config.count;

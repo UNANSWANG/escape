@@ -105,7 +105,10 @@ export class UIGift extends UIBase {
         content.getComponent(Layout)?.updateLayout();
         this.tabScrol.stopAutoScroll();
         this.tabScrol.scrollToTop(0);
-        this.selectGift(gifts.includes(preferredGift) ? preferredGift : gifts[0]);
+        const selectedGift = gifts.includes(preferredGift)
+            ? preferredGift
+            : gifts.find(([giftId]) => giftId === preferredGift?.[0]);
+        this.selectGift(selectedGift ?? gifts[0]);
     }
 
     /**切换礼包并刷新标题、描述、奖励和倒计时 */

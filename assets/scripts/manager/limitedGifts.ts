@@ -102,33 +102,21 @@ export function grantLimitedGiftsOnMainEntry(entry?: MainGiftEntry): LimitedGift
     return grantedGifts;
 }
 
-/**控制台发放指定礼包，已有有效记录时直接使用 */
+/**控制台按当前配置重新发放指定礼包，替换同 ID 的记录 */
 export function grantConsoleGift(config: JsonGiftData): LimitedGift | undefined {
     const now = ccTimeTools.getTime();
-    if (config.type === GiftType.Starter) {
-        const activeGift = getActiveStarterGift(now);
-        if (activeGift?.[0] === config.giftId) {
-            return activeGift;
-        }
-
-        const gift = createGift(config, now);
-        if (gift) {
-            ccStorageTools.setDatas([
-                [SaveKey.starterGift, gift],
-                [SaveKey.starterGiftGranted, 1],
-            ]);
-        }
-        return gift;
-    }
-
-    const gifts = getActiveLimitedGifts(now);
-    const activeGift = gifts.find(([giftId]) => giftId === config.giftId);
-    if (activeGift) {
-        return activeGift;
-    }
-
     const gift = createGift(config, now);
-    if (gift) {
+    if (!gift) {
+        return;
+    }
+
+    if (config.type === GiftType.Starter) {
+        ccStorageTools.setDatas([
+            [SaveKey.starterGift, gift],
+            [SaveKey.starterGiftGranted, 1],
+        ]);
+    } else {
+        const gifts = getActiveLimitedGifts(now).filter(([giftId]) => giftId !== config.giftId);
         ccStorageTools.setData(SaveKey.limitedGifts, [...gifts, gift]);
     }
     return gift;

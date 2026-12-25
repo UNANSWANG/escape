@@ -3,6 +3,7 @@ import { aiCommonConfig } from '../../manager/configData';
 import { gm } from '../../manager/gm';
 import { playerMgr } from '../../manager/playerManager';
 import { smokeMgr } from '../../manager/smokeManager';
+import { knifeController } from '../knifeController';
 import { sniperController } from '../sniperController';
 import { StaticCollisionMover } from '../staticCollisionMover';
 import { roleAnimName } from './roleController';
@@ -197,7 +198,7 @@ export class AIPatrol {
         weapon.stopResetRotationTween();
         role.playRoleAnim(roleAnimName.idle, true);
         role.aimGunAt(player.node);
-        if (this.attackCooldown <= 0 && role.attack(dt)) {
+        if (this.attackCooldown <= 0 && role.attack(dt) && !(weapon instanceof knifeController)) {
             this.attackCooldown = weapon.attackInterval;
         }
         return true;

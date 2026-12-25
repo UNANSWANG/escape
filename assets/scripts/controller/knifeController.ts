@@ -1,5 +1,6 @@
 import { _decorator, Animation, Node, UITransform, Vec3 } from 'cc';
 import { enemyMgr } from '../manager/enemyManager';
+import { gm } from '../manager/gm';
 import { playerMgr } from '../manager/playerManager';
 import { WeaponStats, weaponsAnimName, weaponsController } from './weaponsController';
 const { ccclass, property } = _decorator;
@@ -14,6 +15,8 @@ const { ccclass, property } = _decorator;
 export class knifeController extends weaponsController {
     private isAttacking = false;
     private attackAnimationVersion = 0;
+    /** 收招后的剩余攻击间隔，单位为秒。 */
+    private attackCooldown = 0;
 
     /** 刀待机时相对水平线的角度。 */
     defaultAngle = 0;
@@ -23,14 +26,11 @@ export class knifeController extends weaponsController {
         super.onLoad();
         if (this.rightHandNode) this.rightHandNode.active = false;
         this.hideGunFire();
-        this.updateAttackInterval();
     }
 
-    /** 近战攻击间隔由动画决定，不使用表中的攻击间隔。 */
     applyStats(stats: WeaponStats) {
         super.applyStats(stats);
         this.hideGunFire();
-        this.updateAttackInterval();
     }
 
     /** 近战武器复用带枪口火焰的节点时，停止并隐藏已有特效。 */
@@ -41,14 +41,17 @@ export class knifeController extends weaponsController {
         gunFire.active = false;
     }
 
-    private updateAttackInterval() {
-        const duration = this.weaponSkeleton?.findAnimation(weaponsAnimName.attack)?.duration ?? 0;
-        const timeScale = this.weaponSkeleton?.timeScale ?? 1;
-        this.attackInterval = timeScale > 0 ? duration / timeScale : 0;
+    protected update(dt: number): void {
+        if (!gm.isGamePause && this.attackCooldown > 0) {
+            this.attackCooldown = Math.max(0, this.attackCooldown - dt);
+        }
     }
 
     protected onDisable(): void {
         this.attackAnimationVersion++;
+        if (this.isAttacking) {
+            this.attackCooldown = this.attackInterval;
+        }
         this.isAttacking = false;
         this.playIdleAnim();
     }
@@ -91,7 +94,9 @@ export class knifeController extends weaponsController {
      */
     attackInFacingDirection() {
         const originNode = this.roleAnim?.node ?? this.node.parent;
-        if (!originNode || this.isAttacking) return false;
+        if (!originNode || this.isAttacking || this.attackCooldown > 0) {
+            return false;
+        }
         return this.playAttackAnim();
     }
 
@@ -135,13 +140,12 @@ export class knifeController extends weaponsController {
         return offsetX * offsetX + offsetY * offsetY <= this.attackRange * this.attackRange;
     }
 
-    /** 攻击动画完整播放后才解锁下一次攻击，并回到待机。 */
+    /** 攻击动画结束后回到待机，并开始计算表中的攻击间隔。 */
     private playAttackAnim(): boolean {
         if (!this.weaponSkeleton?.skeletonData || !this.weaponSkeleton.findAnimation(weaponsAnimName.attack)) return false;
         const entry = this.weaponSkeleton.setAnimation(0, weaponsAnimName.attack, false);
         if (!entry) return false;
 
-        this.updateAttackInterval();
         this.playAttackEffect();
         this.isAttacking = true;
         this.curWeaponAnimName = weaponsAnimName.attack;
@@ -157,6 +161,7 @@ export class knifeController extends weaponsController {
         this.weaponSkeleton.setTrackCompleteListener(entry, () => {
             if (version !== this.attackAnimationVersion) return;
             this.isAttacking = false;
+            this.attackCooldown = this.attackInterval;
             this.playIdleAnim();
         });
         return true;

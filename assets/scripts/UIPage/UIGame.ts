@@ -22,6 +22,7 @@ import { poolMgr } from '../manager/poolManager';
 import { containerController } from '../controller/containerController';
 import { sniperController } from '../controller/sniperController';
 import { gunController } from '../controller/gunController';
+import { knifeController } from '../controller/knifeController';
 import { weaponsConfig } from '../json/jsonWeapons';
 import { videoMgr } from '../manager/videoManager';
 import { soldiersController } from '../controller/enemy/soldiersController';
@@ -2466,7 +2467,7 @@ export class UIGame extends UIBase {
         }
 
         const weaponComp = roleComp.weaponsController;
-        if (weaponComp) {
+        if (weaponComp && !(weaponComp instanceof knifeController)) {
             this.shootCooldownRemaining = weaponComp.attackInterval;
         }
     }

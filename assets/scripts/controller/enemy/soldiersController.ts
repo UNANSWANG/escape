@@ -372,7 +372,9 @@ export class soldiersController extends Component {
         const knife = weapon instanceof knifeController ? weapon : null;
         const attacked = knife ? knife.attackInFacingDirection()
             : (weapon as gunController).fireBullet(this.gameComp?.gameUINode, dt);
-        if (attacked) this.attackCooldown = weapon.attackInterval;
+        if (attacked && !knife) {
+            this.attackCooldown = weapon.attackInterval;
+        }
         return true;
     }
 

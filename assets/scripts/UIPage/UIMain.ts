@@ -131,10 +131,10 @@ export class UIMain extends UIBase {
     }
 
     private initGift(entry?: MainGiftEntry) {
-        const [firstGift] = grantLimitedGiftsOnMainEntry(entry);
+        const grantedGifts = grantLimitedGiftsOnMainEntry(entry);
         void this.refreshGiftButton();
         this.schedule(this.refreshGiftButton, 1);
-        if (firstGift) this.openGift(firstGift);
+        for (const gift of grantedGifts) this.openGift(gift);
     }
 
     onUI_Close(data?: any): void {
@@ -590,7 +590,7 @@ export class UIMain extends UIBase {
     private openGift(gift: LimitedGift) {
         const type = giftConfig.getGiftData(gift[0])?.type;
         const page = type === GiftType.Starter ? UIPath.UINewbiePack : UIPath.UIGift;
-        void uiMgr.openPage(page, gift).catch(error => console.error('打开礼包失败', error));
+        uiMgr.openQueuePage(page, gift);
     }
 
     /**点击商店 */

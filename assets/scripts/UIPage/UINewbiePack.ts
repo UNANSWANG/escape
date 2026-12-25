@@ -106,9 +106,8 @@ export class UINewbiePack extends UIBase {
             return true;
         });
         if (!claimed) return;
+        uiMgr.openQueuePage(UIPath.UIRoleStore, roleId);
         this.close();
-        void uiMgr.openPage(UIPath.UIRoleStore, roleId)
-            .catch(error => console.error('打开角色商店失败', error));
     }
 
     private close(): void {

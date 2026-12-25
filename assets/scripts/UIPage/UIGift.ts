@@ -178,8 +178,15 @@ export class UIGift extends UIBase {
             pData.applyRewards(rewards);
             removeLimitedGift(gift);
         });
-        this.refreshTabs(getActiveRegularGifts());
-        void uiMgr.openPage(UIPath.UIReward, { rewardData: rewards, rewardsApplied: true })
+        const remainingGifts = getActiveRegularGifts();
+        const rewardData = { rewardData: rewards, rewardsApplied: true };
+        if (remainingGifts.length === 0) {
+            uiMgr.openQueuePage(UIPath.UIReward, rewardData);
+            this.onClose();
+            return;
+        }
+        this.refreshTabs(remainingGifts);
+        void uiMgr.openPage(UIPath.UIReward, rewardData)
             .catch(error => console.error('打开奖励界面失败', error));
     }
 

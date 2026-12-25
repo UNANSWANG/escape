@@ -109,6 +109,7 @@ export class UIManager {
     private queuePageArr: queuePageData[] = [];
     /**当前通过队列打开的界面 */
     private currentQueuePage: queuePageData = null;
+    private isOpeningQueuePage = false;
     /**游戏资源预加载任务，防止匹配页重复打开时并发加载 */
     private gamePreloadPromise: Promise<void> = null;
     /**游戏资源是否已全部预加载 */
@@ -901,25 +902,28 @@ export class UIManager {
         }
 
         this.queuePageArr.push({ pagePath: pagePath, data: data });
-        this.openNextQueuePage();
+        void this.openNextQueuePage();
     }
 
     /**队列中同时只打开一个界面；加载失败时继续处理下一项 */
     private async openNextQueuePage() {
-        if (this.currentQueuePage || this.queuePageArr.length == 0) {
+        if (this.isOpeningQueuePage || this.currentQueuePage || this.queuePageArr.length === 0) {
             return;
         }
 
-        let queuePage = this.queuePageArr.shift();
+        const queuePage = this.queuePageArr.shift();
         this.currentQueuePage = queuePage;
+        this.isOpeningQueuePage = true;
         try {
             await this.openPage(queuePage.pagePath, queuePage.data);
         } catch (error) {
             console.error(`打开排队界面失败: ${queuePage.pagePath}`, error);
-            if (this.currentQueuePage == queuePage) {
+            if (this.currentQueuePage === queuePage) {
                 this.currentQueuePage = null;
-                this.openNextQueuePage();
             }
+        } finally {
+            this.isOpeningQueuePage = false;
+            void this.openNextQueuePage();
         }
     }
 
@@ -941,7 +945,7 @@ export class UIManager {
 
         if (isCurrentQueuePage && hasClosedPage) {
             this.currentQueuePage = null;
-            this.openNextQueuePage();
+            void this.openNextQueuePage();
         }
         gm.Event?.emit(GameEvent.uiPageChanged, keyName);
     }

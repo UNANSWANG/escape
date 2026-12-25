@@ -109,6 +109,7 @@ export class UIManager {
     private queuePageArr: queuePageData[] = [];
     /**当前通过队列打开的界面 */
     private currentQueuePage: queuePageData = null;
+    /**是否正在打开队列界面，包括界面打开回调的执行期间 */
     private isOpeningQueuePage = false;
     /**游戏资源预加载任务，防止匹配页重复打开时并发加载 */
     private gamePreloadPromise: Promise<void> = null;
@@ -901,7 +902,7 @@ export class UIManager {
             return;
         }
 
-        this.queuePageArr.push({ pagePath: pagePath, data: data });
+        this.queuePageArr.push({ pagePath, data });
         void this.openNextQueuePage();
     }
 
@@ -922,6 +923,7 @@ export class UIManager {
                 this.currentQueuePage = null;
             }
         } finally {
+            // 界面可能在打开回调中关闭，等本次打开任务清理后再处理下一项。
             this.isOpeningQueuePage = false;
             void this.openNextQueuePage();
         }

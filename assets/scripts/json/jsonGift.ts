@@ -1,7 +1,8 @@
-import { _decorator, Component, Node } from 'cc';
+import { _decorator } from 'cc';
 import { jsonBase } from './jsonBase';
-const { ccclass, property } = _decorator;
+const { ccclass } = _decorator;
 
+/**礼包配置表中的类型 */
 export enum GiftType {
     Limited = 0,
     Starter = 1,
@@ -35,9 +36,9 @@ export interface JsonGiftData {
     giftId: number;
     /**类型 */
     type: number;
-    /**奖励 */
+    /**新手礼包填角色 ID，限时礼包填 [[物品 ID, 数量], ...] */
     reward?: number | string | number[][];
-    /**随机奖励 */
+    /**限时礼包的随机物品池，格式为 [[物品 ID, 数量], ...] */
     randomReward?: string | number[][];
     /**随机奖励数(不重复) */
     randomRewardCount?: number;

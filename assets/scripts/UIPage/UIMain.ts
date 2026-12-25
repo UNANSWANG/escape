@@ -112,8 +112,10 @@ export class UIMain extends UIBase {
     private isOpeningMatch = false;
     /**开始按钮组件 */
     private startBtnComp: zoomButton = null;
+    /**按礼包类型缓存主页按钮 */
     private giftButtons = new Map<number, Node>();
     private giftButtonPrefab: Prefab = null;
+    /**是否正在加载礼包按钮预制体 */
     private isLoadingGiftButton = false;
 
     onLoad() {
@@ -130,11 +132,14 @@ export class UIMain extends UIBase {
         void uiMgr.preLoadMainPages(this);
     }
 
+    /**检查本次获得的礼包，按发放顺序加入弹窗队列 */
     private initGift(entry?: MainGiftEntry) {
         const grantedGifts = grantLimitedGiftsOnMainEntry(entry);
         void this.refreshGiftButton();
         this.schedule(this.refreshGiftButton, 1);
-        for (const gift of grantedGifts) this.openGift(gift);
+        for (const gift of grantedGifts) {
+            this.openGift(gift);
+        }
     }
 
     onUI_Close(data?: any): void {
@@ -160,14 +165,20 @@ export class UIMain extends UIBase {
         gm.Event.emit(GameEvent.refreshPlayerMonetary);
     }
 
+    /**按类型刷新礼包入口及倒计时 */
     private async refreshGiftButton() {
         let gifts = getActiveGifts();
         if (!this.giftButtonPrefab) {
-            if (gifts.length === 0 || this.isLoadingGiftButton) return;
+            if (gifts.length === 0 || this.isLoadingGiftButton) {
+                return;
+            }
             this.isLoadingGiftButton = true;
             try {
                 this.giftButtonPrefab = await uiMgr.preLoadPrefab(ItemPath.giftBtnItem);
-                if (!this.isValid || !this.node.activeInHierarchy) return;
+                if (!this.isValid || !this.node.activeInHierarchy) {
+                    return;
+                }
+                // 等待预制体期间，礼包可能已被领取或过期。
                 gifts = getActiveGifts();
             } catch (error) {
                 console.error('加载礼包入口失败', error);
@@ -177,10 +188,13 @@ export class UIMain extends UIBase {
             }
         }
 
+        // 同类型礼包共用一个按钮，倒计时取最早到期的礼包。
         const expiresByType = new Map<number, number>();
         for (const [giftId, expiresAt] of gifts) {
             const type = giftConfig.getGiftData(giftId)?.type;
-            if (type == null) continue;
+            if (type == null) {
+                continue;
+            }
             expiresByType.set(type, Math.min(expiresAt, expiresByType.get(type) ?? expiresAt));
         }
         for (const [type, button] of this.giftButtons) {
@@ -582,11 +596,15 @@ export class UIMain extends UIBase {
         uiMgr.openPage(UIPath.UISign);
     }
 
+    /**点击指定类型的礼包入口 */
     private clickGiftBtn(type: number) {
         const gift = getActiveGifts().find(([giftId]) => giftConfig.getGiftData(giftId)?.type === type);
-        if (gift) this.openGift(gift);
+        if (gift) {
+            this.openGift(gift);
+        }
     }
 
+    /**根据礼包类型选择页面并加入弹窗队列 */
     private openGift(gift: LimitedGift) {
         const type = giftConfig.getGiftData(gift[0])?.type;
         const page = type === GiftType.Starter ? UIPath.UINewbiePack : UIPath.UIGift;

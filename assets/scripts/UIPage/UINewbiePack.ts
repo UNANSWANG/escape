@@ -30,25 +30,29 @@ export class UINewbiePack extends UIBase {
     @property(Label)
     timeLab: Label;
 
+    /**当前展示的本地新手礼包记录 */
     private gift: LimitedGift = null;
+    /**奖励角色的预览组件 */
     private rolePreview: roleShowController;
+    /**是否正在观看领取广告 */
     private isWatchingAd = false;
 
     protected onLoad(): void {
-        this.closeBtn.addComponent(zoomButton).onClick = this.close.bind(this);
-        this.getBtn.addComponent(zoomButton).onClick = this.clickGetBtn.bind(this);
+        this.bindBtn();
         this.rolePreview = this.node.getChildByName('roleShow').getComponent(roleShowController);
         this.rolePreview.setShowEquipment(false);
     }
 
     onUI_Open(): void {
+        // 礼包在排队期间可能已经过期，弹出时重新读取存档。
         const gift = getActiveStarterGift();
         if (!gift) {
-            this.close();
+            this.onClose();
             return;
         }
         this.gift = gift;
-        const [giftId, , [[roleId]]] = gift;
+        const [giftId, , rewards] = gift;
+        const [roleId] = rewards[0];
         this.nameLab.string = giftConfig.getGiftData(giftId)?.name ?? '';
         this.rewardNameLab.string = roleConfig.getRoleDataById(roleId)?.name ?? '';
         this.rolePreview.setPreviewRoleId(roleId);
@@ -65,26 +69,63 @@ export class UINewbiePack extends UIBase {
         this.gift = null;
     }
 
+    bindBtn() {
+        this.closeBtn.addComponent(zoomButton).onClick = this.clickCloseBtn.bind(this);
+        this.getBtn.addComponent(zoomButton).onClick = this.clickGetBtn.bind(this);
+    }
+
+    /**刷新剩余时间，礼包失效时关闭页面 */
     private refreshCountdown(): void {
         if (!this.gift || getActiveStarterGift() !== this.gift) {
-            this.close();
+            this.onClose();
             return;
         }
         const remaining = this.gift[1] - ccTimeTools.getTime();
         this.timeLab.string = `剩余时间：${ccTimeTools.formatHoursMinutesSeconds(remaining)}`;
     }
 
-    private clickGetBtn(): void {
-        if (this.isWatchingAd) return;
+    /**解锁奖励角色并清空本地新手礼包 */
+    private claimGift(gift: LimitedGift): void {
+        if (getActiveStarterGift() !== gift) {
+            this.onClose();
+            return;
+        }
+        const roleId = gift[2][0][0];
+        const claimed = ccStorageTools.batch(() => {
+            if (!pData.unlockRole(roleId)) {
+                return false;
+            }
+            removeStarterGift(gift);
+            return true;
+        });
+        if (!claimed) {
+            return;
+        }
+
+        // 已排队的礼包先弹出，角色商店随后打开。
+        uiMgr.openQueuePage(UIPath.UIRoleStore, roleId);
+        this.onClose();
+    }
+
+    ///
+    ///点击事件
+    ///
+    /**看完广告后领取新手礼包 */
+    clickGetBtn(): void {
+        if (this.isWatchingAd) {
+            return;
+        }
         const gift = this.gift;
         if (!gift || getActiveStarterGift() !== gift) {
-            this.close();
+            this.onClose();
             return;
         }
         this.isWatchingAd = true;
         let isSettled = false;
         const finish = (isComplete: boolean) => {
-            if (isSettled) return;
+            if (isSettled) {
+                return;
+            }
             isSettled = true;
             this.isWatchingAd = false;
             if (isComplete && this.isValid && this.node.activeInHierarchy && this.gift === gift) {
@@ -94,23 +135,12 @@ export class UINewbiePack extends UIBase {
         videoMgr.watchVideo(13, () => finish(true), () => finish(false));
     }
 
-    private claimGift(gift: LimitedGift): void {
-        if (getActiveStarterGift() !== gift) {
-            this.close();
-            return;
-        }
-        const roleId = gift[2][0][0];
-        const claimed = ccStorageTools.batch(() => {
-            if (!pData.unlockRole(roleId)) return false;
-            removeStarterGift(gift);
-            return true;
-        });
-        if (!claimed) return;
-        uiMgr.openQueuePage(UIPath.UIRoleStore, roleId);
-        this.close();
+    /**点击关闭 */
+    clickCloseBtn(): void {
+        this.onClose();
     }
 
-    private close(): void {
+    onClose(): void {
         uiMgr.closePage(UIPath.UINewbiePack);
     }
 }

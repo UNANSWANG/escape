@@ -13,6 +13,7 @@ export class storageTools {
     private readonly localKeys = new Set<string>([
         SaveKey.selectMapData, SaveKey.selectedMaps, SaveKey.mapGuide, SaveKey.effect, SaveKey.effectVolume,
         SaveKey.music, SaveKey.musicVolume, SaveKey.vibrat, SaveKey.isAutoAiming, SaveKey.isFreeAd, SaveKey.useLocalTable,
+        // 新手礼包记录、限时礼包列表和发放进度保存在设备本地。
         SaveKey.limitedGifts, SaveKey.starterGift, SaveKey.starterGiftGranted, SaveKey.dailyGiftProgress,
     ]);
     private readonly cloudKeys = new Set<string>([

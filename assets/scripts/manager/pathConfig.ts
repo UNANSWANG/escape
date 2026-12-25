@@ -306,9 +306,9 @@ export enum imgPath {
     handMine = "texture/role/skill/handMine",
     /**烟雾弹 */
     smokeBomb = "texture/role/skill/smokeBomb",
-    /**礼包按钮 */
+    /**礼包按钮图片路径前缀，后接礼包类型 */
     giftBtn = "texture/main/btn/gift_",
-    /**礼包标题 */
+    /**礼包标题图片路径前缀，后接标题图 ID */
     giftTitle = "texture/gift/title/title_",
 }
 

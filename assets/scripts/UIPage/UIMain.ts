@@ -1,4 +1,4 @@
-import { _decorator, Button, Component, EventKeyboard, game, Game, input, Input, instantiate, KeyCode, Label, Node, NodeEventType, Prefab, sp, Sprite, tween, Tween, Vec3, Widget } from 'cc';
+import { _decorator, Button, Component, director, Director, EventKeyboard, game, Game, input, Input, instantiate, KeyCode, Label, Node, NodeEventType, Prefab, sp, Sprite, tween, Tween, Vec3, Widget } from 'cc';
 import { gamePath, getRoleResourceId, imgPath, ItemPath, spinePath, UIPath } from '../manager/pathConfig';
 import { uiMgr } from '../manager/UIManager';
 import { UIBase } from './UIBase';
@@ -425,7 +425,20 @@ export class UIMain extends UIBase {
         this.currentRoleAnimation = '';
     }
 
+    protected onEnable(): void {
+        if (gm.platType != PlatType.wx || !this.gameCircleBtn) return;
+        this.gameCircleBtn.on(NodeEventType.TRANSFORM_CHANGED, this.refreshGameClubButtonVisible, this);
+        this.gameCircleBtn.on(NodeEventType.SIZE_CHANGED, this.refreshGameClubButtonVisible, this);
+        this.gameCircleBtn.on(NodeEventType.ANCHOR_CHANGED, this.refreshGameClubButtonVisible, this);
+        this.gameCircleBtn.on(NodeEventType.ACTIVE_IN_HIERARCHY_CHANGED, this.refreshGameClubButtonVisible, this);
+        this.refreshGameClubButtonVisible();
+    }
+
     protected onDisable(): void {
+        this.gameCircleBtn?.off(NodeEventType.TRANSFORM_CHANGED, this.refreshGameClubButtonVisible, this);
+        this.gameCircleBtn?.off(NodeEventType.SIZE_CHANGED, this.refreshGameClubButtonVisible, this);
+        this.gameCircleBtn?.off(NodeEventType.ANCHOR_CHANGED, this.refreshGameClubButtonVisible, this);
+        this.gameCircleBtn?.off(NodeEventType.ACTIVE_IN_HIERARCHY_CHANGED, this.refreshGameClubButtonVisible, this);
         this.hideGameCircleButton();
         this.stopRoleWalking();
     }
@@ -478,21 +491,33 @@ export class UIMain extends UIBase {
     private showGameCircleButton() {
         if (gm.platType == PlatType.wx) {
             this.node.getChildByName('rightNode').getComponent(Widget).updateAlignment();
-            (gm.API as WXManager).createGameClubButton(this.gameCircleBtn);
             this.refreshGameClubButtonVisible();
         }
     }
 
     private refreshGameClubButtonVisible() {
         if (gm.platType != PlatType.wx) return;
-        if (uiMgr.isUIOnTop(UIPath.UIMain) && this.gameCircleBtn.activeInHierarchy) {
-            (gm.API as WXManager)?.showGameClubButton();
-        } else {
+        if (!this.canShowGameCircleButton()) {
             this.hideGameCircleButton();
+            return;
+        }
+        if (!director.hasEventListener(Director.EVENT_BEFORE_DRAW, this.syncGameCircleButton, this)) {
+            director.once(Director.EVENT_BEFORE_DRAW, this.syncGameCircleButton, this);
+        }
+    }
+
+    private canShowGameCircleButton() {
+        return this.enabledInHierarchy && this.gameCircleBtn?.activeInHierarchy && uiMgr.isUIOnTop(UIPath.UIMain);
+    }
+
+    private syncGameCircleButton() {
+        if (this.canShowGameCircleButton()) {
+            (gm.API as WXManager)?.createGameClubButton(this.gameCircleBtn);
         }
     }
 
     private hideGameCircleButton() {
+        director.off(Director.EVENT_BEFORE_DRAW, this.syncGameCircleButton, this);
         if (gm.platType == PlatType.wx) {
             (gm.API as WXManager)?.hideGameClubButton();
         }

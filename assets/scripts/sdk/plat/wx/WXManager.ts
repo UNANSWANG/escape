@@ -38,6 +38,7 @@ export class WXManager extends BasePlat {
 
     /**微信原生游戏圈按钮 */
     private _gameClubButton: any = null;
+    private gameClubButtonRect: { left: number; top: number; width: number; height: number } = null;
     
     /**分享图片的id */
     shareImgIdArr = [];
@@ -505,18 +506,12 @@ export class WXManager extends BasePlat {
     }
 
     /**
-     * 创建并显示游戏圈按钮，使其覆盖在指定 Cocos 节点上。
+     * 同步并显示游戏圈按钮，使其覆盖在指定 Cocos 节点上。
      * 微信原生按钮的坐标以屏幕左上角为原点、单位为像素。
      */
     createGameClubButton(node: Node) {
         if (!this.PLAT || !this.PLAT.createGameClubButton) {
             console.error("创建游戏圈按钮失败：当前微信基础库不支持 createGameClubButton");
-            return;
-        }
-
-        // 游戏圈按钮为微信原生对象，创建一次后只需控制显隐。
-        if (this._gameClubButton) {
-            this._gameClubButton.show();
             return;
         }
 
@@ -562,11 +557,22 @@ export class WXManager extends BasePlat {
             return;
         }
 
-        const style = {
+        const rect = {
             left: Math.round((bottomLeft.x - canvasBottomLeft.x) / canvasWidth * windowWidth),
             top: Math.round((canvasTopRight.y - topRight.y) / canvasHeight * windowHeight),
             width: Math.round((topRight.x - bottomLeft.x) / canvasWidth * windowWidth),
             height: Math.round((topRight.y - bottomLeft.y) / canvasHeight * windowHeight),
+        };
+        const previousRect = this.gameClubButtonRect;
+        if (this._gameClubButton && previousRect
+            && rect.left === previousRect.left && rect.top === previousRect.top
+            && rect.width === previousRect.width && rect.height === previousRect.height) {
+            this.showGameClubButton();
+            return;
+        }
+
+        const style = {
+            ...rect,
             // 透明原生点击层，保留 Cocos 节点的美术效果。
             backgroundColor: "",
             borderColor: "",
@@ -574,6 +580,11 @@ export class WXManager extends BasePlat {
             color: "",
         };
         try {
+            if (this._gameClubButton) {
+                this._gameClubButton.destroy();
+                this._gameClubButton = null;
+                this.gameClubButtonRect = null;
+            }
             this._gameClubButton = this.PLAT.createGameClubButton({
                 type: "text",
                 text: "",
@@ -584,6 +595,7 @@ export class WXManager extends BasePlat {
                 return;
             }
 
+            this.gameClubButtonRect = rect;
             this._gameClubButton.show();
             this._gameClubButton.onTap?.((result) => {
                 if (result?.errMsg && !result.errMsg.endsWith(":ok")) {

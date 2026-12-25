@@ -291,6 +291,7 @@ export class bossController3 extends bossBaseController {
 
     private finishDashWave(): void {
         audioMgr.stopSceneLoop(this.node);
+        audioMgr.playSceneEffect(audioPath.boss3Attack);
         if (this.dashWave >= this.dashConfig.waves) {
             this.damageAtDashEnd();
             if (this.isUsingSkill) this.stopSkill();

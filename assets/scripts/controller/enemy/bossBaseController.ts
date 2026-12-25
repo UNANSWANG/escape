@@ -510,13 +510,9 @@ export class bossBaseController extends Component {
         if (gm.isGamePause || !this.isValid || !this.enabledInHierarchy
             || !this.attackAnimationPlaying || this.hp <= 0) return;
         // 三个 Boss 在普攻 damage 帧分别复用 itemId 20、21、22 的武器攻击音效。
-        if (this.id === 3) {
-            audioMgr.playSceneEffect(audioPath.boss3Attack);
-        } else {
-            const weaponId = [20, 21, 22][this.id];
-            const effectName = weaponId === undefined ? undefined : weaponsConfig.getDataByItemId(weaponId)?.effectName;
-            if (effectName) audioMgr.playSceneEffect(audioPath.weapon + effectName);
-        }
+        const weaponId = [20, 21, 22][this.id];
+        const effectName = weaponId === undefined ? undefined : weaponsConfig.getDataByItemId(weaponId)?.effectName;
+        if (effectName) audioMgr.playSceneEffect(audioPath.weapon + effectName);
         const player = playerMgr.playerComp;
         if (!player?.node?.isValid || !player.node.activeInHierarchy || player.hp <= 0) return;
         if (this.intersectsPlayerHitArea(this.attackDistance, this.facingX)) {
@@ -536,8 +532,15 @@ export class bossBaseController extends Component {
             this.finishAttackAnimation();
             return;
         }
+        let attackSoundPlayed = false;
         this.roleAnim.setTrackEventListener(entry, (_entry, event) => {
             if (typeof event === 'number' || event.data.name !== 'damage') return;
+            if (this.id === 3 && !attackSoundPlayed && !gm.isGamePause && this.isValid
+                && this.enabledInHierarchy && this.attackAnimationPlaying && this.hp > 0
+                && this.currentAnim === BossAnimName.attack) {
+                attackSoundPlayed = true;
+                audioMgr.playSceneEffect(audioPath.boss3Attack);
+            }
             this.applyAttackDamage();
         });
         this.roleAnim.setTrackCompleteListener(entry, () => this.finishAttackAnimation());

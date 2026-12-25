@@ -33,7 +33,7 @@ export class UINewbiePack extends UIBase {
     @property(Node)
     descLayout: Node;
 
-    /**当前展示的本地新手礼包记录 */
+    /**当前展示的新手礼包存档记录 */
     private gift: LimitedGift = null;
     /**奖励角色的预览组件 */
     private rolePreview: roleShowController;
@@ -94,7 +94,7 @@ export class UINewbiePack extends UIBase {
         this.timeLab.string = `剩余时间：${ccTimeTools.formatHoursMinutesSeconds(remaining)}`;
     }
 
-    /**解锁奖励角色并清空本地新手礼包 */
+    /**解锁奖励角色并清空新手礼包存档 */
     private claimGift(gift: LimitedGift): void {
         if (getActiveStarterGift() !== gift) {
             this.onClose();

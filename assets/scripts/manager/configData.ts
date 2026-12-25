@@ -210,13 +210,13 @@ export enum SaveKey {
     storehouse = "storehouse",
     /**黑市商品快照、折扣保底次数及本批数据的有效期 */
     marketStore = "marketStore",
-    /**本地限时礼包列表，每条记录为 [礼包 ID, 到期时间戳（秒）, [[物品 ID, 数量], ...]] */
+    /**云端限时礼包列表，每条记录为 [礼包 ID, 到期时间戳（秒）, [[物品 ID, 数量], ...]] */
     limitedGifts = "limitedGifts",
-    /**本地新手礼包单条记录，格式为 [礼包 ID, 到期时间戳（秒）, [[角色 ID, 1]]]，领取或过期后为 null */
+    /**云端新手礼包单条记录，格式为 [礼包 ID, 到期时间戳（秒）, [[角色 ID, 1]]]，领取或过期后为 null */
     starterGift = "starterGift",
-    /**本地新手礼包发放标记，1 表示已发放，用于防止重复发放 */
+    /**云端新手礼包发放标记，1 表示已发放，用于防止重复发放 */
     starterGiftGranted = "starterGiftGranted",
-    /**本地每日礼包发放进度，格式为 [当天零点时间戳（秒）, 上次发放的礼包 ID, 发放时间戳（秒）] */
+    /**云端每日礼包发放进度，格式为 [当天零点时间戳（秒）, 上次发放的礼包 ID, 发放时间戳（秒）] */
     dailyGiftProgress = "dailyGiftProgress",
     /**显示物品 */
     showItems = "showItems",

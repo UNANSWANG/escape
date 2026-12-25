@@ -59,6 +59,7 @@ export class bossController3 extends bossBaseController {
     private readonly placement = new StaticCollisionMover();
     private readonly spawnPoint = new Vec3();
     private readonly clampedPoint = new Vec3();
+    private readonly summonCenter = new Vec3();
     private dashConfig: DashConfig = null;
     private dashWave = 0;
     private dashHit = false;
@@ -344,12 +345,12 @@ export class bossController3 extends bossBaseController {
         this.skillStage = SkillStage.Active;
         this.summonWave++;
         this.pendingShows = config.count;
-        const center = this.node.worldPosition.clone();
+        this.node.getWorldPosition(this.summonCenter);
         for (let index = 0; index < config.count; index++) {
             const angle = index * 2 * Math.PI / config.count;
             const skull = instantiate(uiMgr.skullPrefab);
             this.node.parent.addChild(skull);
-            if (!this.placeSkull(skull, center, angle)) {
+            if (!this.placeSkull(skull, this.summonCenter, angle)) {
                 skull.destroy();
                 this.finishShow(version);
                 continue;
@@ -400,11 +401,16 @@ export class bossController3 extends bossBaseController {
         const minY = minimum.y;
         this.spawnPoint.set(originX + placementExtent, originY + placementExtent, center.z);
         const maximum = this.gameComp.clampWorldPointToMap(skull, this.spawnPoint, this.clampedPoint);
+
+        // 同一骷髅的候选落点共用一次空间查询，仍按距原落点由近到远检查。
+        this.placement.cachePlacementColliders(this.gameComp,
+            bounds.x - placementExtent, bounds.y - placementExtent,
+            bounds.x + placementExtent + bounds.width, bounds.y + placementExtent + bounds.height);
         for (const offset of placementOffsets) {
             const x = originX + offset.x;
             const y = originY + offset.y;
             if (x < minX || x > maximum.x || y < minY || y > maximum.y) continue;
-            if (!this.placement.isPlacementBlocked(this.gameComp,
+            if (!this.placement.isPlacementBlockedInCachedArea(
                 bounds.x + offset.x, bounds.y + offset.y, bounds.width, bounds.height)) {
                 skull.setWorldPosition(x, y, center.z);
                 return true;

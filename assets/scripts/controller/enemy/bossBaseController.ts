@@ -70,6 +70,7 @@ export class bossBaseController extends Component {
     }
 
     protected onDisable() {
+        this.unschedule(this.animateHpLoss);
         audioMgr.stopSceneLoop(this.node);
         this.isFocusedInEditor = false;
         this.hideRangePreview();
@@ -165,7 +166,7 @@ export class bossBaseController extends Component {
     /** 怒气虚影，消耗后缓动追赶。 */
     protected angerBase: Sprite = null;
     /** 脚底碰撞区域。 */
-    private moveCollider: UITransform = null;
+    protected moveCollider: UITransform = null;
     /** 静态碰撞移动器。 */
     private collisionMover = new StaticCollisionMover();
     /** 碰撞后的实际位移。 */
@@ -724,8 +725,22 @@ export class bossBaseController extends Component {
         const reduced = this.hpBar && percent < this.hpBar.fillRange;
         if (this.hpBar) this.hpBar.fillRange = percent;
         if (!this.baseHp) return;
+
+        if (!immediate && reduced) {
+            this.scheduleOnce(this.animateHpLoss);
+            return;
+        }
+        this.unschedule(this.animateHpLoss);
         Tween.stopAllByTarget(this.baseHp);
-        if (immediate || !reduced) this.baseHp.fillRange = percent;
-        else tween(this.baseHp).to(0.2, { fillRange: percent }, { easing: 'linear' }).start();
+        this.baseHp.fillRange = percent;
+    }
+
+    /** 同一帧多段伤害共用一次虚影补间，实际血条仍立即更新。 */
+    private animateHpLoss() {
+        if (!this.baseHp?.isValid || !this.hpBar?.isValid) {
+            return;
+        }
+        Tween.stopAllByTarget(this.baseHp);
+        tween(this.baseHp).to(0.2, { fillRange: this.hpBar.fillRange }, { easing: 'linear' }).start();
     }
 }

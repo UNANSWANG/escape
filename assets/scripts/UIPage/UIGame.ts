@@ -26,6 +26,7 @@ import { weaponsConfig } from '../json/jsonWeapons';
 import { videoMgr } from '../manager/videoManager';
 import { soldiersController } from '../controller/enemy/soldiersController';
 import { bossBaseController } from '../controller/enemy/bossBaseController';
+import type { skullController } from '../controller/enemy/skullController';
 import type { EnemyTarget } from '../manager/enemyManager';
 import { soldiersData } from '../data/soldiersData';
 import { commonConfig } from '../json/jsonCommon';
@@ -323,6 +324,8 @@ export class UIGame extends UIBase {
     private containerComponents = new WeakMap<Node, containerController>();
     private tempContainerBounds = new Rect();
     private tempLeaveBounds = new Rect();
+    /** 仍在场景中显示的骷髅，包括出生和死亡动画阶段。 */
+    private readonly skullPerspectives = new Set<skullController>();
     /** 正在追击的 Boss；多个 Boss 同时追击时显示最后进入追击的一个。 */
     private chasingBosses: Set<bossBaseController> = new Set();
     private currentHpBoss: bossBaseController = null;
@@ -552,12 +555,26 @@ export class UIGame extends UIBase {
         const percent = boss.maxHp > 0 ? Math.max(0, Math.min(1, boss.hp / boss.maxHp)) : 0;
         const reduced = percent < this.bossBar.fillRange;
         this.bossBar.fillRange = percent;
+        if (!immediate && reduced) {
+            this.scheduleOnce(this.animateBossHpLoss);
+            return;
+        }
+        this.unschedule(this.animateBossHpLoss);
         Tween.stopAllByTarget(this.bossBarBase);
-        if (immediate || !reduced) this.bossBarBase.fillRange = percent;
-        else tween(this.bossBarBase).to(0.2, { fillRange: percent }, { easing: 'linear' }).start();
+        this.bossBarBase.fillRange = percent;
+    }
+
+    /** 同一帧内合并虚影更新，统一追赶最新的 Boss 血量。 */
+    private animateBossHpLoss() {
+        if (!this.currentHpBoss || !this.bossBar?.isValid || !this.bossBarBase?.isValid) {
+            return;
+        }
+        Tween.stopAllByTarget(this.bossBarBase);
+        tween(this.bossBarBase).to(0.2, { fillRange: this.bossBar.fillRange }, { easing: 'linear' }).start();
     }
 
     private clearBossHpBar() {
+        this.unschedule(this.animateBossHpLoss);
         this.chasingBosses.clear();
         this.currentHpBoss = null;
         if (this.bossHpBar) this.bossHpBar.active = false;
@@ -910,6 +927,7 @@ export class UIGame extends UIBase {
         enemyMgr.bossesArr.length = 0;
         enemyMgr.aiRoles.length = 0;
         enemyMgr.summonedSkulls.length = 0;
+        this.skullPerspectives.clear();
         enemyMgr.soldierId = 0;
         enemyMgr.enemyBornPosArr = [];
         this.rockerReset(true);
@@ -1048,20 +1066,38 @@ export class UIGame extends UIBase {
         for (const soldier of enemyMgr.soldiersArr) {
             this.updateRolePerspective(soldier?.node, soldier?.hitArea, this.isRoleHiddenByShelter(soldier?.node));
         }
-        for (const skull of enemyMgr.summonedSkulls) {
-            this.updateRolePerspective(skull.node, skull.hitArea, this.isRoleHiddenByShelter(skull.node));
+        for (const skull of this.skullPerspectives) {
+            this.updateSkullPerspective(skull);
         }
         for (const boss of enemyMgr.bossesArr) {
             this.updateRolePerspective(boss?.node, boss?.hitArea);
         }
     }
 
+    /** 骷髅从出生开始参与显隐检测，直到死亡动画结束销毁。 */
+    registerSkullPerspective(skull: skullController) {
+        this.skullPerspectives.add(skull);
+        this.updateSkullPerspective(skull);
+    }
+
+    unregisterSkullPerspective(skull: skullController) {
+        this.skullPerspectives.delete(skull);
+    }
+
+    private updateSkullPerspective(skull: skullController) {
+        if (!skull.node.activeInHierarchy || !skull.perspectiveOpacity?.isValid) {
+            return;
+        }
+        const isHidden = this.isRoleHiddenByShelter(skull.node, skull.shelterCollider);
+        this.updateRolePerspective(skull.node, skull.hitArea, isHidden, skull.perspectiveOpacity);
+    }
+
     /**角色进入任意透视区域时半透明，离开所有区域后恢复不透明。 */
-    private updateRolePerspective(roleNode: Node, hitArea: UITransform, isHidden = false) {
+    private updateRolePerspective(roleNode: Node, hitArea: UITransform, isHidden = false, cachedOpacity?: UIOpacity) {
         if (!roleNode?.isValid) return;
         // 下机期间透明度由开场补间管理，避免透视逻辑提前显示人物。
         if (this.isOpening && roleNode === playerMgr.player) return;
-        const opacity = roleNode.getComponent(UIOpacity);
+        const opacity = cachedOpacity ?? roleNode.getComponent(UIOpacity);
         if (!opacity) return;
         if (isHidden) {
             if (opacity.opacity !== 0) opacity.opacity = 0;
@@ -1086,9 +1122,9 @@ export class UIGame extends UIBase {
         if (opacity.opacity !== targetOpacity) opacity.opacity = targetOpacity;
     }
 
-    private isRoleHiddenByShelter(roleNode: Node) {
-        if (!roleNode?.isValid) return false;
-        const roleTransform = roleNode.getChildByName('colliderBox')?.getComponent(UITransform)
+    private isRoleHiddenByShelter(roleNode: Node, collider?: UITransform) {
+        if (!roleNode?.isValid || this.shelterAreas.length === 0) return false;
+        const roleTransform = collider ?? roleNode.getChildByName('colliderBox')?.getComponent(UITransform)
             ?? roleNode.getComponent(UITransform);
         if (!roleTransform) return false;
         const roleBounds = roleTransform.getBoundingBoxToWorld();

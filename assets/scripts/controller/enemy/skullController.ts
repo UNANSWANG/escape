@@ -1,4 +1,4 @@
-import { _decorator } from 'cc';
+import { _decorator, UIOpacity, UITransform } from 'cc';
 import { GameEvent } from '../../manager/configData';
 import { enemyMgr } from '../../manager/enemyManager';
 import { gm } from '../../manager/gm';
@@ -22,6 +22,9 @@ export class skullController extends bossBaseController {
     protected skillCount = 0;
     private remainingLifetime = 0;
     private ready = false;
+    /** 供战斗层复用的透明度组件和房间检测范围。 */
+    perspectiveOpacity: UIOpacity = null;
+    shelterCollider: UITransform = null;
 
     protected onLoad(): void {
         gm.Event?.on(GameEvent.gamePause, this.syncPause, this);
@@ -31,6 +34,8 @@ export class skullController extends bossBaseController {
     initSummon(game: UIGame, stats: SkullStats, onReady: () => void): void {
         this.cacheCombatNodes();
         this.gameComp = game;
+        this.perspectiveOpacity = this.node.getComponent(UIOpacity);
+        this.shelterCollider = this.moveCollider ?? this.node.getComponent(UITransform);
         this.hp = this.maxHp = stats.hp;
         this.moveSpeed = stats.speed;
         this.attackDamage = stats.attack;
@@ -39,6 +44,7 @@ export class skullController extends bossBaseController {
         this.remainingLifetime = stats.lifetime;
         this.refreshHp();
         this.syncPause();
+        this.gameComp.registerSkullPerspective(this);
 
         const finishShow = () => {
             if (!this.node.isValid || this.ready) return;
@@ -102,6 +108,7 @@ export class skullController extends bossBaseController {
     protected onDestroy(): void {
         gm.Event?.off(GameEvent.gamePause, this.syncPause, this);
         gm.Event?.off(GameEvent.gameResume, this.syncPause, this);
+        this.gameComp?.unregisterSkullPerspective(this);
         enemyMgr.removeSummonedSkull(this);
     }
 }

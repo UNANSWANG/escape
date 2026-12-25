@@ -308,7 +308,17 @@ export class StaticCollisionMover {
     }
 
     isPlacementBlocked(game: UIGame, left: number, bottom: number, width: number, height: number) {
-        game.queryStaticColliders(left, bottom, left + width, bottom + height, this.candidates);
+        this.cachePlacementColliders(game, left, bottom, left + width, bottom + height);
+        return this.isPlacementBlockedInCachedArea(left, bottom, width, height);
+    }
+
+    /** 一次查询整个落点搜索范围，范围内的候选位置共用碰撞列表。 */
+    cachePlacementColliders(game: UIGame, minX: number, minY: number, maxX: number, maxY: number) {
+        game.queryStaticColliders(minX, minY, maxX, maxY, this.candidates);
+    }
+
+    /** 检查已查询范围内的落点，沿用矩形和多边形的精确判断。 */
+    isPlacementBlockedInCachedArea(left: number, bottom: number, width: number, height: number) {
         return this.intersectsStaticShape(left, bottom, width, height);
     }
 

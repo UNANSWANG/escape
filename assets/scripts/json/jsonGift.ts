@@ -13,7 +13,7 @@ export class jsonGift extends jsonBase {
     /** 表格名称 */
     tableName: string = "gift";
     protected jsonPath: string = "json/gift";
-    protected tableUrl1: string = "";
+    protected tableUrl1: string = "https://cdn.taozigame.com/lt/config/15/gift.json";
     protected tableUrl2: string = "";
 
     /**根据礼包 id 获取礼包配置 */

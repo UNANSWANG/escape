@@ -33,7 +33,7 @@ export class gm extends Component {
     /**是否白名单 */
     static isWhiteList: boolean = false;
     /**版本号 */
-    static version: string = "1.0";
+    static version: string = "1.1";
 
     static Event: EventTarget;
     protected onLoad(): void {

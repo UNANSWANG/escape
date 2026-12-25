@@ -30,6 +30,9 @@ export class UINewbiePack extends UIBase {
     @property(Label)
     timeLab: Label;
 
+    @property(Node)
+    descLayout: Node;
+
     /**当前展示的本地新手礼包记录 */
     private gift: LimitedGift = null;
     /**奖励角色的预览组件 */
@@ -53,7 +56,14 @@ export class UINewbiePack extends UIBase {
         this.gift = gift;
         const [giftId, , rewards] = gift;
         const [roleId] = rewards[0];
-        this.nameLab.string = giftConfig.getGiftData(giftId)?.name ?? '';
+        const config = giftConfig.getGiftData(giftId);
+        this.nameLab.string = config?.name ?? '';
+
+        // 描述节点的两个子节点依次对应配置表中的 desc1 和 desc2。
+        const [firstDescription, secondDescription] = this.descLayout.children;
+        firstDescription.getComponent(Label).string = config?.desc1 ?? '';
+        secondDescription.getComponent(Label).string = config?.desc2 ?? '';
+
         this.rewardNameLab.string = roleConfig.getRoleDataById(roleId)?.name ?? '';
         this.rolePreview.setPreviewRoleId(roleId);
         this.getComponent(Animation).play();

@@ -102,6 +102,38 @@ export function grantLimitedGiftsOnMainEntry(entry?: MainGiftEntry): LimitedGift
     return grantedGifts;
 }
 
+/**控制台发放指定礼包，已有有效记录时直接使用 */
+export function grantConsoleGift(config: JsonGiftData): LimitedGift | undefined {
+    const now = ccTimeTools.getTime();
+    if (config.type === GiftType.Starter) {
+        const activeGift = getActiveStarterGift(now);
+        if (activeGift?.[0] === config.giftId) {
+            return activeGift;
+        }
+
+        const gift = createGift(config, now);
+        if (gift) {
+            ccStorageTools.setDatas([
+                [SaveKey.starterGift, gift],
+                [SaveKey.starterGiftGranted, 1],
+            ]);
+        }
+        return gift;
+    }
+
+    const gifts = getActiveLimitedGifts(now);
+    const activeGift = gifts.find(([giftId]) => giftId === config.giftId);
+    if (activeGift) {
+        return activeGift;
+    }
+
+    const gift = createGift(config, now);
+    if (gift) {
+        ccStorageTools.setData(SaveKey.limitedGifts, [...gifts, gift]);
+    }
+    return gift;
+}
+
 /**从限时礼包列表移除已领取的记录 */
 export function removeLimitedGift(gift: LimitedGift): void {
     const active = getActiveLimitedGifts();

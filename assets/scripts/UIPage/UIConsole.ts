@@ -12,6 +12,8 @@ import { weaponsConfig } from '../json/jsonWeapons';
 import { equipmentConfig } from '../json/jsonEquipment';
 import { itemConfig } from '../json/jsonItem';
 import { rankConfig } from '../json/jsonRank';
+import { giftConfig, GiftType } from '../json/jsonGift';
+import { grantConsoleGift } from '../manager/limitedGifts';
 const { ccclass, property } = _decorator;
 
 
@@ -59,6 +61,12 @@ export class UIConsole extends UIBase {
     @property(Toggle)
     excelToggle: Toggle;
 
+    @property(EditBox)
+    giftEditBox: EditBox;
+
+    @property(Node)
+    getGiftBtn: Node;
+
 
     protected onLoad(): void {
         this.bindBtn();
@@ -88,6 +96,7 @@ export class UIConsole extends UIBase {
         this.addRankBtn.addComponent(zoomButton).onClick = this.clickAddRankBtn.bind(this);
         this.clearRankBtn.addComponent(zoomButton).onClick = this.clickClearRankBtn.bind(this);
         this.guideBtn.addComponent(zoomButton).onClick = this.clickGuideBtn.bind(this);
+        this.getGiftBtn.addComponent(zoomButton).onClick = this.clickGetGiftBtn.bind(this);
     }
 
     /**刷新只攻击玩家自身开关 */
@@ -198,6 +207,30 @@ export class UIConsole extends UIBase {
     clickGuideBtn() {
         pData.resetGameGuide();
         uiMgr.showTips('引导已重置');
+    }
+
+    /**按输入的礼包 ID 发放礼包并打开领取界面 */
+    clickGetGiftBtn() {
+        const giftIdText = this.giftEditBox.string.trim();
+        const giftId = Number(giftIdText);
+        if (!/^\d+$/.test(giftIdText) || !Number.isSafeInteger(giftId)) {
+            uiMgr.showTips('请输入有效的礼包 ID');
+            return;
+        }
+
+        const config = giftConfig.getGiftData(giftId);
+        if (!config) {
+            uiMgr.showTips('找不到该礼包 ID');
+            return;
+        }
+
+        const gift = grantConsoleGift(config);
+        if (!gift) {
+            uiMgr.showTips('该礼包配置无效');
+            return;
+        }
+        const page = config.type === GiftType.Starter ? UIPath.UINewbiePack : UIPath.UIGift;
+        uiMgr.openQueuePage(page, gift);
     }
 
     /**点击全皮肤 */

@@ -7,7 +7,7 @@ export class jsonTask extends jsonBase {
     /** 表格名称 */
     tableName: string = "task";
     protected jsonPath: string = "json/task";
-    protected tableUrl1: string = "https://cdn.taozigame.com/lt/config/15/task.json";
+    protected tableUrl1: string = ""//"https://cdn.taozigame.com/lt/config/15/task.json";
     protected tableUrl2: string = "";
 
 }

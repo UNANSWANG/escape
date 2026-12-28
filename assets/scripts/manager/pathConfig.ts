@@ -18,6 +18,8 @@ export enum UIPath {
     UIReward = "prefabs/UIPage/UIReward",
     /**复访页面 */
     UIRevisit = "prefabs/UIPage/UIRevisit",
+    /**任务页面 */
+    UITask = "prefabs/UIPage/UITask",
     /**排行榜 */
     UIRank = "prefabs/UIPage/UIRank",
     /**控制台 */

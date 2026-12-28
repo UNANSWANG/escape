@@ -24,6 +24,10 @@ export class UITask extends UIBase {
     scrol: ScrollView;
 
 
+    onLoad() {
+        this.bindBtn();
+    }
+
     onUI_Open() {
         this.initData();
     }
@@ -46,7 +50,7 @@ export class UITask extends UIBase {
     }
 
     onClose() {
-        uiMgr.closePage(UIPath.UIRevisit);
+        uiMgr.closePage(UIPath.UITask);
     }
 }
 

@@ -235,6 +235,7 @@ export class UIMain extends UIBase {
         this.roleBtn.addComponent(zoomButton).onClick = this.clickRoleBtn.bind(this);
         this.roomBtn.addComponent(zoomButton).onClick = this.clickRoomBtn.bind(this);
         this.mapBtn.addComponent(zoomButton).onClick = this.clickMapBtn.bind(this);
+        this.taskBtn.addComponent(zoomButton).onClick = this.clickTaskBtn.bind(this);
         this.roleAvatarNode?.on(Node.EventType.TOUCH_END, this.clickRoleAvatar, this);
         this.showContent?.children.forEach((showNode, slotIndex) => {
             const button = showNode.getComponent(zoomButton) || showNode.addComponent(zoomButton);
@@ -577,6 +578,11 @@ export class UIMain extends UIBase {
     /**点击复访 */
     clickRevisitBtn() {
         uiMgr.openPage(UIPath.UIRevisit);
+    }
+
+    /**点击任务 */
+    clickTaskBtn() {
+        uiMgr.openPage(UIPath.UITask);
     }
 
     /**点击排行榜 */

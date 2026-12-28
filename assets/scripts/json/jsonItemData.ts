@@ -2,9 +2,7 @@ import { equipmentConfig, JsonEquipmentData } from './jsonEquipment';
 import { itemConfig, JsonItemData } from './jsonItem';
 import { roleSkinConfig } from './jsonRoleSkin';
 import { weaponsConfig, JsonWeaponsData } from './jsonWeapons';
-
-/** 三种物品表中任意一条配置数据。 */
-export type JsonItemDataUnion = JsonWeaponsData | JsonEquipmentData | JsonItemData;
+import { propsConfig, JsonPropsData } from './jsonProps';
 
 /**
  * 根据 itemId 所属区间，从对应表中获取配置。
@@ -12,8 +10,9 @@ export type JsonItemDataUnion = JsonWeaponsData | JsonEquipmentData | JsonItemDa
  * equipment: 100001-200000
  * item: 200001-300000
  * roleSkin: 300001-400000
+ * props: 400001-500000
  */
-export function getItemDataByItemId(itemId: number): JsonItemDataUnion | null {
+export function getItemDataByItemId(itemId: number): any {
     if (!Number.isInteger(itemId)) return null;
 
     if (itemId >= 0 && itemId <= 100000) {
@@ -30,6 +29,10 @@ export function getItemDataByItemId(itemId: number): JsonItemDataUnion | null {
 
     if (itemId >= 300001 && itemId <= 400000) {
         return roleSkinConfig.getDataByItemId(itemId);
+    }
+
+    if (itemId >= 400001 && itemId <= 500000) {
+        return propsConfig.getDataByItemId(itemId);
     }
 
     return null;

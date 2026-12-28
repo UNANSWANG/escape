@@ -18,18 +18,22 @@ import { agentRoleConfig } from '../json/jsonAgentRole';
 import { nicknameConfig } from '../json/jsonNickname';
 import { bossLevelConfig } from '../json/jsonBossLevel';
 import { giftConfig } from '../json/jsonGift';
+import { propsConfig } from '../json/jsonProps';
+import { taskConfig } from '../json/jsonTask';
+import { taskTypeConfig } from '../json/jsonTaskType';
 const { ccclass, property } = _decorator;
 
 @ccclass('jsonManager')
 export class jsonManager  {
     /**表格数量 */
-    tableNum = 17;
+    tableNum = 20;
     /**已加载的表格数量 */
     tableLoadNum = 0;
     private readonly tables = [
         commonConfig, roleConfig, roleLevelConfig, itemConfig, equipmentConfig, weaponsConfig,
         signConfig, roleSkinConfig, containerConfig, armsConfig, bossConfig, mapConfig,
         rankConfig, agentRoleConfig, nicknameConfig, bossLevelConfig, giftConfig,
+        propsConfig, taskConfig, taskTypeConfig,
     ];
 
     async preload(bundleReady: Promise<void>) {

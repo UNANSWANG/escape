@@ -13,11 +13,14 @@ const stringTableFields: { [tableName: string]: string[] } = {
     item: ['name'],
     map: ['name', 'rewardList', 'equipList', 'agentList'],
     nickname: ['nickname'],
+    props: ['name'],
     rank: ['name'],
     role: ['name', 'infoDesc'],
     roleLevel: ['passiveValue', 'initiativeValue', 'passiveDesc', 'initiativeDesc', 'passiveUpgradeDesc', 'initiativeUpgradeDesc', 'upgradeItem'],
     roleSkin: ['name'],
     sign: ['reward'],
+    task: ['reward'],
+    taskType: ['desc'],
     weapons: ['name', 'effectName'],
 };
 

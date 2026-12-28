@@ -12,7 +12,7 @@ const { ccclass, property } = _decorator;
 export class generalTools {
     /** 按跨表 itemId 区间返回图标路径，与 getItemDataByItemId 的分类规则一致。 */
     getItemIconPath(itemId: number): string {
-        if (!Number.isInteger(itemId) || itemId < 0 || itemId > 400000) return '';
+        if (!Number.isInteger(itemId) || itemId < 0 || itemId > 500000) return '';
         if (itemId <= 100000) return imgPath.weaponIcon + itemId;
         if (itemId <= 200000) return imgPath.equipIcon + itemId;
         // 道具和角色皮肤沿用通用物品图标目录。

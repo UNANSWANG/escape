@@ -25,7 +25,8 @@ interface DailyTaskItem {
     task: JsonTaskData;
     descLab: Label;
     numLab: Label;
-    bar: Sprite;
+    bar: UITransform;
+    barMaxWidth: number;
     btnNode: Node;
     rewardLayout: Node;
 }
@@ -67,8 +68,12 @@ export class UITask extends UIBase {
     private dailyTargets: JsonTaskTargetData[] = [];
     private isWatchingAd = false;
     private isAdRewardShown = false;
+    private targetBarTransform: UITransform;
+    private targetBarMaxWidth: number;
 
     onLoad() {
+        this.targetBarTransform = this.targetBar.node.getComponent(UITransform);
+        this.targetBarMaxWidth = this.targetBarTransform.width;
         this.bindBtn();
         this.node.on(Node.EventType.TOUCH_START, this.onPageTouchStart, this, true);
     }
@@ -101,13 +106,15 @@ export class UITask extends UIBase {
         ccTools.destroyAllChild(content);
         taskConfig.getTaskGroupsByType(0).forEach(tasks => {
             const item = instantiate(this.taskItem);
+            const bar = item.getChildByName('barBg').getChildByName('bar').getComponent(UITransform);
             const row: DailyTaskItem = {
                 node: item,
                 tasks,
                 task: null,
                 descLab: item.getChildByName('descLab').getComponent(Label),
                 numLab: item.getChildByName('numLab').getComponent(Label),
-                bar: item.getChildByName('barBg').getChildByName('bar').getComponent(Sprite),
+                bar,
+                barMaxWidth: bar.width,
                 btnNode: item.getChildByName('btnNode'),
                 rewardLayout: item.getChildByName('rewardLayout'),
             };
@@ -123,8 +130,7 @@ export class UITask extends UIBase {
     /**按活跃度目标从低到高排列奖励节点，并等分进度条 */
     private initTaskTargets() {
         this.dailyTargets = taskTargetConfig.getDataByType(0).sort((left, right) => left.target - right.target);
-        const barWidth = this.targetBar.node.getComponent(UITransform).width;
-        const spacing = barWidth / Math.max(1, this.dailyTargets.length);
+        const spacing = this.targetBarMaxWidth / Math.max(1, this.dailyTargets.length);
         ccTools.destroyAllChild(this.listNode);
         this.dailyTargets.forEach((target, index) => {
             const item = instantiate(this.taskRewardItem);
@@ -153,10 +159,11 @@ export class UITask extends UIBase {
             const isClaimed = dailyTaskMgr.isClaimed(task.id);
             const progress = isClaimed ? goal : Math.min(dailyTaskMgr.getProgress(task.taskType), goal);
             row.numLab.string = `${progress}/${goal}`;
-            row.bar.fillRange = progress / goal;
+            row.bar.width = row.barMaxWidth * (progress / goal);
             // 按预制体子节点索引切换，0 广告领取、1 普通领取、2 已领取。
             const buttonIndex = isClaimed ? 2 : progress >= goal ? 1 : 0;
             ccTools.showChildByIdx(row.btnNode, buttonIndex);
+            row.node.getChildByName('mask').active = isClaimed;
             if (buttonIndex === 0) hasAdReward = true;
             taskRows.push({ row, priority: buttonIndex === 2 ? 2 : 1 - buttonIndex });
         }
@@ -182,7 +189,7 @@ export class UITask extends UIBase {
             const item = this.listNode.children[index];
             const isClaimed = dailyTaskMgr.isClaimed(target.id, true);
             const isReached = activity >= target.target;
-            item.getChildByName('normal').active = !isClaimed && !isReached;
+            item.getChildByName('normal').active = !isClaimed;
             item.getChildByName('get').active = !isClaimed && isReached;
             item.getChildByName('finish').active = isClaimed;
             if (isReached) {
@@ -192,7 +199,9 @@ export class UITask extends UIBase {
             }
             previousTarget = target.target;
         });
-        this.targetBar.fillRange = this.dailyTargets.length ? progress / this.dailyTargets.length : 0;
+        this.targetBarTransform.width = this.dailyTargets.length
+            ? this.targetBarMaxWidth * (progress / this.dailyTargets.length)
+            : 0;
     }
 
     /**批量发放奖励并写入对应的任务或活跃度目标领取记录 */
@@ -211,9 +220,12 @@ export class UITask extends UIBase {
     private showTargetRewards(targetItem: Node, rewards: number[][]) {
         const parentTransform = this.rewardNode.parent.getComponent(UITransform);
         const position = parentTransform.convertToNodeSpaceAR(targetItem.worldPosition);
-        this.rewardNode.setPosition(position.x, position.y + 100, position.z);
+        this.rewardNode.setPosition(position.x, position.y + 80, position.z);
         this.rewardNode.active = true;
-        this.showRewards(this.rewardNode, rewards);
+        const layout = this.rewardNode.getChildByName('layout');
+        this.showRewards(layout, rewards);
+        const tips = this.rewardNode.getChildByName('tips').getComponent(UITransform);
+        tips.width = layout.getComponent(UITransform).width * layout.scale.x + 15;
     }
 
     /**解析表格奖励，格式为 [[物品ID, 数量], ...] */
@@ -304,7 +316,7 @@ export class UITask extends UIBase {
     private onPageTouchStart(event: EventTouch) {
         if (!this.rewardNode.active) return;
 
-        const bounds = this.rewardNode.getComponent(UITransform).getBoundingBoxToWorld();
+        const bounds = this.rewardNode.getChildByName('tips').getComponent(UITransform).getBoundingBoxToWorld();
         if (!bounds.contains(event.getUILocation())) {
             this.rewardNode.active = false;
         }

@@ -36,6 +36,8 @@ export interface JsonPropsData {
     type: number;
     /**名称 */
     name: string;
+    /**品质 */
+    quality: number;
 }
 
 

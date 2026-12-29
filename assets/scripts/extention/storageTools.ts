@@ -13,6 +13,7 @@ export class storageTools {
     private readonly localKeys = new Set<string>([
         SaveKey.selectMapData, SaveKey.selectedMaps, SaveKey.mapGuide, SaveKey.effect, SaveKey.effectVolume,
         SaveKey.music, SaveKey.musicVolume, SaveKey.vibrat, SaveKey.isAutoAiming, SaveKey.isFreeAd, SaveKey.useLocalTable,
+        SaveKey.dailyTask,
     ]);
     private readonly cloudKeys = new Set<string>([
         SaveKey.gameGuide, SaveKey.rank, SaveKey.rankScore, SaveKey.money, SaveKey.gold, SaveKey.storehouse,

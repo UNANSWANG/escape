@@ -374,8 +374,9 @@ export class bossController1 extends bossBaseController {
     }
 
     /** 减伤只覆盖剑雨释放阶段，蓄力与收招不减伤。 */
-    takeDamage(damage: number, _source?: unknown, _isReflected = false) {
-        return super.takeDamage(!this.swordsActive && this.skillStage === SkillStage.Active ? damage * (1 - this.skillReduce) : damage);
+    takeDamage(damage: number, source?: unknown, isReflected = false) {
+        const actualDamage = !this.swordsActive && this.skillStage === SkillStage.Active ? damage * (1 - this.skillReduce) : damage;
+        return super.takeDamage(actualDamage, source, isReflected);
     }
 
     private showRange(): void {

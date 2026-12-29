@@ -651,7 +651,7 @@ export class bossBaseController extends Component {
     get hpPercent() { return this.hp / this.maxHp; }
 
     /** 受伤处理，返回是否成功受伤。 */
-    takeDamage(damage: number, _source?: unknown, _isReflected = false) {
+    takeDamage(damage: number, source?: unknown, _isReflected = false) {
         if (gmConfig.isBossInvincible || !Number.isFinite(damage) || damage <= 0 || this.hp <= 0) return false;
         const actualDamage = Math.min(this.hp, damage);
         this.hp -= actualDamage;
@@ -659,7 +659,7 @@ export class bossBaseController extends Component {
         this.refreshHp();
         this.gameComp?.showDamageFloat(this.node, actualDamage);
         if (this.hp <= 0) {
-            this.gameComp?.recordRankDefeat('boss');
+            this.gameComp?.recordRankDefeat('boss', source);
             this.gameComp?.onBossDefeated(this);
             this.gameComp?.spawnDeathBox('boss', this.node.worldPosition);
             this.grantDefeatRewards();

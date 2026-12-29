@@ -14,6 +14,7 @@ import { rankConfig } from '../json/jsonRank';
 import { mapConfig } from '../json/jsonMap';
 import { roleConfig } from '../json/jsonRole';
 import { roleLevelConfig } from '../json/jsonRoleLevel';
+import { dailyTaskMgr, DailyTaskType } from './dailyTaskManager';
 const { ccclass, property } = _decorator;
 
 /**角色购买结果。 */
@@ -418,7 +419,7 @@ export class playerData {
                     this.fixMoney(num);
                 } else if (itemId === 200002) {
                     this.fixGold(num);
-                } else {
+                } else if (!dailyTaskMgr.addProp(itemId, num)) {
                     storehouseRewards.push([itemId, num]);
                 }
             }
@@ -760,11 +761,17 @@ export class playerData {
 
     /**修改银币*/
     fixMoney(money: number) {
+        const previousMoney = this.money;
         this.money += money;
         if (this.money < 0) {
             this.money = 0;
         }
         ccStorageTools.setData(SaveKey.money, this.money);
+        if (money > 0) {
+            dailyTaskMgr.addProgress(DailyTaskType.earnSilver, this.money - previousMoney);
+        } else if (money < 0) {
+            dailyTaskMgr.addProgress(DailyTaskType.spendSilver, previousMoney - this.money);
+        }
         gm.Event.emit(GameEvent.refreshPlayerMonetary);
     }
 
@@ -787,11 +794,13 @@ export class playerData {
 
     /**修改金币*/
     fixGold(gold: number) {
+        const previousGold = this.gold;
         this.gold += gold;
         if (this.gold < 0) {
             this.gold = 0;
         }
         ccStorageTools.setData(SaveKey.gold, this.gold);
+        if (gold < 0) dailyTaskMgr.addProgress(DailyTaskType.spendGold, previousGold - this.gold);
         gm.Event.emit(GameEvent.refreshPlayerMonetary);
     }
 
@@ -886,6 +895,7 @@ export class playerData {
 
     /**初始化存储数据 */
     initData() {
+        dailyTaskMgr.initData();
         const rank = ccStorageTools.getNumberData(SaveKey.rank);
         const rankScore = ccStorageTools.getNumberData(SaveKey.rankScore);
         this.rank = Number.isSafeInteger(rank) && rank >= 0 ? rank : 0;

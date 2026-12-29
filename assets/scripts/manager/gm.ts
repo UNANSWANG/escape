@@ -5,6 +5,7 @@ import { ccTimeTools } from '../extention/timeTools';
 import { GameEvent } from './configData';
 import { pData } from './playerData';
 import { uiMgr } from './UIManager';
+import { dailyTaskMgr } from './dailyTaskManager';
 const { ccclass, property, executionOrder } = _decorator;
 
 export enum PlatType {
@@ -51,18 +52,21 @@ export class gm extends Component {
 
         audioMgr.initAudio(this.node);
         this.addListener();
+        this.schedule(() => dailyTaskMgr.updateOnlineTime(), 5);
     }
 
     /**增加监听 */
     addListener() {
         game.on(Game.EVENT_HIDE, () => {
             console.log("进入后台");
+            dailyTaskMgr.setForeground(false);
             gm.gamePause();
             pData.SDKReportLevelExit();
             audioMgr.closeBackgroundMusic();
         }, this);
         game.on(Game.EVENT_SHOW, () => {
             console.log("恢复前台");
+            dailyTaskMgr.setForeground(true);
             gm.gameResume();
             //微信的回调需要单独写
             if (gm.platType == PlatType.wx && gm.API.isShare && gm.API.lastShareTime != 0) {

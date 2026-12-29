@@ -20,6 +20,7 @@ import { signConfig } from '../json/jsonSign';
 import { ccTimeTools } from '../extention/timeTools';
 import { giftConfig, GiftType } from '../json/jsonGift';
 import { getActiveGifts, grantLimitedGiftsOnMainEntry, LimitedGift, MainGiftEntry } from '../manager/limitedGifts';
+import { dailyTaskMgr } from '../manager/dailyTaskManager';
 const { ccclass, property } = _decorator;
 
 @ccclass('UIMain')
@@ -291,8 +292,10 @@ export class UIMain extends UIBase {
     /**添加监听 */
     addListener() {
         game.on(Game.EVENT_SHOW, this.refreshGiftButton, this);
+        game.on(Game.EVENT_SHOW, this.refreshTaskRed, this);
         // 监听刷新红点事件
         gm.Event.on(GameEvent.refreshRed, this.refreshRed, this);
+        gm.Event.on(GameEvent.refreshDailyTask, this.refreshTaskRed, this);
         gm.Event.on(GameEvent.refreshRoleSkin, this.refreshRoleAnim, this);
         gm.Event.on(GameEvent.refreshMapSelection, this.refreshMapSelection, this);
         gm.Event.on(GameEvent.refreshShowContent, this.refreshShowContent, this);
@@ -304,8 +307,10 @@ export class UIMain extends UIBase {
     /**删除监听 */
     removeListener() {
         game.off(Game.EVENT_SHOW, this.refreshGiftButton, this);
+        game.off(Game.EVENT_SHOW, this.refreshTaskRed, this);
         // 监听刷新红点事件
         gm.Event.off(GameEvent.refreshRed, this.refreshRed, this);
+        gm.Event.off(GameEvent.refreshDailyTask, this.refreshTaskRed, this);
         gm.Event.off(GameEvent.refreshRoleSkin, this.refreshRoleAnim, this);
         gm.Event.off(GameEvent.refreshMapSelection, this.refreshMapSelection, this);
         gm.Event.off(GameEvent.refreshShowContent, this.refreshShowContent, this);
@@ -450,6 +455,7 @@ export class UIMain extends UIBase {
     /**刷新红点 */
     refreshRed() {
         this.refreshMapNew();
+        this.refreshTaskRed();
         const red = this.handbookBtn?.getChildByName("red");
         if (red) {
             red.active = pData.hasClaimableCollectionReward();
@@ -462,6 +468,11 @@ export class UIMain extends UIBase {
             signRed.active = ccStorageTools.getLimitTimeData(SaveKey.isGetSign) !== 1
                 && !!signConfig.getDataByType(type)[signDays % 7];
         }
+    }
+
+    private refreshTaskRed() {
+        const red = this.taskBtn?.getChildByName('red');
+        if (red) red.active = dailyTaskMgr.hasClaimableReward();
     }
 
     /**入口汇总所有地图的 new；完成地图引导后永久隐藏手指。 */

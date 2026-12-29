@@ -104,6 +104,7 @@ export const gmConfig = {
 
 /**游戏事件 */
 export enum GameEvent {
+    /**界面打开或关闭，参数为界面名称 */
     uiPageChanged = "uiPageChanged",
     /**平台获取头像昵称后刷新用户展示。 */
     refreshUserProfile = "refreshUserProfile",
@@ -117,13 +118,15 @@ export enum GameEvent {
     gameResume = "gameResume",
     /**刷新红点 */
     refreshRed = "refreshRed",
-    /**加载表格 */
+    /**每日任务进度、限时道具数量或领取记录变化时刷新任务红点 */
+    refreshDailyTask = "refreshDailyTask",
+    /**单张配置表加载完成，参数为表名 */
     loadTable = "loadTable",
-    /**检测登录页加载回调 */
+    /**平台登录成功后通知加载页检查是否可以进入游戏 */
     checkLoginLoad = "checkLoginLoad",
     /**全部表格加载完成回调 */
     tableLoadComplete = "tableLoadComplete",
-    /**加载预制体 */
+    /**资源加载进度，参数为 [已完成数量, 总数量, 资源路径] */
     loading = "loading",
     /**刷新游戏关卡 */
     refreshGameLevel = "refreshGameLevel",
@@ -143,13 +146,15 @@ export enum GameEvent {
     commonTableFinish = "commonTableFinish",
     /**游戏内增加货币 */
     addGameMonetary = "addGameMonetary",
-    /**全皮肤 */
+    /**通过调试功能解锁全部角色皮肤 */
     fullSkin = "fullSkin",
     /**刷新角色皮肤 */
     refreshRoleSkin = "refreshRoleSkin",
     /**确认地图选择后通知主页刷新地图名称和难度 */
     refreshMapSelection = "refreshMapSelection",
+    /**清除地图选择记录后通知地图界面重置选中状态 */
     resetMapSelection = "resetMapSelection",
+    /**展示物品变化后刷新主页的展示栏 */
     refreshShowContent = "refreshShowContent",
     /**刷新角色头盔和护甲的显示状态 */
     refreshEquipmentDisplay = "refreshEquipmentDisplay",
@@ -184,6 +189,7 @@ export const floatColorArr = ["#71F452", "#FF0635", "#8809ff",];
 
 /**本地与云端存储的键值，由 storageTools 统一分流。 */
 export enum SaveKey {
+    dailyTask = "dailyTask",
     /**云端游戏操作引导：0 未引导，1 已引导；缺省按 0 处理。 */
     gameGuide = "gameGuide",
     /**当前段位，索引上限为段位表最后一项 */

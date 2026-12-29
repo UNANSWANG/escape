@@ -2,6 +2,7 @@ import { _decorator, Component, Node } from 'cc';
 import { gm, PlatType } from './gm';
 import { pData } from './playerData';
 import { gmConfig } from './configData';
+import { dailyTaskMgr, DailyTaskType } from './dailyTaskManager';
 const { ccclass, property } = _decorator;
 
 @ccclass('videoManager')
@@ -13,14 +14,20 @@ export class videoManager {
      * @param adScene 广告场景，参考sdk文档
      */
     watchVideo(adType = 68, complete?: (...arg: any[]) => void, noComplete?: (...arg: any[]) => void): void {
+        let isSettled = false;
         let adCall = () => {
+            if (isSettled) return;
+            isSettled = true;
             gm.gameResume();
             pData.adNum++;
+            dailyTaskMgr.addProgress(DailyTaskType.watchAd);
             this.SDKAdPlayComplete();
             complete && complete();
         }
 
         let noAdCall = (...args: any[]) => {
+            if (isSettled) return;
+            isSettled = true;
             gm.gameResume();
             noComplete && noComplete(...args);
         }

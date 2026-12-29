@@ -651,7 +651,7 @@ export class soldiersController extends Component {
     }
 
     /**受到伤害并刷新血条；死亡状态由 hp 为 0 表示。 */
-    takeDamage(damage: number, _source?: unknown, _isReflected = false) {
+    takeDamage(damage: number, source?: unknown, _isReflected = false) {
         if (!Number.isFinite(damage) || damage <= 0 || this.hp <= 0) return false;
         const playerHidden = smokeMgr.isPlayerHidden;
         const actualDamage = Math.min(this.hp, damage);
@@ -661,7 +661,7 @@ export class soldiersController extends Component {
         if (this.hp > 0 && playerHidden) this.startChase();
         if (this.hp <= 0) {
             audioMgr.playSceneEffect(audioPath.death);
-            this.gameComp?.recordRankDefeat('soldier');
+            this.gameComp?.recordRankDefeat('soldier', source);
             this.gameComp?.spawnDeathBox('soldier', this.node.worldPosition);
             this.stopAttack();
             this.patrolState = PatrolState.Idle;

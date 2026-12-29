@@ -260,6 +260,8 @@ export enum imgPath {
     weaponNone = "texture/icon/weapons/weaponNone",
     /**装备icon */
     equipIcon = "texture/icon/equipment/equipment_",
+    /**道具icon */
+    propIcon = "texture/icon/props/item_",
     /**商店物品背景 */
     storeItemBg = "texture/store/storeItemBg_",
     /**图鉴藏品背景 */

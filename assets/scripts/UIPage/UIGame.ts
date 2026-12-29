@@ -34,6 +34,7 @@ import { commonConfig } from '../json/jsonCommon';
 import { mapConfig } from '../json/jsonMap';
 import { ContainerType } from '../json/jsonContainer';
 import { bossConfig } from '../json/jsonBoss';
+import { dailyTaskMgr, DailyTaskType } from '../manager/dailyTaskManager';
 const { ccclass, property } = _decorator;
 
 /** 静态障碍物的世界坐标数据。points 为 null 时直接使用矩形包围盒。 */
@@ -687,8 +688,12 @@ export class UIGame extends UIBase {
     }
 
     /** 在敌人生命值首次归零时记录击杀积分，不依赖死亡动画和掉落是否成功。 */
-    recordRankDefeat(type: 'soldier' | 'ai' | 'boss'): void {
+    recordRankDefeat(type: 'soldier' | 'ai' | 'boss', source?: unknown): void {
         if (this.isFailTriggered || this.isLeaveSuccessTriggered) return;
+        if (source && source === playerMgr.playerComp) {
+            dailyTaskMgr.addProgress(DailyTaskType.killEnemy);
+            if (type === 'boss') dailyTaskMgr.addProgress(DailyTaskType.killBoss);
+        }
         if (type === 'soldier') {
             this.defeatedRankPoints += 2;
         } else if (type === 'ai') {
@@ -3172,7 +3177,11 @@ export class UIGame extends UIBase {
     }
 
     private openContainer(container: containerController) {
+        const isFirstOpen = !container.opened;
         container.open();
+        if (isFirstOpen && (container.containerType === ContainerType.SupplyBox || container.containerType === ContainerType.SafeBox)) {
+            dailyTaskMgr.addProgress(DailyTaskType.openBox);
+        }
         uiMgr.openPage(UIPath.UIBackpack, {
             showSearchNode: true,
             sourceContainer: container,

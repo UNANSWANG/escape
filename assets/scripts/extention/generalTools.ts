@@ -15,7 +15,7 @@ export class generalTools {
         if (!Number.isInteger(itemId) || itemId < 0 || itemId > 500000) return '';
         if (itemId <= 100000) return imgPath.weaponIcon + itemId;
         if (itemId <= 200000) return imgPath.equipIcon + itemId;
-        // 道具和角色皮肤沿用通用物品图标目录。
+        if (itemId >= 400001) return imgPath.propIcon + itemId;
         return imgPath.item + itemId;
     }
 

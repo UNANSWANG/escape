@@ -14,6 +14,22 @@ export class jsonTask extends jsonBase {
     getAllData(): JsonTaskData[] {
         return this.data ?? [];
     }
+
+    /**按任务类型分组，组内保留表格顺序 */
+    getTaskGroupsByType(type: number): Map<number, JsonTaskData[]> {
+        const groups = new Map<number, JsonTaskData[]>();
+        for (const task of this.getAllData()) {
+            if (task.type !== type) continue;
+
+            const group = groups.get(task.taskType);
+            if (group) {
+                group.push(task);
+            } else {
+                groups.set(task.taskType, [task]);
+            }
+        }
+        return groups;
+    }
 }
 export let taskConfig = new jsonTask();
 

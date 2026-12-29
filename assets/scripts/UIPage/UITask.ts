@@ -62,9 +62,9 @@ export class UITask extends UIBase {
         const content = this.scrol.content;
         if (!content) return;
 
-        const dailyTasks = taskConfig.getAllData().filter(task => task.type === 0);
+        const dailyTaskGroups = taskConfig.getTaskGroupsByType(0);
         ccTools.destroyAllChild(content);
-        dailyTasks.forEach(task => {
+        dailyTaskGroups.forEach(([task]) => {
             const item = instantiate(this.taskItem);
             const descLab = item.getChildByName('descLab')?.getComponent(Label);
             if (descLab) {
@@ -85,6 +85,8 @@ export class UITask extends UIBase {
         ccTools.destroyAllChild(this.listNode);
         dailyTargets.forEach((target, index) => {
             const item = instantiate(this.taskRewardItem);
+            const numLab = item.getChildByName('numLab')?.getComponent(Label);
+            if (numLab) numLab.string = String(target.target);
             item.setPosition((index + 1) * spacing, item.position.y, item.position.z);
             this.listNode.addChild(item);
             item.addComponent(zoomButton).onClick = () => this.showTargetRewards(item, target.reward);

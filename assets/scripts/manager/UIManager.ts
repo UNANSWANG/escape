@@ -988,20 +988,21 @@ export class UIManager {
      * @param num 货币数量
      * @param moneyType 货币类型，默认银币
      * @param call 动画完成回调
+     * @param rewardsApplied 货币是否已入账
      */
-    playMoneyAnim(rootNode: Node, num: number, moneyType: MonetaryType = MonetaryType.silver, call?) {
+    playMoneyAnim(rootNode: Node, num: number, moneyType: MonetaryType = MonetaryType.silver, call?: () => void, rewardsApplied = false) {
         if (num <= 0) {
             return;
         }
         if (!rootNode || !rootNode.isValid || !this.effectNode || !this.effectNode.isValid
             || !this.effectItemPrefab || !this.resBundle) {
-            this.fixMonetary(moneyType, num);
+            if (!rewardsApplied) this.fixMonetary(moneyType, num);
             return;
         }
 
         let effectTransform = this.effectNode.getComponent(UITransform);
         if (!effectTransform) {
-            this.fixMonetary(moneyType, num);
+            if (!rewardsApplied) this.fixMonetary(moneyType, num);
             return;
         }
 
@@ -1009,7 +1010,7 @@ export class UIManager {
         const targetWorldPos = moneyType === MonetaryType.gold ? this.goldTargetPos : this.moneyTargetPos;
         let targetPos = effectTransform.convertToNodeSpaceAR(targetWorldPos);
         if (!this.effectNode.isValid) {
-            this.fixMonetary(moneyType, num);
+            if (!rewardsApplied) this.fixMonetary(moneyType, num);
             return;
         }
 
@@ -1048,7 +1049,7 @@ export class UIManager {
                     effectItem.destroy();
                     completedCount++;
                     if (completedCount === itemCount) {
-                        this.fixMonetary(moneyType, num);
+                        if (!rewardsApplied) this.fixMonetary(moneyType, num);
                         call && call();
                     }
                 })

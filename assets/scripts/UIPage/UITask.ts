@@ -13,6 +13,7 @@ import { ccStorageTools } from '../extention/storageTools';
 import { ccTimeTools } from '../extention/timeTools';
 import { pData } from '../manager/playerData';
 import { videoMgr } from '../manager/videoManager';
+import { MonetaryType } from '../manager/configData';
 const { ccclass, property } = _decorator;
 /**任务广告领取的展示和播放共用同一个广告场景 */
 const taskRewardAdScene = 68;
@@ -119,7 +120,7 @@ export class UITask extends UIBase {
                 rewardLayout: item.getChildByName('rewardLayout'),
             };
             row.btnNode.children[0].addComponent(zoomButton).onClick = () => this.clickAdReward(row);
-            row.btnNode.children[1].addComponent(zoomButton).onClick = () => this.clickTaskRewards();
+            row.btnNode.children[1].addComponent(zoomButton).onClick = () => this.clickTaskRewards(row.btnNode.children[1]);
             this.dailyTaskItems.push(row);
             content.addChild(item);
         });
@@ -204,16 +205,36 @@ export class UITask extends UIBase {
             : 0;
     }
 
-    /**批量发放奖励并写入对应的任务或活跃度目标领取记录 */
-    private grantRewards(claims: TaskRewardClaim[], isTarget = false) {
-        if (!claims.length) return;
+    /**按物品 ID 合并奖励后统一发放，并逐档写入领取记录 */
+    private grantRewards(claims: TaskRewardClaim[], isTarget = false): number[][] {
+        if (!claims.length) return [];
+        const totals = new Map<number, number>();
+        for (const { rewards } of claims) {
+            for (const [itemId, num] of rewards) {
+                totals.set(itemId, (totals.get(itemId) ?? 0) + num);
+            }
+        }
+        const rewardData = Array.from(totals);
         ccStorageTools.batch(() => {
-            for (const { id, rewards } of claims) {
-                pData.applyRewards(rewards);
+            pData.applyRewards(rewardData);
+            for (const { id } of claims) {
                 dailyTaskMgr.markClaimed(id, isTarget);
             }
         });
-        if (this.isValid && this.node.activeInHierarchy) this.refreshProgress();
+        return rewardData;
+    }
+
+    private grantTaskRewards(claims: TaskRewardClaim[], source: Node) {
+        const rewards = this.grantRewards(claims);
+        if (!rewards.length || !this.isValid || !this.node.activeInHierarchy) return;
+        for (const [itemId, num] of rewards) {
+            if (itemId === 200001) {
+                uiMgr.playMoneyAnim(source, num, MonetaryType.silver, undefined, true);
+            } else if (itemId === 200002) {
+                uiMgr.playMoneyAnim(source, num, MonetaryType.gold, undefined, true);
+            }
+        }
+        this.refreshProgress();
     }
 
     /**显示每日任务目标的奖励物品 */
@@ -261,7 +282,7 @@ export class UITask extends UIBase {
     ///
 
     /**一次领取所有已达标且未领取的任务档位 */
-    private clickTaskRewards() {
+    private clickTaskRewards(source: Node) {
         if (this.isWatchingAd) return;
         const claims: TaskRewardClaim[] = [];
         for (const task of this.dailyTasks) {
@@ -269,7 +290,7 @@ export class UITask extends UIBase {
             const rewards = this.getRewards(task.reward);
             if (rewards.length) claims.push({ id: task.id, rewards });
         }
-        this.grantRewards(claims);
+        this.grantTaskRewards(claims, source);
     }
 
     /**观看广告后领取当前未完成档位的奖励 */
@@ -282,7 +303,7 @@ export class UITask extends UIBase {
             return;
         }
         if (dailyTaskMgr.canClaimTask(task)) {
-            this.clickTaskRewards();
+            this.clickTaskRewards(row.btnNode.children[0]);
             return;
         }
         const rewards = this.getRewards(task.reward);
@@ -293,23 +314,33 @@ export class UITask extends UIBase {
             this.isWatchingAd = false;
             // 广告结束时校验日期，避免把前一天的奖励发到今天。
             if (day !== ccTimeTools.getCurrentTime() || dailyTaskMgr.isClaimed(task.id)) return;
-            this.grantRewards([{ id: task.id, rewards }]);
+            this.grantTaskRewards([{ id: task.id, rewards }], row.btnNode.children[0]);
         }, () => {
             this.isWatchingAd = false;
         });
     }
 
-    /**可领取时直接发放奖励并提示成功，其余状态显示奖励预览 */
+    /**点击可领取档位时领取全部达标奖励，其余状态显示奖励预览 */
     private clickTargetReward(item: Node, target: JsonTaskTargetData) {
-        const rewards = this.getRewards(target.reward);
-        if (!rewards.length) return;
         if (dailyTaskMgr.canClaimTarget(target)) {
+            const claims: TaskRewardClaim[] = [];
+            for (const dailyTarget of this.dailyTargets) {
+                if (!dailyTaskMgr.canClaimTarget(dailyTarget)) continue;
+                const rewards = this.getRewards(dailyTarget.reward);
+                if (rewards.length) claims.push({ id: dailyTarget.id, rewards });
+            }
+            const rewardData = this.grantRewards(claims, true);
+            if (!rewardData.length) return;
             this.rewardNode.active = false;
-            this.grantRewards([{ id: target.id, rewards }], true);
-            uiMgr.showTips('领取成功');
+            this.refreshProgress();
+            void uiMgr.openPage(UIPath.UIReward, { rewardData, rewardsApplied: true }).catch(error => {
+                console.error('打开任务进度奖励弹窗失败', error);
+                uiMgr.showTips('领取成功');
+            });
             return;
         }
-        this.showTargetRewards(item, rewards);
+        const rewards = this.getRewards(target.reward);
+        if (rewards.length) this.showTargetRewards(item, rewards);
     }
 
     /**点击奖励面板外时隐藏奖励 */

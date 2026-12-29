@@ -1,8 +1,11 @@
-import { _decorator, Component, Node, Prefab, ScrollView } from 'cc';
+import { _decorator, instantiate, Label, Layout, Node, Prefab, ScrollView } from 'cc';
 import { UIBase } from './UIBase';
 import { UIPath } from '../manager/pathConfig';
 import { uiMgr } from '../manager/UIManager';
 import { zoomButton } from '../extention/zoomButton';
+import { ccTools } from '../extention/generalTools';
+import { taskConfig } from '../json/jsonTask';
+import { taskTypeConfig } from '../json/jsonTaskType';
 const { ccclass, property } = _decorator;
 
 
@@ -32,8 +35,24 @@ export class UITask extends UIBase {
         this.initData();
     }
 
+    /**初始化每日任务列表 */
     initData() {
+        const content = this.scrol.content;
+        if (!content) return;
 
+        const dailyTasks = taskConfig.getAllData().filter(task => task.type === 0);
+        ccTools.destroyAllChild(content);
+        dailyTasks.forEach(task => {
+            const item = instantiate(this.taskItem);
+            const descLab = item.getChildByName('descLab')?.getComponent(Label);
+            if (descLab) {
+                const desc = taskTypeConfig.getDataByType(task.taskType)?.desc ?? '';
+                descLab.string = ccTools.formatPlaceholders(desc, task.value);
+            }
+            content.addChild(item);
+        });
+        content.getComponent(Layout)?.updateLayout();
+        this.scrol.scrollToTop(0);
     }
 
     bindBtn() {

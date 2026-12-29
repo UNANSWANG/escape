@@ -10,6 +10,10 @@ export class jsonTask extends jsonBase {
     protected tableUrl1: string = ""//"https://cdn.taozigame.com/lt/config/15/task.json";
     protected tableUrl2: string = "";
 
+    /**获取全部任务配置 */
+    getAllData(): JsonTaskData[] {
+        return this.data ?? [];
+    }
 }
 export let taskConfig = new jsonTask();
 
@@ -20,8 +24,8 @@ export interface JsonTaskData {
     type: number;
     /**任务类型 */
     taskType: number;
-    /**数值 */
-    value: number | string;
+    /**数值，支持整数、参数数组或对应的 JSON 文本 */
+    value?: number | (number | string | null)[] | string | null;
     /**奖励 */
     reward: string;
 }

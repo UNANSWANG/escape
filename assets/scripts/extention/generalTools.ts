@@ -88,6 +88,24 @@ export class generalTools {
         return `${sign}${displayNum}${unit.suffix}`;
     }
 
+    /**按索引替换字符串中的占位符 */
+    formatPlaceholders(template: string, value?: number | (number | string | null)[] | string | null): string {
+        if (typeof value === 'string') {
+            if (!value.trim()) return template;
+            try {
+                value = JSON.parse(value);
+            } catch {
+                return template;
+            }
+        }
+
+        const values = Array.isArray(value) ? value : Number.isInteger(value) ? [value] : [];
+        return template.replace(/\{(\d+)\}/g, (placeholder, index: string) => {
+            const param = values[Number(index)];
+            return param == null ? placeholder : String(param);
+        });
+    }
+
     /**计算两点间距离的辅助函数 */
     calculateDistance(pos1, pos2) {
         const dx = pos2.x - pos1.x;

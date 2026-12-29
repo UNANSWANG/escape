@@ -10,6 +10,10 @@ export class jsonTaskType extends jsonBase {
     protected tableUrl1: string = ""//"https://cdn.taozigame.com/lt/config/15/taskType.json";
     protected tableUrl2: string = "";
 
+    /**根据类型获取任务类型配置 */
+    getDataByType(type: number): JsonTaskTypeData | null {
+        return this.data?.find((row: JsonTaskTypeData) => row.type === type) ?? null;
+    }
 }
 export let taskTypeConfig = new jsonTaskType();
 

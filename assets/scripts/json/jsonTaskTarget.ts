@@ -11,10 +11,14 @@ export class jsonTaskTarget extends jsonBase {
     protected tableUrl1: string = ""//"https://cdn.taozigame.com/lt/config/15/taskTarget.json";
     protected tableUrl2: string = "";
 
+    /**根据类型获取任务目标配置 */
+    getDataByType(type: number): JsonTaskTargetData[] {
+        return (this.data as JsonTaskTargetData[] | undefined)?.filter(row => row.type === type) ?? [];
+    }
 }
 export let taskTargetConfig = new jsonTaskTarget();
 
-export interface JsonTaskData {
+export interface JsonTaskTargetData {
     /**编号 */
     id: number;
     /**类型 */

@@ -76,6 +76,8 @@ export enum ItemPath {
     gameLabelItem = "prefabs/Item/gameLabelItem",
     /**游戏spine物体 */
     gameSpineItem = "prefabs/Item/gameSpineItem",
+    /**游戏动画物体 */
+    gameAnimationItem = "prefabs/Item/gameAnimationItem",
     /**特效物体 */
     effectItem = "prefabs/Item/effectItem",
     /**超武商城物品 */
@@ -146,6 +148,14 @@ export enum animationItemPath {
     bomb = "prefabs/anim/bomb",
     /**龙息动画 */
     dragonBreath = "prefabs/anim/dragonBreath",
+}
+
+/**animation动画片段 */
+export enum animationClipPath {
+    /**通用受击动画 */
+    commonHit = "animation/game/hit/commonHit",
+    /**指定受击动画 */
+    hit = "animation/game/hit/hit_",
 }
 
 /**音效路径 */

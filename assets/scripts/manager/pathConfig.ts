@@ -94,7 +94,7 @@ export enum ItemPath {
     role = "prefabs/game/role",
     /**士兵预制体 */
     soldier = "prefabs/game/soldier",
-    /**死亡骑士的骷髅兵预制体 */
+    /**亡灵骑士的骷髅兵预制体 */
     skull = "prefabs/game/boss/skull",
     /**角色显示预制体 */
     roleShow = "prefabs/common/roleShow",

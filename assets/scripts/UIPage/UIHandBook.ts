@@ -6,6 +6,7 @@ import { zoomButton } from '../extention/zoomButton';
 import { ccTools } from '../extention/generalTools';
 import { ccResTools } from '../extention/resTools';
 import { itemConfig, JsonItemData } from '../json/jsonItem';
+import { getItemDataByItemId } from '../json/jsonItemData';
 import { bossConfig } from '../json/jsonBoss';
 import { BossBookState, configData, GameEvent, QualityColorArr } from '../manager/configData';
 import { pData } from '../manager/playerData';
@@ -121,10 +122,19 @@ export class UIHandBook extends UIBase {
             if (descLab) {
                 descLab.string = bossData.desc;
             }
+            const dropItemId = bossData.dropItemId;
+            const quality = getItemDataByItemId(dropItemId)?.quality;
+            const itemBg = itemNode.getChildByName("itemBg")?.getComponent(Sprite);
+            if (itemBg) {
+                itemBg.spriteFrame = null;
+                if (Number.isInteger(quality)) {
+                    ccTools.loadImg(itemBg, imgPath.itemBg + quality);
+                }
+            }
             const itemImg = itemNode.getChildByName("itemImg")?.getComponent(Sprite);
             if (itemImg) {
                 itemImg.spriteFrame = null;
-                ccTools.loadImg(itemImg, ccTools.getItemIconPath(bossData.dropItemId));
+                ccTools.loadImg(itemImg, ccTools.getItemIconPath(dropItemId));
             }
         });
     }

@@ -2022,7 +2022,7 @@
     },
     "_contentSize": {
       "__type__": "cc.Size",
-      "width": -12,
+      "width": -20,
       "height": 520
     },
     "_anchorPoint": {
@@ -2056,7 +2056,7 @@
       "height": 40
     },
     "_startAxis": 0,
-    "_paddingLeft": 8,
+    "_paddingLeft": 0,
     "_paddingRight": 0,
     "_paddingTop": 0,
     "_paddingBottom": 0,

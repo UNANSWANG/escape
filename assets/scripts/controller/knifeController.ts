@@ -3,6 +3,7 @@ import { enemyMgr } from '../manager/enemyManager';
 import { gm } from '../manager/gm';
 import { playerMgr } from '../manager/playerManager';
 import { WeaponStats, weaponsAnimName, weaponsController } from './weaponsController';
+import type { EnemyTarget } from '../manager/enemyManager';
 const { ccclass, property } = _decorator;
 
 /**
@@ -17,6 +18,7 @@ export class knifeController extends weaponsController {
     private attackAnimationVersion = 0;
     /** 收招后的剩余攻击间隔，单位为秒。 */
     private attackCooldown = 0;
+    private itemId: number;
 
     /** 刀待机时相对水平线的角度。 */
     defaultAngle = 0;
@@ -31,6 +33,11 @@ export class knifeController extends weaponsController {
     applyStats(stats: WeaponStats) {
         super.applyStats(stats);
         this.hideGunFire();
+    }
+
+    initWeaponSpine(itemId: number) {
+        this.itemId = itemId;
+        return super.initWeaponSpine(itemId);
     }
 
     /** 近战武器复用带枪口火焰的节点时，停止并隐藏已有特效。 */
@@ -112,7 +119,7 @@ export class knifeController extends weaponsController {
             const player = playerMgr.playerComp;
             if (player?.node?.isValid && player.node.activeInHierarchy && player.hp > 0) {
                 if (this.intersectsAttackArea(player.hitArea, facingX)) {
-                    player.takeDamage(this.attack, this.damageSource);
+                    this.hitTarget(player);
                 }
             }
             return;
@@ -120,9 +127,15 @@ export class knifeController extends weaponsController {
         for (const enemy of enemyMgr.allEnemies) {
             if (!enemy?.node?.isValid || !enemy.node.activeInHierarchy || enemy.hp <= 0) continue;
             if (!this.intersectsAttackArea(enemy.hitArea, facingX)) continue;
-            enemy.takeDamage(this.attack, this.damageSource);
+            this.hitTarget(enemy);
         }
         return;
+    }
+
+    private hitTarget(target: EnemyTarget) {
+        if (!Number.isFinite(this.attack) || this.attack <= 0) return;
+        target.gameComp?.playMeleeHit(target.hitArea, this.itemId);
+        target.takeDamage(this.attack, this.damageSource);
     }
 
     private intersectsAttackArea(targetTransform: UITransform, facingX: number) {

@@ -1,7 +1,7 @@
-import { _decorator, AssetManager, Component, director, Director, instantiate, Node, Prefab, sp, Sprite, tween, UITransform, Vec3 } from 'cc';
+import { _decorator, AnimationClip, AssetManager, Component, director, Director, instantiate, Node, Prefab, sp, Sprite, tween, UITransform, Vec3 } from 'cc';
 import { UIBase } from '../UIPage/UIBase';
 import { UIBackpack } from '../UIPage/UIBackpack';
-import { animationItemPath, audioPath, gamePath, getRoleResourceId, imgPath, ItemPath, mapList, spinePath, UIPath } from './pathConfig';
+import { animationClipPath, animationItemPath, audioPath, gamePath, getRoleResourceId, imgPath, ItemPath, mapList, spinePath, UIPath } from './pathConfig';
 import { ccResTools } from '../extention/resTools';
 import { tipsNotice } from '../UIPage/tips/tipsNotice';
 import { pData } from './playerData';
@@ -26,6 +26,7 @@ import type { UIStore } from '../UIPage/UIStore';
 import type { weaponStorePage } from '../UIPage/store/weaponStorePage';
 import { memoryPolicy } from './memoryPolicy';
 import { commonConfig } from '../json/jsonCommon';
+import { bossConfig } from '../json/jsonBoss';
 const { ccclass, property } = _decorator;
 
 @ccclass('UIManager')
@@ -45,6 +46,7 @@ export class UIManager {
     effectItemPrefab: Prefab = null;
     /**游戏通用图片节点预制体 */
     gameSpriteItemPrefab: Prefab = null;
+    gameAnimationItemPrefab: Prefab = null;
     /**游戏通用文本节点预制体，也用于伤害飘字 */
     gameLabelItemPrefab: Prefab = null;
     /**游戏通用 Spine 动画节点预制体 */
@@ -379,6 +381,7 @@ export class UIManager {
         const equipment = new Set(pData.equipmentIds.slice(3, 5));
         const spines = new Set<string>();
         const pictures = new Set<string>();
+        const hitClips = new Set<string>();
         const sounds = new Set<string>([
             audioPath.click, audioPath.reload, audioPath.hitEnemyFeedback, audioPath.hitBuildingFeedback,
             audioPath.walkRight, audioPath.walkLeft, audioPath.death, audioPath.injectDrugs,
@@ -412,6 +415,8 @@ export class UIManager {
             spines.add(spinePath.weapon + data.itemId);
             pictures.add(imgPath.weaponIcon + data.itemId);
             if (data.effectName) sounds.add(audioPath.weapon + data.effectName);
+            const hitPath = this.getMeleeHitClipPath(id);
+            if (hitPath) hitClips.add(hitPath);
         };
         for (const id of weapons) addWeaponAppearance(id);
         for (const id of equipment) {
@@ -421,6 +426,7 @@ export class UIManager {
         const tasks: Array<() => Promise<unknown>> = [];
         const queuedSpines = new Set<string>();
         const queuedPictures = new Set<string>();
+        const queuedHitClips = new Set<string>();
         const enqueueAppearance = () => {
             for (const path of spines) {
                 if (queuedSpines.has(path)) continue;
@@ -433,6 +439,14 @@ export class UIManager {
                 if (queuedPictures.has(path)) continue;
                 queuedPictures.add(path);
                 tasks.push(() => ccResTools.loadPic(this.resBundle, path));
+            }
+            for (const path of hitClips) {
+                if (queuedHitClips.has(path)) continue;
+                queuedHitClips.add(path);
+                tasks.push(async () => {
+                    await this.loadMeleeHitClip(path);
+                    return true;
+                });
             }
         };
         enqueueAppearance();
@@ -468,6 +482,11 @@ export class UIManager {
         const mapAssetsReady = (async () => {
             const map = await this.preLoadMap(mapIndex);
             const bossNodes = map.data.getChildByName('bossList')?.children || [];
+            for (const boss of bossConfig.getAllData()) {
+                if (!bossNodes.some(node => node.getComponent(`bossController${boss.id}`))) continue;
+                const hitPath = this.getMeleeHitClipPath(boss.dropItemId);
+                if (hitPath) hitClips.add(hitPath);
+            }
             for (let bossId = 0; bossId < 3; bossId++) {
                 if (!bossNodes.some(node => node.getComponent(`bossController${bossId}`))) continue;
                 sounds.add([audioPath.boss0Skill, audioPath.boss1Skill, audioPath.boss2Skill][bossId]);
@@ -661,6 +680,7 @@ export class UIManager {
             ccResTools.loadPrefab(this.resBundle, animationItemPath.bulletShell, false),
             ccResTools.loadPrefab(this.resBundle, ItemPath.helicopter, false),
             ccResTools.loadPrefab(this.resBundle, animationItemPath.bomb, false),
+            ccResTools.loadPrefab(this.resBundle, ItemPath.gameAnimationItem, false),
         ]);
 
         if (prefabs.some((prefab) => !prefab)) {
@@ -682,6 +702,18 @@ export class UIManager {
         this.bulletShellPrefab = prefabs[12];
         this.helicopterPrefab = prefabs[13];
         this.bulletExplosionPrefab = prefabs[14];
+        this.gameAnimationItemPrefab = prefabs[15];
+    }
+
+    getMeleeHitClipPath(itemId: number): string {
+        const weapon = weaponsConfig.getDataByItemId(itemId);
+        if (weapon?.type !== 0) return '';
+        return weapon.kinds === 0 || itemId === 20 ? animationClipPath.commonHit : animationClipPath.hit + itemId;
+    }
+
+    loadMeleeHitClip(path: string): Promise<AnimationClip> {
+        if (!this.resBundle?.getInfoWithPath(path, AnimationClip)) return Promise.resolve(null);
+        return ccResTools.loadAnimationClip(this.resBundle, path, false);
     }
 
     /**等待按顺序播放的奖励提示。 */

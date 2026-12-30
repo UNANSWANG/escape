@@ -516,6 +516,8 @@ export class bossBaseController extends Component {
         const player = playerMgr.playerComp;
         if (!player?.node?.isValid || !player.node.activeInHierarchy || player.hp <= 0) return;
         if (this.intersectsPlayerHitArea(this.attackDistance, this.facingX)) {
+            const dropItemId = bossConfig.getDataById(this.id)?.dropItemId;
+            if (this.attackDamage > 0) this.gameComp?.playMeleeHit(player.hitArea, dropItemId);
             player.takeDamage(this.attackDamage, this);
         }
     }

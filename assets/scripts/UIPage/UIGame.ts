@@ -1,4 +1,4 @@
-import { _decorator, AnimationClip, Camera, Canvas, Color, EventKeyboard, EventTouch, Input, input, instantiate, KeyCode, Label, Layout, Node, UITransform, Vec2, Vec3, NodeEventType, director, TiledMap, TiledObjectGroup, Sprite, Tween, UIOpacity, tween, sp, view, Size, PolygonCollider2D, Rect, Prefab } from 'cc';
+import { _decorator, Animation, AnimationClip, Camera, Canvas, Color, EventKeyboard, EventTouch, Input, input, instantiate, KeyCode, Label, Layout, Node, UITransform, Vec2, Vec3, NodeEventType, director, TiledMap, TiledObjectGroup, Sprite, Tween, UIOpacity, tween, sp, view, Size, PolygonCollider2D, Rect, Prefab } from 'cc';
 import { uiMgr } from '../manager/UIManager';
 import { pData } from '../manager/playerData';
 import { UIBase } from './UIBase';
@@ -1978,6 +1978,41 @@ export class UIGame extends UIBase {
     }
 
     /**共用生命变化飘字动画，每次设置颜色以避免对象池复用时残留。 */
+    private readonly meleeHitNodes = new Set<Node>();
+
+    playMeleeHit(hitArea: UITransform, itemId: number) {
+        const path = uiMgr.getMeleeHitClipPath(itemId);
+        const prefab = uiMgr.gameAnimationItemPrefab;
+        if (!path || !prefab || !hitArea?.isValid || !this.gameUINode?.isValid) return;
+
+        const position = hitArea.convertToWorldSpaceAR(new Vec3(
+            hitArea.width * (0.5 - hitArea.anchorX),
+            hitArea.height * (0.5 - hitArea.anchorY),
+            0,
+        ));
+        const version = this.openVersion;
+        const play = (clip: AnimationClip) => {
+            if (!clip || version !== this.openVersion || !this.isValid || !this.gameUINode?.activeInHierarchy) return;
+            const node = instantiate(prefab);
+            const animation = node.getComponent(Animation);
+            const sprite = node.getComponent(Sprite) ?? node.addComponent(Sprite);
+            sprite.sizeMode = Sprite.SizeMode.TRIMMED;
+            node.layer = this.gameUINode.layer;
+            this.gameUINode.addChild(node);
+            node.setWorldPosition(position);
+            this.meleeHitNodes.add(node);
+            animation.once(Animation.EventType.FINISHED, () => {
+                this.meleeHitNodes.delete(node);
+                node.destroy();
+            });
+            animation.addClip(clip);
+            animation.play(clip.name);
+        };
+        const clip = uiMgr.resBundle?.get(path, AnimationClip);
+        if (clip) play(clip);
+        else void uiMgr.loadMeleeHitClip(path).then(play);
+    }
+
     private showHpFloat(targetNode: Node, damage: number, isHeal: boolean) {
         if (!targetNode?.isValid || !Number.isFinite(damage) || damage <= 0
             || !this.gameUINode?.isValid || !uiMgr.gameLabelItemPrefab) {
@@ -2041,6 +2076,8 @@ export class UIGame extends UIBase {
             poolMgr.putGameLabelNode(floatNode);
         }
         this.damageFloatNodes.clear();
+        for (const node of this.meleeHitNodes) node.destroy();
+        this.meleeHitNodes.clear();
     }
 
     /**初始化摇杆区域 */

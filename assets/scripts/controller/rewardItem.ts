@@ -30,7 +30,8 @@ export class rewardItem extends Component {
         let num = data[1];
         let itemData = getItemDataByItemId(itemId);
 
-        this.numLab.string = `x${num}`;
+        const isCurrency = itemId === 200001 || itemId === 200002;
+        this.numLab.string = `x${isCurrency ? ccTools.formatMonetaryNum(num) : num}`;
         // 背景统一使用物品表中的品质，货币也不例外。
         ccTools.cancelAssetLoad(this.bgSp);
         this.bgSp.spriteFrame = null;
@@ -44,7 +45,6 @@ export class rewardItem extends Component {
             this.imgSp.node.angle = isWeapon ? -35 : 0;
             ccTools.cancelAssetLoad(this.imgSp);
             this.imgSp.spriteFrame = null;
-            const isCurrency = itemId === 200001 || itemId === 200002;
             const scale = isCurrency ? 1 : 0.7;
             this.imgSp.node.setScale(scale, scale, scale);
             const iconPath = ccTools.getItemIconPath(itemId);

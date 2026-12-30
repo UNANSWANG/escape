@@ -12,7 +12,7 @@ import { getItemDataByItemId } from '../json/jsonItemData';
 import { weaponsConfig } from '../json/jsonWeapons';
 import { rankConfig } from '../json/jsonRank';
 import { mapConfig } from '../json/jsonMap';
-import { roleConfig } from '../json/jsonRole';
+import { roleConfig, RoleUnlockType } from '../json/jsonRole';
 import { roleLevelConfig } from '../json/jsonRoleLevel';
 import { dailyTaskMgr, DailyTaskType } from './dailyTaskManager';
 const { ccclass, property } = _decorator;
@@ -754,6 +754,7 @@ export class playerData {
         ]);
         if (this.rank > previousRank) {
             this.checkMapUnlocks();
+            this.checkRoleRankUnlocks();
         }
         gm.Event.emit(GameEvent.refreshRank);
         return result.actualChange;
@@ -810,11 +811,14 @@ export class playerData {
         this.unlockedRoles = new Set(Array.from(this.unlockedRoles)
             .filter(id => !!roleConfig.getRoleDataById(id)));
         this.unlockedRoles.add(defaultRoleId);
-        if (!this.isRoleUnlocked(this.roleId)) this.roleId = defaultRoleId;
-        ccStorageTools.setDatas([
-            [SaveKey.unlockedRoles, Array.from(this.unlockedRoles)],
-            [SaveKey.roleId, this.roleId],
-        ]);
+        ccStorageTools.batch(() => {
+            this.checkRoleRankUnlocks();
+            if (!this.isRoleUnlocked(this.roleId)) this.roleId = defaultRoleId;
+            ccStorageTools.setDatas([
+                [SaveKey.unlockedRoles, Array.from(this.unlockedRoles)],
+                [SaveKey.roleId, this.roleId],
+            ]);
+        });
     }
 
     /**设置当前穿戴皮肤 */
@@ -850,12 +854,24 @@ export class playerData {
         return true;
     }
 
+    checkRoleRankUnlocks(): void {
+        let changed = false;
+        for (const role of roleConfig.roleAllData ?? []) {
+            if (role.unLockType !== RoleUnlockType.rank || role.isUnlock === 1
+                || !Number.isInteger(role.roleId) || role.roleId < 0 || this.unlockedRoles.has(role.roleId)
+                || !Number.isInteger(role.unlockValue) || role.unlockValue < 0 || this.rank < role.unlockValue) continue;
+            this.unlockedRoles.add(role.roleId);
+            changed = true;
+        }
+        if (changed) ccStorageTools.setData(SaveKey.unlockedRoles, Array.from(this.unlockedRoles));
+    }
+
     /**按角色表价格购买，返回购买结果枚举。 */
     buyRole(roleId: number): BuyRoleResult {
         const role = roleConfig.getRoleDataById(roleId);
-        if (!role) return BuyRoleResult.invalid;
+        if (!role || role.unLockType !== RoleUnlockType.gold) return BuyRoleResult.invalid;
         if (this.isRoleUnlocked(roleId)) return BuyRoleResult.unlocked;
-        const price = Number(role.unlockGold);
+        const price = Number(role.unlockValue);
         if (!Number.isSafeInteger(price) || price < 0) return BuyRoleResult.invalid;
         if (this.gold < price) return BuyRoleResult.insufficient;
         ccStorageTools.batch(() => {

@@ -5,7 +5,8 @@ import { audioPath, getRoleResourceId, imgPath, ItemPath, UIPath } from '../mana
 import { uiMgr } from '../manager/UIManager';
 import { zoomButton } from '../extention/zoomButton';
 import { ccTools } from '../extention/generalTools';
-import { JsonRoleData, roleConfig } from '../json/jsonRole';
+import { JsonRoleData, roleConfig, RoleUnlockType } from '../json/jsonRole';
+import { rankConfig } from '../json/jsonRank';
 import { roleAvatarItemController } from '../controller/roleAvatarItemController';
 import { showItemController } from '../controller/showItemController';
 import { BuyRoleResult, pData } from '../manager/playerData';
@@ -55,6 +56,9 @@ export class UIRoleStore extends UIBase {
 
     @property(Node)
     battleLab: Node;
+
+    @property(Node)
+    descLab: Node;
 
     /**页签名称，与角色类型一一对应 */
     private tabNames: string[] = ["全部", "突击", "治疗", "肉盾", "功能"];
@@ -121,7 +125,7 @@ export class UIRoleStore extends UIBase {
         this.refreshRoleSwitchButtons();
         ccTools.destroyAllChild(this.roleAvatarContent);
         const roles = (roleConfig.roleAllData ?? []).filter((role) =>
-            role.isUnlock !== 1 && role.unlockGold !== 1 &&
+            role.isUnlock !== 1 && !(role.unLockType === RoleUnlockType.gold && role.unlockValue === 1) &&
             (this.selectedRoleType === -1 || role.type === this.selectedRoleType));
         if (roles.length === 0) {
             if (this.roleShow) this.roleShow.node.active = false;
@@ -201,11 +205,12 @@ export class UIRoleStore extends UIBase {
 
 
 
-    /**购买、使用、已出战三种状态互斥，尚未选中角色时都隐藏。 */
+    /**根据解锁方式和出战状态切换按钮及段位提示。 */
     private refreshUseButton() {
         const hasSelectedRole = !!this.selectedRole;
         const isUnlocked = hasSelectedRole && pData.isRoleUnlocked(this.selectedRole.roleId);
         const isInBattle = isUnlocked && this.selectedRole.roleId === pData.roleId;
+        const needsRank = !isUnlocked && this.selectedRole?.unLockType === RoleUnlockType.rank;
         if (this.useBtn) {
             this.useBtn.active = isUnlocked && !isInBattle;
         }
@@ -213,9 +218,16 @@ export class UIRoleStore extends UIBase {
             this.battleLab.active = isInBattle;
         }
         if (this.buyBtn) {
-            this.buyBtn.active = hasSelectedRole && !isUnlocked;
+            this.buyBtn.active = !isUnlocked && this.selectedRole?.unLockType === RoleUnlockType.gold;
             const priceLab = this.buyBtn.getChildByPath('layout/Label')?.getComponent(Label);
-            if (priceLab) priceLab.string = String(this.selectedRole?.unlockGold ?? 0);
+            if (priceLab) priceLab.string = String(this.selectedRole?.unlockValue ?? 0);
+        }
+        if (this.descLab) {
+            this.descLab.active = needsRank;
+            if (needsRank) {
+                const label = this.descLab.getComponent(Label);
+                if (label) label.string = `段位达到${rankConfig.getRankName(this.selectedRole.unlockValue)}解锁`;
+            }
         }
     }
 

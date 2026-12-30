@@ -180,6 +180,7 @@ export class UIConsole extends UIBase {
         pData.rank = maxRank;
         ccStorageTools.setData(SaveKey.rank, pData.rank);
         pData.checkMapUnlocks();
+        pData.checkRoleRankUnlocks();
         gm.Event.emit(GameEvent.refreshRank);
         uiMgr.showTips('段位提升完成');
     }
@@ -194,6 +195,7 @@ export class UIConsole extends UIBase {
             pData.rank++;
             ccStorageTools.setData(SaveKey.rank, pData.rank);
             pData.checkMapUnlocks();
+            pData.checkRoleRankUnlocks();
         });
         gm.Event.emit(GameEvent.refreshRank);
         uiMgr.showTips('段位已增加一级');

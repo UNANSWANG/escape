@@ -47,6 +47,11 @@ export class jsonRole extends jsonBase {
 }
 export let roleConfig = new jsonRole();
 
+export enum RoleUnlockType {
+    gold = 0,
+    rank = 1,
+}
+
 export interface JsonRoleData {
     /**角色id */
     roleId: number;
@@ -56,8 +61,10 @@ export interface JsonRoleData {
     isDefault: number;
     /**是否未开放 */
     isUnlock: number;
-    /**解锁金币 */
-    unlockGold: number;
+    /**解锁方式 */
+    unLockType: RoleUnlockType;
+    /**解锁数值 */
+    unlockValue: number;
     /**类型 */
     type: number;
     /**生命值 */

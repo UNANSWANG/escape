@@ -118,6 +118,8 @@ export enum ItemPath {
     block = "prefabs/game/roleSkill/block",
     /**角色6主动护盾 */
     shield = "prefabs/game/roleSkill/shield",
+    /**角色7空投 */
+    airdrop = "prefabs/game/roleSkill/airdrop",
     /**圆形技能范围指示器 */
     skillRangeCircle = "prefabs/game/skillRange/skillRangeCircle",
     /**矩形技能范围指示器 */

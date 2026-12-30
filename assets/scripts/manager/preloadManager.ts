@@ -19,7 +19,7 @@ export class preloadManager extends Component {
         uiMgr.initData(this.node);
 
         if (userMgr.nickName === "") {
-            userMgr.nickName = "鼠鼠" + userMgr.params.uid;
+            userMgr.nickName = "玩家" + userMgr.params.uid;
         }
 
         if (ccStorageTools.getNumberData(SaveKey.gameGuide) !== 1) {

@@ -12,6 +12,12 @@ export enum ContainerType {
     BossBox = 2,
     /** 保险箱 */
     SafeBox = 3,
+    /** 航空箱 */
+    AirBox = 4,
+    /** 工具柜 */
+    ToolBox = 5,
+    /** 鸟窝 */
+    NestBox = 6,
 }
 
 @ccclass('jsonContainer')

@@ -3179,7 +3179,8 @@ export class UIGame extends UIBase {
     private openContainer(container: containerController) {
         const isFirstOpen = !container.opened;
         container.open();
-        if (isFirstOpen && (container.containerType === ContainerType.SupplyBox || container.containerType === ContainerType.SafeBox)) {
+        if (isFirstOpen && container.opened && container.containerType === ContainerType.SafeBox
+            && this.initialRankContainers.includes(container)) {
             dailyTaskMgr.addProgress(DailyTaskType.openBox);
         }
         uiMgr.openPage(UIPath.UIBackpack, {

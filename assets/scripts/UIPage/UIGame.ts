@@ -1364,13 +1364,13 @@ export class UIGame extends UIBase {
 
     callAirdrop(position: Readonly<Vec3>): boolean {
         if (this.isOpening || this.isGamePause || !this.containerList?.activeInHierarchy
-            || !this.roleNode?.activeInHierarchy || !uiMgr.airdropPrefab || !uiMgr.helicopterPrefab) return false;
+            || !this.roleNode?.activeInHierarchy || !uiMgr.airdropPrefab) return false;
         const containerData = containerConfig.getRandomContainerByRewardLevel(pData.rewardLevel);
         if (!containerData) return false;
         const target = position.clone();
-        const helicopter = instantiate(uiMgr.helicopterPrefab);
+        const screenTop = (this.gameCamera?.node.worldPosition.y ?? target.y)
+            + (this.gameCamera?.orthoHeight ?? view.getVisibleSize().height / 2);
         const crate = instantiate(uiMgr.airdropPrefab);
-        this.roleNode.addChild(helicopter);
         if (!this.airdropLayer) {
             this.airdropLayer = new Node('airdropLayer');
             this.roleNode.parent.addChild(this.airdropLayer);
@@ -1378,12 +1378,10 @@ export class UIGame extends UIBase {
         }
         this.airdropLayer.addChild(crate);
         const airdrop = crate.addComponent(airdropController);
-        const offscreenX = (side: -1 | 1) => this.getHelicopterOffscreenX(side, helicopter);
-        if (airdrop.startDelivery(helicopter, target, containerData, offscreenX, this.helicopterFlyTime, this.containerList)) {
+        if (airdrop.startDelivery(screenTop, target, containerData, this.containerList)) {
             this.containerComponents.set(crate, airdrop);
             return true;
         }
-        helicopter.destroy();
         crate.destroy();
         return false;
     }
@@ -1480,11 +1478,11 @@ export class UIGame extends UIBase {
     }
 
     /**按相机边界计算离屏位置，额外留出整个机身和旋翼的宽度。 */
-    private getHelicopterOffscreenX(side: -1 | 1, helicopter = this.openingHelicopter) {
+    private getHelicopterOffscreenX(side: -1 | 1) {
         const size = view.getVisibleSize();
         const halfWidth = (this.gameCamera?.orthoHeight ?? size.height / 2) * size.width / Math.max(1, size.height);
         const centerX = this.gameCamera?.node.worldPosition.x ?? playerMgr.player.worldPosition.x;
-        const scale = helicopter?.worldScale.x ?? 1;
+        const scale = this.openingHelicopter?.worldScale.x ?? 1;
         return centerX + side * (halfWidth + 800 * Math.abs(scale));
     }
 

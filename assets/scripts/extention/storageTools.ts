@@ -50,12 +50,6 @@ export class storageTools {
         }
         this.cloudReady = true;
         this.cloudDirty = false;
-        const localDailyTask = this.data[SaveKey.dailyTask];
-        if (!this.cloudData[SaveKey.dailyTask] && localDailyTask?.day === ccTimeTools.getCurrentTime()) {
-            this.cloudData[SaveKey.dailyTask] = localDailyTask;
-            this.cloudDirty = true;
-            this.scheduleReport();
-        }
     }
 
     private writeData(key: string, value: any) {
@@ -100,10 +94,6 @@ export class storageTools {
                     this.retryTimer = null;
                     this.scheduleReport();
                 }, 3000);
-            } else if (ext[SaveKey.dailyTask] && Object.prototype.hasOwnProperty.call(this.data, SaveKey.dailyTask)) {
-                delete this.data[SaveKey.dailyTask];
-                this.localDirty = true;
-                this.saveData();
             } else {
                 this.scheduleReport();
             }
@@ -125,7 +115,7 @@ export class storageTools {
         this.data = {};
         if (data && typeof data === "object" && !Array.isArray(data)) {
             for (const key of Object.keys(data)) {
-                if (this.localKeys.has(key) || key === SaveKey.dailyTask) this.data[key] = data[key];
+                if (this.localKeys.has(key)) this.data[key] = data[key];
             }
         }
     }

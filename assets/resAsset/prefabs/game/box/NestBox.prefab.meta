@@ -2,12 +2,12 @@
   "ver": "1.1.50",
   "importer": "prefab",
   "imported": true,
-  "uuid": "3e6ba646-3b06-4a01-9e72-a6b66b273239",
+  "uuid": "88818998-5d28-4872-b955-f1f9e39962b1",
   "files": [
     ".json"
   ],
   "subMetas": {},
   "userData": {
-    "syncNodeName": "nestBox"
+    "syncNodeName": "NestBox"
   }
 }

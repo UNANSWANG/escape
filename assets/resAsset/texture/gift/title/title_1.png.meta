@@ -129,6 +129,10 @@
     "type": "sprite-frame",
     "fixAlphaTransparencyArtifacts": false,
     "hasAlpha": true,
-    "redirect": "b88bc5d1-f35c-4e92-830d-bde5d28a3e66@6c48a"
+    "redirect": "b88bc5d1-f35c-4e92-830d-bde5d28a3e66@6c48a",
+    "compressSettings": {
+      "useCompressTexture": true,
+      "presetId": "60ZiqfUpZLWYVoaiuYJMD0"
+    }
   }
 }

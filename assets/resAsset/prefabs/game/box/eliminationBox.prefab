@@ -717,12 +717,12 @@
       "a": 255
     },
     "duration": -1,
-    "emissionRate": 6,
-    "life": 1,
+    "emissionRate": 8,
+    "life": 1.4,
     "lifeVar": 0.15,
     "angle": 90,
     "angleVar": 5,
-    "startSize": 20,
+    "startSize": 30,
     "startSizeVar": 5,
     "endSize": 6,
     "endSizeVar": 0,
@@ -772,7 +772,7 @@
       "__uuid__": "32e5b0da-c4eb-4b24-aade-37435ffa4459@f9941",
       "__expectedType__": "cc.SpriteFrame"
     },
-    "_totalParticles": 15,
+    "_totalParticles": 20,
     "_startColor": {
       "__type__": "cc.Color",
       "r": 125,

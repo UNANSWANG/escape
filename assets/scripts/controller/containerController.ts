@@ -39,6 +39,10 @@ export class containerController extends Component {
         return containerConfig.getDataByType(this.containerType, pData.rewardLevel);
     }
 
+    onSearchOpened(): void {}
+
+    onSearchClosed(): void {}
+
     protected onLoad(): void {
         this.refreshOpenState();
         const light = this.node.getChildByName('light');

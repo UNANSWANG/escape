@@ -1,4 +1,5 @@
-import { _decorator, Node, Rect, sp, tween, Tween, UITransform, Vec3 } from 'cc';
+import { _decorator, Node, Rect, sp, tween, Tween, UIOpacity, UITransform, Vec3 } from 'cc';
+import { commonConfig } from '../json/jsonCommon';
 import { ContainerType } from '../json/jsonContainer';
 import { audioMgr } from '../manager/audioManager';
 import { configData, GameEvent } from '../manager/configData';
@@ -14,8 +15,32 @@ export class airdropController extends containerController {
     private dropAnim: sp.Skeleton = null;
     private area: UITransform = null;
     private ready = false;
+    private fadeTween: Tween<UIOpacity> = null;
 
     get requiresUnlock(): boolean { return false; }
+
+    onSearchOpened(): void {
+        this.unschedule(this.disappear);
+    }
+
+    onSearchClosed(): void {
+        this.unschedule(this.disappear);
+        const delay = commonConfig.getValueNumber('airdropDisappearTime');
+        this.scheduleOnce(this.disappear, Number.isFinite(delay) && delay >= 0 ? delay : 10);
+    }
+
+    private disappear(): void {
+        this.ready = false;
+        const opacity = this.getComponent(UIOpacity);
+        if (!opacity) {
+            this.node.destroy();
+            return;
+        }
+        this.fadeTween = tween(opacity).to(0.5, { opacity: 0 }).call(() => {
+            this.fadeTween = null;
+            this.node.destroy();
+        }).start();
+    }
 
     getDisplayData() {
         const [name, fontColor] = configData.airdropConfig;
@@ -114,6 +139,7 @@ export class airdropController extends containerController {
         gm.Event.off(GameEvent.gamePause, this.syncPause, this);
         gm.Event.off(GameEvent.gameResume, this.syncPause, this);
         Tween.stopAllByTarget(this.node);
+        this.fadeTween?.stop();
         this.removeHelicopter();
         super.onDestroy();
     }

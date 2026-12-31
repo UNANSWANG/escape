@@ -3234,9 +3234,10 @@ export class UIGame extends UIBase {
         if (uiMgr.isPageOpen(UIPath.UISafeBox)) return;
         if (this.isOpening) return;
         if (uiMgr.isPageOpen(UIPath.UISmallMap)) return;
-        if (!this.currentContainer) return;
-        this.clearKeyboardGameInput();
         const container = this.currentContainer;
+        if (!container?.isValid || !container.node.activeInHierarchy
+            || !container.getInteractionBounds(this.tempContainerBounds)) return;
+        this.clearKeyboardGameInput();
         if (container.requiresUnlock && !container.opened) {
             const version = this.openVersion;
             uiMgr.openPage(UIPath.UISafeBox, {

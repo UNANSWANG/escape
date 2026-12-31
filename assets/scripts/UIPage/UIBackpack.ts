@@ -72,12 +72,15 @@ export class UIBackpack extends UIBase {
 
     async onUI_Open(data?: { showSearchNode?: boolean; itemData?: number[]; revealedItemStates?: boolean[]; sourceContainer?: containerController }) {
         this.stopContainerItemReveal();
+        const source = data?.sourceContainer;
+        const showSearch = !!data?.showSearchNode
+            && (!source || (source.isValid && source.node.activeInHierarchy && !!source.getInteractionBounds()));
+        this.setSourceContainer(showSearch ? (source ?? null) : null);
         if (this.searchNode) {
-            this.searchNode.active = !!data?.showSearchNode;
+            this.searchNode.active = showSearch;
         }
-        this.itemData = data?.itemData ?? [];
-        this.revealedItemStates = data?.showSearchNode ? (data.revealedItemStates ?? []) : null;
-        this.sourceContainer = data?.showSearchNode ? (data.sourceContainer ?? null) : null;
+        this.itemData = showSearch ? (data.itemData ?? []) : [];
+        this.revealedItemStates = showSearch ? (data.revealedItemStates ?? []) : null;
         const containerData = this.sourceContainer?.getDisplayData();
         this.containerTitleLab.string = containerData?.name ?? "";
         this.containerTitleLab.color = new Color(containerData?.fontColor || "#FFFFFF");
@@ -187,7 +190,7 @@ export class UIBackpack extends UIBase {
         this.stopContainerItemReveal();
         this.itemData = [];
         this.revealedItemStates = null;
-        this.sourceContainer = null;
+        this.setSourceContainer(null);
         this.hideAllSelect();
         this.syncBackpackSlots();
         for (const slot of [...this.getContainerSlots(), ...this.getBackpackSlots()]) {
@@ -490,6 +493,13 @@ export class UIBackpack extends UIBase {
 
     onUI_Close() {
         this.stopContainerItemReveal();
-        this.sourceContainer = null;
+        this.setSourceContainer(null);
+    }
+
+    private setSourceContainer(container: containerController | null): void {
+        if (this.sourceContainer === container) return;
+        if (this.sourceContainer?.isValid) this.sourceContainer.onSearchClosed();
+        this.sourceContainer = container;
+        container?.onSearchOpened();
     }
 }

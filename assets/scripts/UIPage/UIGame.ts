@@ -38,23 +38,22 @@ import { bossConfig } from '../json/jsonBoss';
 import { dailyTaskMgr, DailyTaskType } from '../manager/dailyTaskManager';
 const { ccclass, property } = _decorator;
 
-/** 静态障碍物的世界坐标数据。points 为 null 时直接使用矩形包围盒。 */
-export interface StaticCollisionShape {
+interface AreaBounds {
     minX: number;
     minY: number;
     maxX: number;
     maxY: number;
+}
+
+/** 静态障碍物的世界坐标数据。points 为 null 时直接使用矩形包围盒。 */
+export interface StaticCollisionShape extends AreaBounds {
     points: ReadonlyArray<{ x: number; y: number }> | null;
     edges: ReadonlyArray<{ x: number; y: number; nx: number; ny: number; tx: number; ty: number; length: number }>;
     queryStamp: number;
 }
 
 /** 透视区域的世界坐标数据。 */
-interface PerspectiveArea {
-    minX: number;
-    minY: number;
-    maxX: number;
-    maxY: number;
+interface PerspectiveArea extends AreaBounds {
     points: ReadonlyArray<{ x: number; y: number }>;
     queryStamp: number;
 }
@@ -207,6 +206,8 @@ export class UIGame extends UIBase {
     private skill1Mask: Sprite = null;
     /**技能2按钮遮罩。 */
     private skill2Mask: Sprite = null;
+    private grenadeButtonState = '';
+    private grenadeProgressSprite: Sprite = null;
     /**摇杆初始位置 */
     private rockerInitPos: Vec3 = new Vec3(290, 30, 0);
     /**当前是否正在攻击瞄准 */
@@ -305,23 +306,22 @@ export class UIGame extends UIBase {
     private currentContainer: containerController = null;
     /**是否正在等待药品激励广告结果，防止大小药品按钮重复拉起广告。 */
     private isDrugAdWatching = false;
-    /** 静态障碍物使用世界坐标缓存；仅在场景障碍物变化时重建。 */
-    private staticColliders: StaticCollisionShape[] = [];
     /** 静态碰撞数据版本，用于使 NPC 寻路网格缓存失效。 */
     staticCollisionRevision = 0;
     private readonly collisionCellSize = 256;
-    private collisionCells: Map<string, StaticCollisionShape[]> = new Map();
+    /** 静态障碍物使用世界坐标缓存；仅在场景障碍物变化时重建。 */
+    private collisionCells: Map<number, Map<number, StaticCollisionShape[]>> = new Map();
     private collisionQueryStamp = 0;
     private tempColliderLocalPoint = new Vec3();
     private tempColliderWorldPoint = new Vec3();
     private lineCollisionCandidates: StaticCollisionShape[] = [];
     /**地图透视区域的世界坐标缓存。 */
     private perspectiveAreas: PerspectiveArea[] = [];
-    private perspectiveCells: Map<string, PerspectiveArea[]> = new Map();
+    private perspectiveCells: Map<number, Map<number, PerspectiveArea[]>> = new Map();
     private tempPerspectiveWorldPos = new Vec3();
     /**地图遮挡物及其检测区域缓存。 */
     private shelterAreas: ShelterArea[] = [];
-    private shelterCells: Map<string, ShelterArea[]> = new Map();
+    private shelterCells: Map<number, Map<number, ShelterArea[]>> = new Map();
     private shelterCandidates: ShelterArea[] = [];
     private hiddenShelters: ShelterArea[] = [];
     private areaQueryStamp = 0;
@@ -921,7 +921,6 @@ export class UIGame extends UIBase {
         this.isFailTriggered = false;
         this.defeatedRankPoints = 0;
         this.initialRankContainers = [];
-        this.staticColliders.length = 0;
         this.collisionCells.clear();
         this.perspectiveAreas.length = 0;
         this.perspectiveCells.clear();
@@ -953,7 +952,6 @@ export class UIGame extends UIBase {
     /** colliderList 的直属子节点：有 PolygonCollider2D 时取顶点，否则取 UITransform 矩形。 */
     rebuildStaticColliders() {
         this.staticCollisionRevision++;
-        this.staticColliders.length = 0;
         this.collisionCells.clear();
         if (!this.colliderList) return;
 
@@ -1008,19 +1006,7 @@ export class UIGame extends UIBase {
             const shape: StaticCollisionShape = {
                 minX, minY, maxX, maxY, points: axisAligned ? null : points, edges, queryStamp: 0,
             };
-            this.staticColliders.push(shape);
-            const startX = Math.floor(minX / this.collisionCellSize);
-            const endX = Math.floor(maxX / this.collisionCellSize);
-            const startY = Math.floor(minY / this.collisionCellSize);
-            const endY = Math.floor(maxY / this.collisionCellSize);
-            for (let x = startX; x <= endX; x++) {
-                for (let y = startY; y <= endY; y++) {
-                    const key = `${x},${y}`;
-                    let cell = this.collisionCells.get(key);
-                    if (!cell) this.collisionCells.set(key, cell = []);
-                    cell.push(shape);
-                }
-            }
+            this.addAreaCells(this.collisionCells, shape);
         }
     }
 
@@ -1124,7 +1110,9 @@ export class UIGame extends UIBase {
         roleNode.getWorldPosition(this.tempPerspectiveWorldPos);
         const x = this.tempPerspectiveWorldPos.x;
         const y = this.tempPerspectiveWorldPos.y;
-        const cell = this.perspectiveCells.get(`${Math.floor(x / this.collisionCellSize)},${Math.floor(y / this.collisionCellSize)}`);
+        const cellX = Math.floor(x / this.collisionCellSize);
+        const cellY = Math.floor(y / this.collisionCellSize);
+        const cell = this.perspectiveCells.get(cellX)?.get(cellY);
         let isInside = false;
         if (cell) {
             for (const area of cell) {
@@ -1195,16 +1183,20 @@ export class UIGame extends UIBase {
         }
     }
 
-    private addAreaCells<T extends PerspectiveArea>(cells: Map<string, T[]>, area: T) {
+    private addAreaCells<T extends AreaBounds>(cells: Map<number, Map<number, T[]>>, area: T) {
         const startX = Math.floor(area.minX / this.collisionCellSize);
         const endX = Math.floor(area.maxX / this.collisionCellSize);
         const startY = Math.floor(area.minY / this.collisionCellSize);
         const endY = Math.floor(area.maxY / this.collisionCellSize);
         for (let cellX = startX; cellX <= endX; cellX++) {
+            let column = cells.get(cellX);
+            if (!column) {
+                column = new Map();
+                cells.set(cellX, column);
+            }
             for (let cellY = startY; cellY <= endY; cellY++) {
-                const key = `${cellX},${cellY}`;
-                let cell = cells.get(key);
-                if (!cell) cells.set(key, cell = []);
+                let cell = column.get(cellY);
+                if (!cell) column.set(cellY, cell = []);
                 cell.push(area);
             }
         }
@@ -1218,8 +1210,10 @@ export class UIGame extends UIBase {
         const startY = Math.floor(bounds.y / this.collisionCellSize);
         const endY = Math.floor(bounds.yMax / this.collisionCellSize);
         for (let cellX = startX; cellX <= endX; cellX++) {
+            const column = this.shelterCells.get(cellX);
+            if (!column) continue;
             for (let cellY = startY; cellY <= endY; cellY++) {
-                const cell = this.shelterCells.get(`${cellX},${cellY}`);
+                const cell = column.get(cellY);
                 if (!cell) continue;
                 for (const area of cell) {
                     if (area.queryStamp === stamp) continue;
@@ -1259,6 +1253,7 @@ export class UIGame extends UIBase {
 
     /**玩家与遮挡物检测区域相交时隐藏遮挡物，离开后恢复显示。 */
     private updateShelterVisibility() {
+        if (!this.shelterAreas.length) return;
         const playerNode = playerMgr.player;
         const playerTransform = playerNode?.getChildByName('colliderBox')?.getComponent(UITransform)
             ?? playerNode?.getComponent(UITransform);
@@ -1302,9 +1297,11 @@ export class UIGame extends UIBase {
         const endX = Math.floor(maxX / this.collisionCellSize);
         const startY = Math.floor(minY / this.collisionCellSize);
         const endY = Math.floor(maxY / this.collisionCellSize);
-        for (let x = startX; x <= endX; x++) {
-            for (let y = startY; y <= endY; y++) {
-                const cell = this.collisionCells.get(`${x},${y}`);
+        for (let cellX = startX; cellX <= endX; cellX++) {
+            const column = this.collisionCells.get(cellX);
+            if (!column) continue;
+            for (let cellY = startY; cellY <= endY; cellY++) {
+                const cell = column.get(cellY);
                 if (!cell) continue;
                 for (const shape of cell) {
                     if (shape.queryStamp === stamp || shape.maxX <= minX || shape.minX >= maxX
@@ -3111,21 +3108,27 @@ export class UIGame extends UIBase {
 
     /** 飞行满遮罩；落地显示二次释放圆环；引爆后由通用冷却事件接管。 */
     private updateGrenadeButton(state: string, remaining = 0, duration = 0): void {
-        if (this.skill2Mask) {
+        const stateChanged = this.grenadeButtonState !== state;
+        this.grenadeButtonState = state;
+        if (stateChanged && this.skill2Mask) {
             Tween.stopAllByTarget(this.skill2Mask);
             this.skill2Mask.fillRange = state === 'flying' ? 1 : 0;
         }
-        const cd = this.skillBtn2?.getChildByName('cd');
-        if (!cd) return;
-        cd.active = state === 'armed';
-        const sprite = cd.getComponent(Sprite);
-        if (sprite) {
+        if (!this.grenadeProgressSprite?.isValid) {
+            const cd = this.skillBtn2?.getChildByName('cd');
+            if (!cd) return;
+            cd.active = state === 'armed';
+            this.grenadeProgressSprite = cd.getComponent(Sprite);
+            const sprite = this.grenadeProgressSprite;
+            if (!sprite) return;
             sprite.type = Sprite.Type.FILLED;
             sprite.fillType = Sprite.FillType.RADIAL;
             sprite.fillCenter = new Vec2(0.5, 0.5);
             sprite.fillStart = 0.25;
-            sprite.fillRange = state === 'armed' && duration > 0 ? Math.max(0, Math.min(1, remaining / duration)) : 0;
         }
+        const sprite = this.grenadeProgressSprite;
+        if (stateChanged) sprite.node.active = state === 'armed';
+        sprite.fillRange = state === 'armed' && duration > 0 ? Math.max(0, Math.min(1, remaining / duration)) : 0;
     }
 
     /**点击技能按钮2（键盘 K 也调用此入口）。 */

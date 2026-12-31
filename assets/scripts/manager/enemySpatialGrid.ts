@@ -24,6 +24,9 @@ export class EnemySpatialGrid {
     private dirtyEntries = new Set<EnemyEntry>();
     private revision = 0;
     private queryStamp = 0;
+    private readonly compareEnemyOrder = (first: EnemyTarget, second: EnemyTarget) => {
+        return this.entries.get(first).order - this.entries.get(second).order;
+    };
 
     /** 每帧首次查询同步名单和包围盒，后续查询仅更新发生变换的目标。 */
     sync(groups: ReadonlyArray<ReadonlyArray<EnemyTarget>>) {
@@ -66,11 +69,15 @@ export class EnemySpatialGrid {
         this.dirtyEntries.clear();
         out.length = 0;
         const stamp = ++this.queryStamp;
-        for (let x = Math.floor(bounds.xMin / this.cellSize); x <= Math.floor(bounds.xMax / this.cellSize); x++) {
-            const column = this.cells.get(x);
+        const minX = Math.floor(bounds.xMin / this.cellSize);
+        const maxX = Math.floor(bounds.xMax / this.cellSize);
+        const minY = Math.floor(bounds.yMin / this.cellSize);
+        const maxY = Math.floor(bounds.yMax / this.cellSize);
+        for (let cellX = minX; cellX <= maxX; cellX++) {
+            const column = this.cells.get(cellX);
             if (!column) continue;
-            for (let y = Math.floor(bounds.yMin / this.cellSize); y <= Math.floor(bounds.yMax / this.cellSize); y++) {
-                const cell = column.get(y);
+            for (let cellY = minY; cellY <= maxY; cellY++) {
+                const cell = column.get(cellY);
                 if (!cell) continue;
                 for (const entry of cell) {
                     if (entry.stamp === stamp) continue;
@@ -81,7 +88,7 @@ export class EnemySpatialGrid {
                 }
             }
         }
-        out.sort((first, second) => this.entries.get(first).order - this.entries.get(second).order);
+        if (out.length > 1) out.sort(this.compareEnemyOrder);
         return out;
     }
 
@@ -99,7 +106,19 @@ export class EnemySpatialGrid {
             this.removeFromCells(entry);
             return;
         }
-        entry.bounds.set(hitArea.getBoundingBoxToWorld());
+        const bounds = entry.bounds;
+        if (hitArea.node.children.length) {
+            bounds.set(hitArea.getBoundingBoxToWorld());
+        } else {
+            const width = hitArea.width;
+            const height = hitArea.height;
+            if (width && height) {
+                bounds.set(-hitArea.anchorX * width, -hitArea.anchorY * height, width, height);
+                bounds.transformMat4(hitArea.node.worldMatrix);
+            } else {
+                bounds.set(0, 0, 0, 0);
+            }
+        }
         const minX = Math.floor(entry.bounds.xMin / this.cellSize);
         const minY = Math.floor(entry.bounds.yMin / this.cellSize);
         const maxX = Math.floor(entry.bounds.xMax / this.cellSize);

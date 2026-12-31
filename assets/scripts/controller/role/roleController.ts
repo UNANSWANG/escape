@@ -813,12 +813,16 @@ export class roleController extends Component {
     private syncEffectFacing(): void {
         if (!this.roleAnim?.node?.isValid) return;
         const direction = this.roleAnim.node.scale.x < 0 ? -1 : 1;
-        for (const effectNode of [this.topEffectNode, this.centerEffectNode, this.bottomEffectNode]) {
-            if (!effectNode?.isValid) continue;
-            const scale = effectNode.scale;
-            const scaleX = Math.abs(scale.x) * direction;
-            if (scale.x !== scaleX) effectNode.setScale(scaleX, scale.y, scale.z);
-        }
+        this.syncEffectNodeFacing(this.topEffectNode, direction);
+        this.syncEffectNodeFacing(this.centerEffectNode, direction);
+        this.syncEffectNodeFacing(this.bottomEffectNode, direction);
+    }
+
+    private syncEffectNodeFacing(effectNode: Node, direction: number): void {
+        if (!effectNode?.isValid) return;
+        const scale = effectNode.scale;
+        const scaleX = Math.abs(scale.x) * direction;
+        if (scale.x !== scaleX) effectNode.setScale(scaleX, scale.y, scale.z);
     }
 
     /**更新打药倒计时；游戏暂停时冻结。 */

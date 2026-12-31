@@ -217,7 +217,10 @@ export class role3 extends roleController {
 
     protected update(dt: number): void {
         super.update(dt);
-        if (this.hp <= 0) { this.clearGrenade(); return; }
+        if (this.hp <= 0) {
+            if (this.grenadeState !== 'idle') this.clearGrenade();
+            return;
+        }
         if (gm.isGamePause || dt <= 0) return;
         if (this.grenadeState === 'flying' && this.grenade?.isValid) {
             this.flightElapsed = Math.min(this.flightDuration, this.flightElapsed + dt);
@@ -242,7 +245,7 @@ export class role3 extends roleController {
         } else if (this.isGrenadeArmed) {
             this.detonateRemaining = Math.max(0, this.detonateRemaining - dt);
             if (this.detonateRemaining <= 1e-6) this.detonateGrenade();
-            else {
+            else if (this.isPlayer) {
                 this.grenadeProgressElapsed += dt;
                 if (this.grenadeProgressElapsed >= 1 / 30) this.emitGrenadeState();
             }

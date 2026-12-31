@@ -381,6 +381,7 @@ export class audioManager {
 
     /** 停止脚步，并作废尚未完成的加载播放请求。 */
     stopWalkEffect() {
+        if (!this._walkPath && !this._walkSource?.clip) return;
         this._walkPath = '';
         this._walkVersion++;
         if (this._walkSource?.isValid && this._walkSource.clip) {

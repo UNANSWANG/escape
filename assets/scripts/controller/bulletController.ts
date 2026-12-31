@@ -73,8 +73,15 @@ export class bulletController extends Component {
         const sprite = this.bulletSprite;
         if (!sprite) return;
         const version = ++this.spriteLoadVersion;
+        const path = imgPath.bullet + bulletType;
+        const bundle = uiMgr.resBundle;
+        const spriteFrame = ccResTools.getCachedPic(bundle, path);
+        if (spriteFrame) {
+            sprite.spriteFrame = spriteFrame;
+            return;
+        }
         sprite.spriteFrame = null;
-        ccResTools.loadPic(uiMgr.resBundle, imgPath.bullet + bulletType, (spriteFrame) => {
+        ccResTools.loadPic(bundle, path, (spriteFrame) => {
             if (!this.isValid || !sprite.isValid || version !== this.spriteLoadVersion) return;
             sprite.spriteFrame = spriteFrame;
         });

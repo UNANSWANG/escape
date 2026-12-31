@@ -13,7 +13,6 @@ import { configData, QualityColorArr } from '../manager/configData';
 import { weaponsConfig } from '../json/jsonWeapons';
 import { equipmentConfig } from '../json/jsonEquipment';
 import { containerController } from '../controller/containerController';
-import { containerConfig } from '../json/jsonContainer';
 const { ccclass, property } = _decorator;
 
 
@@ -79,9 +78,7 @@ export class UIBackpack extends UIBase {
         this.itemData = data?.itemData ?? [];
         this.revealedItemStates = data?.showSearchNode ? (data.revealedItemStates ?? []) : null;
         this.sourceContainer = data?.showSearchNode ? (data.sourceContainer ?? null) : null;
-        const containerData = this.sourceContainer
-            ? containerConfig.getDataByType(this.sourceContainer.containerType, pData.rewardLevel)
-            : null;
+        const containerData = this.sourceContainer?.getDisplayData();
         this.containerTitleLab.string = containerData?.name ?? "";
         this.containerTitleLab.color = new Color(containerData?.fontColor || "#FFFFFF");
         this.hideAllSelect();

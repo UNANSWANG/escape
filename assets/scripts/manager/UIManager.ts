@@ -73,6 +73,7 @@ export class UIManager {
     butterflyPrefab: Prefab = null;
     dustPrefab: Prefab = null;
     shieldPrefab: Prefab = null;
+    airdropPrefab: Prefab = null;
     blockPrefab: Prefab = null;
     bloodSkeletonData: sp.SkeletonData = null;
     /**role4 烟雾弹落地后生成的烟雾。 */
@@ -468,6 +469,9 @@ export class UIManager {
                 () => this.preLoadPrefab(ItemPath.shield).then(prefab => this.shieldPrefab = prefab),
                 () => this.preLoadPrefab(ItemPath.block).then(prefab => this.blockPrefab = prefab),
             );
+        }
+        if (roles.has(7)) {
+            tasks.push(() => this.preLoadPrefab(ItemPath.airdrop).then(prefab => this.airdropPrefab = prefab));
         }
         if (roles.has(3) || roles.has(4)) {
             tasks.push(() => this.preLoadPrefab(ItemPath.roleSkillRangeBottom).then(prefab => this.roleSkillRangeBottomPrefab = prefab));

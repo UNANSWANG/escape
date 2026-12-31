@@ -912,6 +912,12 @@ export class roleController extends Component {
         if (this.isPlayer) this.node.emit('skill-cooldown-start', skillIndex, cooldown);
     }
 
+    protected reduceActiveSkillCooldown(amount: number): void {
+        if (amount <= 0 || this.skill2CooldownRemaining <= 0) return;
+        this.skill2CooldownRemaining = Math.max(0, this.skill2CooldownRemaining - amount);
+        if (this.isPlayer) this.node.emit('skill-cooldown-start', 2, this.skill2Cooldown, this.skill2CooldownRemaining);
+    }
+
     private skillProgressElapsed = 0;
     private lastSkillProgressState: boolean | string = null;
     private lastSkillProgressRemaining = -1;
@@ -1182,6 +1188,8 @@ export class roleController extends Component {
 
     /** AI 专属脚本重写：受击时直接建立玩家追击。 */
     lockPlayer(): void {}
+
+    onEnemyDefeated(): void {}
 
     /** 由当前枪械从游戏 UI 节点中生成子弹。 */
     fireBullet(deltaTime = 0, fireSniperOnChargeComplete = true) {

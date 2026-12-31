@@ -1,5 +1,6 @@
 import { _decorator, Component, Enum, Rect, Sprite, UITransform } from 'cc';
 import { ContainerType, containerConfig } from '../json/jsonContainer';
+import type { JsonContainerData } from '../json/jsonContainer';
 import { itemConfig } from '../json/jsonItem';
 import { ccTools } from '../extention/generalTools';
 import { ccResTools } from '../extention/resTools';
@@ -28,10 +29,15 @@ export class containerController extends Component {
 
     /** 是否已经首次打开，用于本局初始容器的积分结算。 */
     get opened(): boolean { return this.isOpened; }
+    get requiresUnlock(): boolean { return this.containerType === ContainerType.SafeBox; }
     private isSearchComplete = false;
     /** 记录初始物资的最高品质，避免搜索中拾取物资后丢失品质信息。 */
     private highestQuality = -1;
     private interactionTransform: UITransform = null;
+
+    getDisplayData(): Pick<JsonContainerData, 'name' | 'fontColor'> | null {
+        return containerConfig.getDataByType(this.containerType, pData.rewardLevel);
+    }
 
     protected onLoad(): void {
         this.refreshOpenState();

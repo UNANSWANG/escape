@@ -74,13 +74,16 @@ export class skullController extends bossBaseController {
         }
     }
 
-    takeDamage(damage: number, _source?: unknown, _isReflected = false): boolean {
+    takeDamage(damage: number, source?: unknown, _isReflected = false): boolean {
         if (!this.ready || this.hp <= 0 || !Number.isFinite(damage) || damage <= 0) return false;
         const actualDamage = Math.min(this.hp, damage);
         this.hp -= actualDamage;
         this.refreshHp();
         this.gameComp.showDamageFloat(this.node, actualDamage);
-        if (this.hp <= 0) this.despawn();
+        if (this.hp <= 0) {
+            this.gameComp.notifyEnemyDefeated(source);
+            this.despawn();
+        }
         return true;
     }
 

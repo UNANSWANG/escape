@@ -38,6 +38,11 @@ export class jsonContainer extends jsonBase {
         const rows = Array.isArray(this.data) ? this.data : Object.values(this.data);
         return rows.find((row: JsonContainerData) => row?.type === type && row.rewardLevel === rewardLevel) ?? null;
     }
+
+    getTypesByRewardLevel(rewardLevel: number): ContainerType[] {
+        const rows: JsonContainerData[] = Object.values(this.data ?? {});
+        return [...new Set(rows.filter(row => row?.rewardLevel === rewardLevel).map(row => row.type))];
+    }
 }
 export let containerConfig = new jsonContainer();
 

@@ -19,6 +19,7 @@ import { role4 } from '../controller/role/role4';
 import { skillRangeLineController } from '../controller/indicator/skillRangeLineController';
 import { addAIRoleScript, addRoleScript } from '../controller/role/roleScriptFactory';
 import { poolMgr } from '../manager/poolManager';
+import { airdropController } from '../controller/airdropController';
 import { containerController } from '../controller/containerController';
 import { sniperController } from '../controller/sniperController';
 import { gunController } from '../controller/gunController';
@@ -32,7 +33,7 @@ import type { EnemyTarget } from '../manager/enemyManager';
 import { soldiersData } from '../data/soldiersData';
 import { commonConfig } from '../json/jsonCommon';
 import { mapConfig } from '../json/jsonMap';
-import { ContainerType } from '../json/jsonContainer';
+import { ContainerType, containerConfig } from '../json/jsonContainer';
 import { bossConfig } from '../json/jsonBoss';
 import { dailyTaskMgr, DailyTaskType } from '../manager/dailyTaskManager';
 const { ccclass, property } = _decorator;
@@ -224,6 +225,7 @@ export class UIGame extends UIBase {
     private gameToUICameraScale = 1;
     /**地图层容器列表，用于存储所有地图层容器节点 */
     private containerList: Node = null;
+    private airdropLayer: Node = null;
     /** 只记录开局地图中摆放的容器，死亡掉落不会加入此名单。 */
     private initialRankContainers: containerController[] = [];
     private defeatedRankPoints = 0;
@@ -701,6 +703,13 @@ export class UIGame extends UIBase {
         } else {
             this.defeatedRankPoints += 10;
         }
+        this.notifyEnemyDefeated(source);
+    }
+
+    notifyEnemyDefeated(source: unknown): void {
+        if (!this.isFailTriggered && !this.isLeaveSuccessTriggered && source instanceof roleController) {
+            source.onEnemyDefeated();
+        }
     }
 
     /** 按本局击杀/剩余敌人和初始容器计算段位积分，最后统一截断为整数。 */
@@ -924,6 +933,8 @@ export class UIGame extends UIBase {
         this.isDrugAdWatching = false;
 
         enemyMgr.clearSpatialIndex();
+        this.airdropLayer?.destroy();
+        this.airdropLayer = null;
         ccTools.destroyAllChild(this.roleNode);
         if (this.gameUIBottom?.isValid) ccTools.destroyAllChild(this.gameUIBottom);
         this.aiRoles.length = 0;
@@ -1329,31 +1340,55 @@ export class UIGame extends UIBase {
         const playerPosition = playerNode.worldPosition;
         let nearestDistanceSquared = Infinity;
         for (const containerNode of this.containerList.children) {
+            if (!containerNode.activeInHierarchy) continue;
             let container = this.containerComponents.get(containerNode);
             if (!container?.isValid) {
                 container = containerNode.getComponent(containerController);
-                if (container) this.containerComponents.set(containerNode, container);
-            }
-            if (!containerNode.activeInHierarchy || !container) {
-                continue;
+                if (!container) continue;
+                this.containerComponents.set(containerNode, container);
             }
             const containerBounds = container.getInteractionBounds(this.tempContainerBounds);
-            if (containerBounds && playerBounds.intersects(containerBounds)) {
-                const deltaX = containerBounds.x + containerBounds.width / 2 - playerPosition.x;
-                const deltaY = containerBounds.y + containerBounds.height / 2 - playerPosition.y;
-                const distanceSquared = deltaX * deltaX + deltaY * deltaY;
-                if (!this.currentContainer
-                    || (this.currentContainer.opened && !container.opened)
-                    || (this.currentContainer.opened === container.opened && distanceSquared < nearestDistanceSquared)) {
-                    this.currentContainer = container;
-                    nearestDistanceSquared = distanceSquared;
-                }
+            if (!containerBounds || !playerBounds.intersects(containerBounds)) continue;
+            const deltaX = containerBounds.x + containerBounds.width / 2 - playerPosition.x;
+            const deltaY = containerBounds.y + containerBounds.height / 2 - playerPosition.y;
+            const distanceSquared = deltaX * deltaX + deltaY * deltaY;
+            if (!this.currentContainer
+                || (this.currentContainer.opened && !container.opened)
+                || (this.currentContainer.opened === container.opened && distanceSquared < nearestDistanceSquared)) {
+                this.currentContainer = container;
+                nearestDistanceSquared = distanceSquared;
             }
         }
 
         if (this.openBtn.active !== !!this.currentContainer) {
             this.openBtn.active = !!this.currentContainer;
         }
+    }
+
+    callAirdrop(position: Readonly<Vec3>): boolean {
+        if (this.isOpening || this.isGamePause || !this.containerList?.activeInHierarchy
+            || !this.roleNode?.activeInHierarchy || !uiMgr.airdropPrefab || !uiMgr.helicopterPrefab) return false;
+        const types = containerConfig.getTypesByRewardLevel(pData.rewardLevel);
+        if (!types.length) return false;
+        const target = position.clone();
+        const helicopter = instantiate(uiMgr.helicopterPrefab);
+        const crate = instantiate(uiMgr.airdropPrefab);
+        this.roleNode.addChild(helicopter);
+        if (!this.airdropLayer) {
+            this.airdropLayer = new Node('airdropLayer');
+            this.roleNode.parent.addChild(this.airdropLayer);
+            this.airdropLayer.setSiblingIndex(this.roleNode.getSiblingIndex() + 1);
+        }
+        this.airdropLayer.addChild(crate);
+        const airdrop = crate.addComponent(airdropController);
+        const offscreenX = (side: -1 | 1) => this.getHelicopterOffscreenX(side, helicopter);
+        if (airdrop.startDelivery(helicopter, target, types, offscreenX, this.helicopterFlyTime, this.containerList)) {
+            this.containerComponents.set(crate, airdrop);
+            return true;
+        }
+        helicopter.destroy();
+        crate.destroy();
+        return false;
     }
 
     /** 判断两点间的世界坐标线段是否穿过地图静态碰撞体。 */
@@ -1448,11 +1483,11 @@ export class UIGame extends UIBase {
     }
 
     /**按相机边界计算离屏位置，额外留出整个机身和旋翼的宽度。 */
-    private getHelicopterOffscreenX(side: -1 | 1) {
+    private getHelicopterOffscreenX(side: -1 | 1, helicopter = this.openingHelicopter) {
         const size = view.getVisibleSize();
         const halfWidth = (this.gameCamera?.orthoHeight ?? size.height / 2) * size.width / Math.max(1, size.height);
         const centerX = this.gameCamera?.node.worldPosition.x ?? playerMgr.player.worldPosition.x;
-        const scale = this.openingHelicopter?.worldScale.x ?? 1;
+        const scale = helicopter?.worldScale.x ?? 1;
         return centerX + side * (halfWidth + 800 * Math.abs(scale));
     }
 
@@ -2090,6 +2125,7 @@ export class UIGame extends UIBase {
     /**响应全局游戏暂停 */
     private onGamePause() {
         audioMgr.pauseSceneLoops();
+        for (const mask of [this.skill1Mask, this.skill2Mask]) if (mask) Tween.pauseAllByTarget(mask);
         this.timeShowTween?.pause();
         for (const action of this.openingTweens) action.pause();
         if (this.openingSkeleton?.isValid) this.openingSkeleton.timeScale = 0;
@@ -2111,7 +2147,10 @@ export class UIGame extends UIBase {
         if (this.openingSkeleton?.isValid) this.openingSkeleton.timeScale = 1;
         if (this.isEvacuating) gm.isGamePause = true;
         this.isGamePause = this.isEvacuating;
-        if (!this.isGamePause) audioMgr.resumeSceneLoops();
+        if (!this.isGamePause) {
+            audioMgr.resumeSceneLoops();
+            for (const mask of [this.skill1Mask, this.skill2Mask]) if (mask) Tween.resumeAllByTarget(mask);
+        }
         else if (this.isEvacuating) audioMgr.resumeSceneLoop(this.openingHelicopter);
     }
 
@@ -2547,16 +2586,14 @@ export class UIGame extends UIBase {
     }
 
     /**按角色技能配置的冷却时间播放对应按钮遮罩。 */
-    private playSkillMaskCooldown(skillIndex: 1 | 2, cooldown: number) {
+    private playSkillMaskCooldown(skillIndex: 1 | 2, cooldown: number, remaining = cooldown) {
         const mask = skillIndex === 1 ? this.skill1Mask : this.skill2Mask;
         if (!mask) return;
         Tween.stopAllByTarget(mask);
-        mask.fillRange = 1;
-        if (cooldown > 0) {
-            tween(mask).to(cooldown, { fillRange: 0 }).start();
-        } else {
-            mask.fillRange = 0;
-        }
+        mask.fillRange = cooldown > 0 ? Math.min(1, remaining / cooldown) : 0;
+        if (remaining <= 0) return;
+        tween(mask).to(remaining, { fillRange: 0 }).start();
+        if (gm.isGamePause) Tween.pauseAllByTarget(mask);
     }
 
     /**停止技能冷却补间并清空两个技能遮罩。 */
@@ -3200,7 +3237,7 @@ export class UIGame extends UIBase {
         if (!this.currentContainer) return;
         this.clearKeyboardGameInput();
         const container = this.currentContainer;
-        if (container.containerType === ContainerType.SafeBox && !container.opened) {
+        if (container.requiresUnlock && !container.opened) {
             const version = this.openVersion;
             uiMgr.openPage(UIPath.UISafeBox, {
                 onSuccess: () => {

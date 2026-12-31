@@ -1,6 +1,6 @@
 import { _decorator, Component, Node } from 'cc';
 import { roleController } from '../controller/role/roleController';
-import { agentRoleConfig, JsonAgentRoleData } from '../json/jsonAgentRole';
+import { agentRoleConfig, MatchedAgentRole } from '../json/jsonAgentRole';
 import { nicknameConfig } from '../json/jsonNickname';
 import { mapConfig } from '../json/jsonMap';
 import { ccTools } from '../extention/generalTools';
@@ -9,7 +9,7 @@ const { ccclass, property } = _decorator;
 @ccclass('playerManager')
 export class playerManager {
     /** 匹配时确定的本局 AI 配置和昵称，进入游戏时直接复用。 */
-    matchedAIRoles: (JsonAgentRoleData & { nickname: string })[] = [];
+    matchedAIRoles: (MatchedAgentRole & { nickname: string })[] = [];
 
     /**普通匹配和首次引导共用阵容生成，人数包含玩家。 */
     prepareMatch(mapIdx: number, difficultyType: number, count: number): number {

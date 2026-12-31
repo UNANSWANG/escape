@@ -5,6 +5,7 @@ import { gm } from "../manager/gm";
 import { uiMgr } from "../manager/UIManager";
 
 const stringTableFields: { [tableName: string]: string[] } = {
+    agentRole: ['weaponId', 'helmetId', 'armorId'],
     arms: ['name', 'chaseTime'],
     boss: ['name', 'desc'],
     common: ['key', 'value'],

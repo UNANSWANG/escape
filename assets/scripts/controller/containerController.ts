@@ -100,9 +100,9 @@ export class containerController extends Component {
     /**
      * 获取容器物品索引。首次调用时按配置生成，后续始终返回同一份数据。
      */
-    getItemData(): number[] {
+    getItemData(containerData?: JsonContainerData): number[] {
         if (!this.isItemDataInitialized) {
-            this.initItemData();
+            this.initItemData(containerData);
         }
         console.log(`容器数据: ${this.itemData}`);
         return this.itemData;
@@ -114,9 +114,9 @@ export class containerController extends Component {
     }
 
     /** 按容器配置随机生成物品索引 */
-    private initItemData() {
+    private initItemData(containerData?: JsonContainerData) {
         const rewardLevel = pData.rewardLevel;
-        const containerData = containerConfig.getDataByType(this.containerType, rewardLevel);
+        containerData ??= containerConfig.getDataByType(this.containerType, rewardLevel);
         if (!containerData) {
             console.warn(`未找到容器配置，容器类型: ${this.containerType}，奖励等级: ${rewardLevel}`);
             return;

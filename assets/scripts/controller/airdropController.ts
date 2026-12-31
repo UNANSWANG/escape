@@ -1,6 +1,6 @@
 import { _decorator, Node, Rect, sp, tween, Tween, UIOpacity, UITransform, Vec3 } from 'cc';
 import { commonConfig } from '../json/jsonCommon';
-import { ContainerType } from '../json/jsonContainer';
+import type { JsonContainerData } from '../json/jsonContainer';
 import { audioMgr } from '../manager/audioManager';
 import { configData, GameEvent } from '../manager/configData';
 import { gm } from '../manager/gm';
@@ -55,7 +55,7 @@ export class airdropController extends containerController {
         return out;
     }
 
-    startDelivery(helicopter: Node, target: Vec3, types: ContainerType[],
+    startDelivery(helicopter: Node, target: Vec3, containerData: JsonContainerData,
         offscreenX: (side: -1 | 1) => number, flyTime: number, containerList: Node): boolean {
         const helicopterAnim = helicopter.getComponentInChildren(sp.Skeleton);
         const showPos = helicopter.getChildByName('showPos');
@@ -82,7 +82,7 @@ export class airdropController extends containerController {
             const opening = helicopterAnim.setAnimation(0, 'open', false);
             helicopterAnim.setTrackCompleteListener(opening, () => {
                 helicopterAnim.setAnimation(0, 'idle2', true);
-                this.dropCrate(showPos.worldPosition, target, types, containerList);
+                this.dropCrate(showPos.worldPosition, target, containerData, containerList);
                 const closing = helicopterAnim.addAnimation(0, 'close', false, 0);
                 helicopterAnim.setTrackCompleteListener(closing, () => {
                     helicopterAnim.setAnimation(0, 'idle', true);
@@ -96,9 +96,9 @@ export class airdropController extends containerController {
         return true;
     }
 
-    private dropCrate(origin: Readonly<Vec3>, target: Vec3, types: ContainerType[], containerList: Node): void {
-        this.containerType = types[Math.floor(Math.random() * types.length)];
-        this.getItemData();
+    private dropCrate(origin: Readonly<Vec3>, target: Vec3, containerData: JsonContainerData, containerList: Node): void {
+        this.containerType = containerData.type;
+        this.getItemData(containerData);
         this.node.setWorldPosition(origin);
         const anim = this.dropAnim;
         anim.node.active = true;

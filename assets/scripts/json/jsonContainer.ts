@@ -1,4 +1,5 @@
 import { _decorator, Component, Node } from 'cc';
+import { ccTools } from '../extention/generalTools';
 import { jsonBase } from './jsonBase';
 const { ccclass, property } = _decorator;
 
@@ -39,9 +40,12 @@ export class jsonContainer extends jsonBase {
         return rows.find((row: JsonContainerData) => row?.type === type && row.rewardLevel === rewardLevel) ?? null;
     }
 
-    getTypesByRewardLevel(rewardLevel: number): ContainerType[] {
+    getRandomContainerByRewardLevel(rewardLevel: number): JsonContainerData | null {
         const rows: JsonContainerData[] = Object.values(this.data ?? {});
-        return [...new Set(rows.filter(row => row?.rewardLevel === rewardLevel).map(row => row.type))];
+        const candidates = rows.filter(row => row?.rewardLevel === rewardLevel);
+        const weights = candidates.map(row => Number.isFinite(row.containerWeight) ? row.containerWeight : 0);
+        const index = ccTools.getWeightedRandomIndex(weights);
+        return candidates[index] ?? rows[0] ?? null;
     }
 }
 export let containerConfig = new jsonContainer();
@@ -61,5 +65,7 @@ export interface JsonContainerData {
     probabilityWeight: string;
     /**物品数量权重 */
     itemNumWeight: string;
+    /**容器权重 */
+    containerWeight: number;
 }
 

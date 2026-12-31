@@ -1365,8 +1365,8 @@ export class UIGame extends UIBase {
     callAirdrop(position: Readonly<Vec3>): boolean {
         if (this.isOpening || this.isGamePause || !this.containerList?.activeInHierarchy
             || !this.roleNode?.activeInHierarchy || !uiMgr.airdropPrefab || !uiMgr.helicopterPrefab) return false;
-        const types = containerConfig.getTypesByRewardLevel(pData.rewardLevel);
-        if (!types.length) return false;
+        const containerData = containerConfig.getRandomContainerByRewardLevel(pData.rewardLevel);
+        if (!containerData) return false;
         const target = position.clone();
         const helicopter = instantiate(uiMgr.helicopterPrefab);
         const crate = instantiate(uiMgr.airdropPrefab);
@@ -1379,7 +1379,7 @@ export class UIGame extends UIBase {
         this.airdropLayer.addChild(crate);
         const airdrop = crate.addComponent(airdropController);
         const offscreenX = (side: -1 | 1) => this.getHelicopterOffscreenX(side, helicopter);
-        if (airdrop.startDelivery(helicopter, target, types, offscreenX, this.helicopterFlyTime, this.containerList)) {
+        if (airdrop.startDelivery(helicopter, target, containerData, offscreenX, this.helicopterFlyTime, this.containerList)) {
             this.containerComponents.set(crate, airdrop);
             return true;
         }

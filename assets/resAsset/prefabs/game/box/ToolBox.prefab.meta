@@ -2,12 +2,12 @@
   "ver": "1.1.50",
   "importer": "prefab",
   "imported": true,
-  "uuid": "36279f05-0971-48ad-8935-b58bc2c6774b",
+  "uuid": "d307c8f2-cce9-4470-8e2b-6a4f3b3cf50c",
   "files": [
     ".json"
   ],
   "subMetas": {},
   "userData": {
-    "syncNodeName": "toolBox"
+    "syncNodeName": "ToolBox"
   }
 }

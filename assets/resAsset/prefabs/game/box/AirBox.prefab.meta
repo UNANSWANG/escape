@@ -2,12 +2,12 @@
   "ver": "1.1.50",
   "importer": "prefab",
   "imported": true,
-  "uuid": "6297acad-8cd2-46d2-827b-e607876fab3d",
+  "uuid": "121fe3a4-4ad3-4cb9-afb0-ee2c1a3c33da",
   "files": [
     ".json"
   ],
   "subMetas": {},
   "userData": {
-    "syncNodeName": "airBox"
+    "syncNodeName": "AirBox"
   }
 }

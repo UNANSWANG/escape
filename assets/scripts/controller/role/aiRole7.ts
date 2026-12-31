@@ -10,6 +10,10 @@ export class aiRole7 extends role7 {
 
     get isAI(): boolean { return true; }
 
+    useSkill2(): boolean {
+        return false;
+    }
+
     init(comp: UIGame, id: number, skinId: number, nickname = '') {
         super.init(comp, id, skinId, nickname);
         this.patrol.reset();

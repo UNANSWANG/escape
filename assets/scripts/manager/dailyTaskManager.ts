@@ -55,18 +55,24 @@ export class dailyTaskManager {
 
     setForeground(isForeground: boolean) {
         if (this.isForeground === isForeground) return;
-        this.updateOnlineTime();
+        this.updateOnlineTime(!isForeground);
         this.isForeground = isForeground;
         this.onlineTime = isForeground && this.data ? Date.now() : 0;
     }
 
-    updateOnlineTime() {
+    updateOnlineTime(save = false) {
         if (!this.onlineTime) return;
         const now = Date.now();
-        const day = this.getData().day;
+        const { day, progress } = this.getData();
         const elapsed = now - Math.max(this.onlineTime, day * 1000);
         this.onlineTime = now;
-        if (elapsed > 0) this.addProgress(DailyTaskType.online, elapsed);
+        const previous = progress[DailyTaskType.online] ?? 0;
+        const current = previous + Math.max(0, elapsed);
+        if (elapsed > 0) progress[DailyTaskType.online] = current;
+        const minute = timeTools.Minute * 1000;
+        const progressChanged = Math.floor(current / minute) !== Math.floor(previous / minute);
+        if (save || progressChanged) this.saveData();
+        if (progressChanged) gm.Event?.emit(GameEvent.refreshDailyTask);
     }
 
     addProgress(type: DailyTaskType, num = 1) {

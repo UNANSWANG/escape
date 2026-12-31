@@ -13,7 +13,6 @@ export class storageTools {
     private readonly localKeys = new Set<string>([
         SaveKey.selectMapData, SaveKey.selectedMaps, SaveKey.mapGuide, SaveKey.effect, SaveKey.effectVolume,
         SaveKey.music, SaveKey.musicVolume, SaveKey.vibrat, SaveKey.isAutoAiming, SaveKey.isFreeAd, SaveKey.useLocalTable,
-        SaveKey.dailyTask,
     ]);
     private readonly cloudKeys = new Set<string>([
         SaveKey.gameGuide, SaveKey.rank, SaveKey.rankScore, SaveKey.money, SaveKey.gold, SaveKey.storehouse,
@@ -21,7 +20,7 @@ export class storageTools {
         SaveKey.unlockedMaps, SaveKey.showItems, SaveKey.unlockedCollections,
         SaveKey.claimedCollectionRewards, SaveKey.bossBookStates, SaveKey.signDays,
         SaveKey.isGetSign, SaveKey.isGetRevisit, SaveKey.moneyAddShare,
-        SaveKey.isShowEquipment, SaveKey.avatarUrl, SaveKey.marketStore,
+        SaveKey.isShowEquipment, SaveKey.avatarUrl, SaveKey.marketStore, SaveKey.dailyTask,
         // 礼包记录和发放进度随账号一起保存。
         SaveKey.limitedGifts, SaveKey.starterGift, SaveKey.starterGiftGranted, SaveKey.dailyGiftProgress,
     ]);
@@ -51,6 +50,12 @@ export class storageTools {
         }
         this.cloudReady = true;
         this.cloudDirty = false;
+        const localDailyTask = this.data[SaveKey.dailyTask];
+        if (!this.cloudData[SaveKey.dailyTask] && localDailyTask?.day === ccTimeTools.getCurrentTime()) {
+            this.cloudData[SaveKey.dailyTask] = localDailyTask;
+            this.cloudDirty = true;
+            this.scheduleReport();
+        }
     }
 
     private writeData(key: string, value: any) {
@@ -95,6 +100,10 @@ export class storageTools {
                     this.retryTimer = null;
                     this.scheduleReport();
                 }, 3000);
+            } else if (ext[SaveKey.dailyTask] && Object.prototype.hasOwnProperty.call(this.data, SaveKey.dailyTask)) {
+                delete this.data[SaveKey.dailyTask];
+                this.localDirty = true;
+                this.saveData();
             } else {
                 this.scheduleReport();
             }
@@ -116,7 +125,7 @@ export class storageTools {
         this.data = {};
         if (data && typeof data === "object" && !Array.isArray(data)) {
             for (const key of Object.keys(data)) {
-                if (this.localKeys.has(key)) this.data[key] = data[key];
+                if (this.localKeys.has(key) || key === SaveKey.dailyTask) this.data[key] = data[key];
             }
         }
     }
